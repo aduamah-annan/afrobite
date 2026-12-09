@@ -32,6 +32,7 @@
   --clr-pill:          hsl(0 0% 90%);       /* search field, caption pill */
   --clr-border:        hsl(0 0% 90%);
   --clr-more-card:     hsl(0 0% 90%);       /* "More dishes" card */
+  --clr-more-card-hover: hsl(0 0% 86%);
   --clr-divider:       hsl(0 0% 87%);       /* line above add-ons / reviews */
   --clr-border-strong: hsl(0 0% 60%);
   --clr-text:          hsl(0 0% 7%);
@@ -118,6 +119,7 @@
   --btn-lg-pad-y: 14px;
   --btn-lg-pad-x: 28px;
   --more-card-w: 420px;     /* "More dishes" card width (3.5:2 shape) */
+  --more-card-extra-h: 27.5px; /* added on top of the 7:1 height */
   --hover-scale: 1.08;   /* shared "glow" button hover / press */
   --press-scale: 0.94;
   --tap-scale: 1.03;     /* touch screens: swell while pressed */
@@ -876,13 +878,41 @@ textarea {
 }
 
 /* --- "More dishes" card: centred under the last dish, no border --- */
+/* Height = a quarter of (3.5:2 of its width + 110px), i.e. 7:1 + 27.5px (the ::before sets it) */
 .menu__more-card {
+  display: grid;
+  place-items: center;
   width: min(100%, var(--more-card-w));
-  aspect-ratio: 3.5 / 2;
   margin: var(--space-6) auto 0;
+  color: var(--clr-text);
+  text-align: center;
+  text-decoration: none;
   background: var(--clr-more-card);
   border: 0;
   border-radius: var(--radius-lg);
+  transition: background-color var(--duration) ease;
+}
+
+.menu__more-card::before {
+  content: "";
+  grid-area: 1 / 1;
+  box-sizing: content-box;
+  width: 100%;
+  aspect-ratio: 7 / 1;
+  padding-bottom: var(--more-card-extra-h);
+}
+
+.menu__more-card-text {
+  grid-area: 1 / 1;
+  padding-inline: var(--space-5);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.menu__more-card:hover,
+.menu__more-card:focus-visible {
+  background: var(--clr-more-card-hover);
 }
 
 .menu__more-card[hidden] {
