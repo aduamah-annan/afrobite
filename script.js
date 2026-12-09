@@ -10,8 +10,7 @@
      initDishGalleries   – photo slider on each dish card (+ random hover motion)
      initDishExtras      – add-ons + reviews carousels and the "Show reviews" toggle
      initNav             – mobile hamburger menu (+ initSearchGrow: search box widens as you type)
-     initFooterAccordion – mobile footer accordion
-     initContactForm     – footer contact form validation (no sending)
+     initFooter          – footer support form validation (no sending)
    ================================================================== */
 
 // ===== EDIT ANNOUNCEMENTS HERE =====
@@ -68,8 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initDishGalleries();
   initDishExtras();
   initNav();
-  initFooterAccordion();
-  initContactForm();
+  initFooter();
 });
 
 
@@ -565,12 +563,9 @@ function initDishExtrasBlock(extras) {
   if (reviewTrack) initCarousel(reviewTrack, reviews, "review");
   if (!addonTrack || !reviews) return;
 
-  // Text label on desktop; on phones CSS shows only the star icon.
   const toggle = createEl("button", "btn dish-extras__toggle");
-  const toggleLabel = createEl("span", "dish-extras__toggle-label");
   toggle.type = "button";
   if (reviews.id) toggle.setAttribute("aria-controls", reviews.id);
-  toggle.append(createStarIcon("dish-extras__toggle-icon"), toggleLabel);
   extras.append(toggle);
 
   let showing = false;
@@ -586,7 +581,7 @@ function initDishExtrasBlock(extras) {
     showing = value;
     extras.classList.toggle("is-showing-reviews", value);
     toggle.setAttribute("aria-expanded", String(value));
-    toggleLabel.textContent = value ? "Hide reviews" : "Show reviews";
+    toggle.textContent = value ? "Hide reviews" : "Show reviews";
     applyInert();
   };
 
@@ -621,20 +616,6 @@ function initDishExtrasBlock(extras) {
   setShowing(false);
   layout();
   new ResizeObserver(layout).observe(extras);
-}
-
-// Filled star icon (decorative; the button's text label names the action).
-function createStarIcon(className) {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  const attrs = {
-    class: className, width: "16", height: "16", viewBox: "0 0 24 24",
-    fill: "currentColor", "aria-hidden": "true", focusable: "false",
-  };
-  Object.entries(attrs).forEach(([name, value]) => svg.setAttribute(name, value));
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z");
-  svg.append(path);
-  return svg;
 }
 
 // Prev/next buttons plus a position indicator (up to 5 dots + "2 / 6" counter) under a
@@ -788,56 +769,17 @@ function initSearchGrow(form) {
 }
 
 
-/* ===== FOOTER ACCORDION ===== */
+/* ===== FOOTER ===== */
 
-// Mobile: columns 1–3 collapse/expand; desktop: always open and not interactive.
-function initFooterAccordion() {
-  const footer = document.querySelector(".footer");
-  const toggles = [...document.querySelectorAll(".footer__toggle")];
-  if (!footer || toggles.length === 0) return;
-
-  const setExpanded = (toggle, expanded) => {
-    const panel = document.getElementById(toggle.getAttribute("aria-controls"));
-    toggle.setAttribute("aria-expanded", String(expanded));
-    if (panel) panel.classList.toggle("is-collapsed", !expanded);
-  };
-
-  const applyMode = () => {
-    const isMobile = MOBILE_QUERY.matches;
-    toggles.forEach((toggle) => {
-      toggle.disabled = !isMobile;
-      setExpanded(toggle, !isMobile);
-    });
-  };
-
-  toggles.forEach((toggle) => {
-    toggle.addEventListener("click", () => {
-      setExpanded(toggle, toggle.getAttribute("aria-expanded") !== "true");
-    });
-  });
-
-  // Switch modes without animating, then enable transitions.
-  footer.classList.remove("footer--accordion-ready");
-  applyMode();
-  MOBILE_QUERY.addEventListener("change", () => {
-    footer.classList.remove("footer--accordion-ready");
-    applyMode();
-    requestAnimationFrame(() => footer.classList.add("footer--accordion-ready"));
-  });
-  requestAnimationFrame(() => footer.classList.add("footer--accordion-ready"));
-}
-
-
-/* ===== CONTACT FORM ===== */
-
-// Validates the footer form (both fields filled, email looks valid) and shows an inline message.
-function initContactForm() {
-  const form = document.getElementById("contact-form");
+// Support form: checks the email looks valid and the message isn't empty,
+// then shows a short status line under the message box. Nothing is sent.
+function initFooter() {
+  const form = document.getElementById("footer-form");
   if (!form) return;
 
   const email = form.elements.namedItem("email");
   const message = form.elements.namedItem("message");
-  const status = form.querySelector(".contact__status");
+  const status = form.querySelector(".footer-support__status");
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   const showStatus = (text, isError) => {
@@ -845,39 +787,32 @@ function initContactForm() {
     status.classList.toggle("is-error", isError);
   };
 
-  // Clear the error state as soon as the user edits a field.
+  // Clear a field's error as soon as the user edits it.
   [email, message].forEach((field) => {
     field.addEventListener("input", () => field.removeAttribute("aria-invalid"));
   });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const emailValue = email.value.trim();
-    const messageValue = message.value.trim();
-    let invalidField = null;
-    let error = "";
-
     email.removeAttribute("aria-invalid");
     message.removeAttribute("aria-invalid");
 
-    if (!emailValue || !messageValue) {
-      invalidField = !emailValue ? email : message;
-      error = "Lorem ipsum: please fill in both fields.";
-      if (!emailValue) email.setAttribute("aria-invalid", "true");
-      if (!messageValue) message.setAttribute("aria-invalid", "true");
-    } else if (!emailPattern.test(emailValue)) {
-      invalidField = email;
-      error = "Lorem ipsum: please enter a valid email address.";
-      email.setAttribute("aria-invalid", "true");
+    let invalid = null;
+    if (!emailPattern.test(email.value.trim())) {
+      invalid = email;
+      showStatus("Please enter a valid email address.", true);
+    } else if (!message.value.trim()) {
+      invalid = message;
+      showStatus("Please write a message.", true);
     }
 
-    if (invalidField) {
-      showStatus(error, true);
-      invalidField.focus();
+    if (invalid) {
+      invalid.setAttribute("aria-invalid", "true");
+      invalid.focus();
       return;
     }
 
-    showStatus("Lorem ipsum dolor! Your message has been received.", false);
+    showStatus("Thank you! Your message has been received.", false);
     form.reset();
   });
 }

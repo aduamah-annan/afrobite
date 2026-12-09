@@ -17,7 +17,7 @@
      SECTION 1 – Navigation bar
      SECTION 2 – Hero / announcement board
      SECTION 3 – Menu / dish cards
-     SECTION 4 – Footer
+     SECTION 4 – Footer (blurred photo background, links + support form)
      Reduced motion
    ================================================================== */
 
@@ -38,9 +38,6 @@
   --clr-btn-bg:        hsl(0 0% 0%);
   --clr-btn-bg-hover:  hsl(0 0% 20%);
   --clr-btn-text:      hsl(0 0% 100%);
-  --clr-footer-bg:     hsl(0 0% 7%);
-  --clr-footer-text:   hsl(0 0% 100%);
-  --clr-footer-muted:  hsl(0 0% 75%);
   --clr-shadow:        hsl(0 0% 0% / 0.08);
   --clr-overlay:       hsl(0 0% 0% / 0.35); /* darkens images under overlaid text */
   --clr-focus-faint:   hsl(0 0% 0% / 0.18); /* soft ring around the focused search box */
@@ -121,6 +118,7 @@
   --btn-lg-pad-x: 28px;
   --hover-scale: 1.08;   /* shared "glow" button hover / press */
   --press-scale: 0.94;
+  --tap-scale: 1.03;     /* touch screens: swell while pressed */
 
   /* Effects */
   --shadow-card: 0 1px 4px var(--clr-shadow);
@@ -198,7 +196,8 @@ textarea {
 }
 
 /* Text for screen readers only */
-.visually-hidden {
+.visually-hidden,
+.sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1116,6 +1115,35 @@ textarea {
   translate: 2px -2px;
 }
 
+/* Touch screens keep a tapped button "hovered", which left it enlarged and
+   overlapping its neighbour. There: no hover grow, just a small swell while
+   the finger is down, then back to normal. */
+@media (hover: none) {
+  .btn--glow:hover,
+  .btn--ghost:hover {
+    scale: none;
+    box-shadow: none;
+  }
+
+  .btn--ghost:hover {
+    background: transparent;
+  }
+
+  .btn--ghost:hover svg {
+    translate: none;
+  }
+
+  .btn--glow:active,
+  .btn--ghost:active {
+    scale: var(--tap-scale);
+  }
+
+  /* "Show reviews" stays solid black after a tap (no leftover hover grey) */
+  .dish-extras__toggle:not([aria-expanded="true"]):hover {
+    background: var(--clr-btn-bg);
+  }
+}
+
 /* On desktop the primary button keeps its natural width */
 .dish-card__actions .btn--block {
   width: auto;
@@ -1193,10 +1221,7 @@ textarea {
   background: var(--clr-danger);
 }
 
-/* The star icon is for phones; desktop shows the text label */
-.dish-extras__toggle-icon {
-  display: none;
-}
+
 
 .dish-extras__toggle[aria-expanded="true"]:hover,
 .dish-extras__toggle[aria-expanded="true"]:focus-visible {
@@ -1359,9 +1384,10 @@ textarea {
 @media (max-width: 768px) {
   /* Product cards run edge to edge: no side margins, no shadow,
      just a divider line between products */
-  /* Title sits closer to the hero and to the first product */
+  /* Title sits closer to the hero; the last product meets the footer */
   .menu {
     padding-top: var(--space-5);
+    padding-bottom: 0;
   }
 
   .menu__title {
@@ -1533,44 +1559,19 @@ textarea {
     translate: calc(-100% - var(--extras-gap)) 0;
   }
 
-  /* Reviews toggle is just a star: solid black while the reviews are
-     hidden, outline only while they are showing */
-  .dish-extras__toggle,
-  .dish-extras__toggle:hover,
-  .dish-extras__toggle:focus-visible,
+  /* Reviews toggle: "Show reviews" = black with white text;
+     "Hide reviews" = no fill, thin border, black text */
+  .dish-extras__toggle {
+    right: 0;
+    border-radius: var(--radius-btn-mobile);
+  }
+
   .dish-extras__toggle[aria-expanded="true"],
   .dish-extras__toggle[aria-expanded="true"]:hover,
   .dish-extras__toggle[aria-expanded="true"]:focus-visible {
-    right: 0;
-    width: var(--icon-btn-sm);
-    padding: 0;
     color: var(--clr-text);
     background: transparent;
-    border: 0;
-  }
-
-  .dish-extras__toggle-icon {
-    display: block;
-    width: 24px;
-    height: 24px;
-    fill: currentColor;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-    transition: fill var(--duration) ease;
-  }
-
-  .dish-extras__toggle[aria-expanded="true"] .dish-extras__toggle-icon {
-    fill: transparent;
-  }
-
-  .dish-extras__toggle-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+    border: 0.5px solid var(--clr-text);
   }
 
   /* Phones: no photo hover motion (script.js skips it too) */
@@ -1667,280 +1668,341 @@ textarea {
 
 
 /* ===== SECTION 4: FOOTER ===== */
-.footer {
-  padding: var(--space-7) 0 var(--space-5);
-  color: var(--clr-footer-text);
-  background: var(--clr-footer-bg);
-}
+/* ===== FOOTER ===== */
+/* Three stacked layers: blurred photo (0), dark gradient (1), content (2).
+   To change the background, change only the <img> src in index.html. */
+.site-footer {
+  /* Effect controls */
+  --footer-blur: 14px;
+  --footer-overlay-strength: 0.9;
 
-/* Keep the focus ring visible on the dark background */
-.footer :focus-visible {
-  outline-color: var(--clr-footer-text);
-}
+  /* Colours */
+  --footer-text:             hsl(0 0% 100%);
+  --footer-link:             hsl(0 0% 72%);   /* softer than headings: reads as "under" them */
+  --footer-link-hover:       hsl(0 0% 100%);
+  --footer-box-border:       hsl(0 0% 100% / 0.18);
+  --footer-input-border:     hsl(0 0% 72% / 0.75);   /* at rest: 20% dimmer than 90% */
+  --footer-input-border-focus: hsl(0 0% 100% / 0.85); /* clicked in: ~10% brighter than before (white can't go lighter, so more opaque) */
+  --footer-input-bg:         hsl(0 0% 0% / 0.15);
+  --footer-icon-placeholder: hsl(0 0% 100% / 0.85);
+  --footer-focus:            hsl(0 0% 100%);
+  --footer-error:            hsl(0 90% 78%);
 
-/* Columns 1–3 narrow, column 4 ~30%; follow row under columns 1–3 */
-.footer__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
-  grid-template-rows: auto 1fr; /* the tall support column must not stretch row 1 */
-  grid-template-areas:
-    "col1   col2   col3   support"
-    "follow follow follow support";
-  align-items: start;
-  gap: var(--space-6);
-}
+  /* Type and spacing */
+  --footer-font: "Inter", var(--font-sans);
+  --footer-heading-size: var(--fs-md); /* same as the "Buy now" button text */
+  --footer-heading-weight: var(--fw-semibold);
+  --footer-link-size: var(--fs-base);  /* 14px: one step below the 16px headings */
+  --footer-groups-gap: 96px;
+  --footer-columns-gap: 120px;
+  --footer-support-w: 475px;   /* Support column + box (was 570px) */
+  --footer-follow-min-gap: 40px;
+  --footer-heading-gap: 12px;  /* heading -> its first link */
+  --footer-link-gap: 10px;     /* between links in a group */
+  --footer-icon: 28px;         /* social + phone icons */
 
-.footer__col--1 { grid-area: col1; }
-.footer__col--2 { grid-area: col2; }
-.footer__col--3 { grid-area: col3; }
-.footer__social { grid-area: follow; }
-.footer__support { grid-area: support; }
-
-.footer__heading {
-  margin-bottom: var(--space-3);
-  font-size: var(--fs-base);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tight);
-}
-
-/* Accordion trigger: looks like a plain heading on desktop */
-.footer__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  padding: 0;
-  font-weight: inherit;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-.footer__toggle:disabled {
-  cursor: default;
-}
-
-.footer__chevron {
-  display: none;
-  flex: none;
-  transition: rotate var(--duration) ease;
-}
-
-/* Panel uses a 0fr/1fr grid row for a smooth height transition */
-.footer__panel {
-  display: grid;
-  grid-template-rows: 1fr;
-}
-
-.footer__panel.is-collapsed {
-  grid-template-rows: 0fr;
-  visibility: hidden;
-}
-
-/* Transitions switched on by script.js after the first layout */
-.footer--accordion-ready .footer__panel {
-  transition: grid-template-rows var(--duration) ease, visibility var(--duration) ease;
-}
-
-.footer__panel-inner {
-  min-height: 0;
+  position: relative;
   overflow: hidden;
+  isolation: isolate;
+  color: var(--footer-text);
+  font-family: var(--footer-font);
+  background: hsl(0 0% 4%); /* shown only while the photo loads */
 }
 
-.footer__links {
+/* Layer 1: background photo */
+.site-footer__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Layer 2: blur + dark gradient (darker on the left) */
+.site-footer__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  -webkit-backdrop-filter: blur(var(--footer-blur));
+  backdrop-filter: blur(var(--footer-blur));
+  background: linear-gradient(90deg,
+    hsl(0 0% 4% / calc(var(--footer-overlay-strength) + 0.06)) 0%,
+    hsl(0 0% 4% / var(--footer-overlay-strength)) 55%,
+    hsl(0 0% 4% / calc(var(--footer-overlay-strength) - 0.18)) 100%);
+}
+
+/* No backdrop-filter: blur the photo itself (scaled up to hide soft edges) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-footer__bg {
+    filter: blur(var(--footer-blur));
+    transform: scale(1.1);
+  }
+}
+
+/* Layer 3: content */
+.site-footer__inner {
+  position: relative;
+  z-index: 2;
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: 1fr minmax(0, var(--footer-support-w));
+  column-gap: var(--footer-columns-gap);
+  align-items: start;
+  min-height: 0;
+  padding: clamp(32px, 3.25vw, 52px) clamp(20px, 3.125vw, 50px) clamp(36px, 3.5vw, 56px);
 }
 
-.footer__links a {
-  font-size: var(--fs-xs);
-  color: var(--clr-footer-muted);
-  text-decoration: none;
+/* Shared focus ring: links, inputs and icon links */
+.site-footer a:focus-visible {
+  outline: 2px solid var(--footer-focus);
+  outline-offset: 3px;
 }
 
-.footer__links a:hover {
-  color: var(--clr-footer-text);
-  text-decoration: underline;
+.footer-heading {
+  margin: 0 0 var(--footer-heading-gap);
+  color: var(--footer-text);
+  font-size: var(--footer-heading-size);
+  font-weight: var(--footer-heading-weight);
+  line-height: 1.2;
 }
 
-/* Follow line + social icons */
-.footer__follow {
-  margin-bottom: var(--space-3);
-  font-size: var(--fs-base);
-  font-weight: var(--fw-bold);
-}
-
-.footer__social-list {
+/* --- Left column --- */
+.footer-nav-area {
   display: flex;
-  gap: var(--space-3);
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--footer-follow-min-gap); /* keeps "Follow" clear of wrapped groups */
+  min-width: 0;
+}
+
+/* Row A: three link groups. min-height + gap place "Follow" ~150px below "Menu" */
+.footer-nav-area__groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--footer-groups-gap);
+  row-gap: 32px;
+  min-height: calc(150px - var(--footer-follow-min-gap));
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--footer-link-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.footer__social-link {
-  display: inline-flex;
-  border-radius: var(--radius-pill);
+.site-footer a {
+  color: var(--footer-link);
+  font-size: var(--footer-link-size);
+  line-height: 1.4;
+  text-decoration: none;
+  transition: color var(--duration) ease;
 }
 
-/* Support column */
-.footer__contact-row {
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  color: var(--footer-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Row B: Follow */
+.footer-follow {
+  margin-top: auto;
+}
+
+.footer-follow__heading {
+  margin-bottom: var(--footer-heading-gap);
+}
+
+/* ICONS: replace each .icon-placeholder with the matching SVG from assets/icons/ (match by data-icon) */
+.footer-social {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Icon sizes live on the wrappers, so an <svg> can replace the placeholder */
+.footer-social__link,
+.footer-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.footer-social__link,
+.footer-icon--phone {
+  width: var(--footer-icon);
+  height: var(--footer-icon);
+}
+
+.footer-icon--email {
+  width: 34px;
+  height: 24px;
+}
+
+.footer-social__link {
+  border-radius: 8px;
+}
+
+.icon-placeholder {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--footer-icon-placeholder);
+  border-radius: 8px;
+}
+
+.icon-placeholder[data-icon="email"] {
+  border-radius: 4px;
+}
+
+/* --- Right column: Support --- */
+.footer-support {
+  min-width: 0;
+}
+
+.footer-support__heading {
+  margin-bottom: var(--footer-heading-gap);
+}
+
+.footer-support__contact {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--fs-xs);
-  color: var(--clr-footer-muted);
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
-.footer__support > .footer__contact-row {
-  margin-bottom: var(--space-4);
-}
-
-.footer__contact-row svg {
-  flex: none;
-  color: var(--clr-footer-text);
-}
-
-/* Bordered contact box */
-.contact {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--clr-border-strong);
-  border-radius: var(--radius-md);
-}
-
-.contact__field {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.contact__label {
-  font-size: var(--fs-xs);
-  color: var(--clr-footer-muted);
-}
-
-.contact__input {
-  width: 100%;
-  min-width: 0;
-  padding: var(--space-2) 10px;
-  font-size: var(--fs-sm);
-  color: var(--clr-footer-text);
+.footer-support__form {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 20px;
   background: transparent;
-  border: 1px solid var(--clr-border-strong);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--footer-box-border);
+  border-radius: 8px;
 }
 
-.contact__input[aria-invalid="true"] {
-  border-color: var(--clr-footer-text);
-  border-width: 2px;
+.footer-support__email-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  color: var(--footer-text);
+  font-size: var(--footer-link-size);
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
 }
 
-.contact__textarea {
+.footer-support__label {
+  margin-bottom: 6px;
+  color: var(--footer-link);
+  font-size: var(--footer-link-size);
+  line-height: 1.4;
+}
+
+.footer-support__field {
+  width: 100%;
+  height: 38px;
+  margin: 0 0 16px;
+  padding: 0 12px;
+  color: var(--footer-text);
+  font: var(--fw-regular) var(--fs-md)/1.4 var(--footer-font); /* 16px+: stops iPhones zooming in on tap */
+  background: var(--footer-input-bg);
+  border: 0.5px solid var(--footer-input-border);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color var(--duration) ease;
+}
+
+/* Clicked in: border goes back to full brightness and 1px (no white ring) */
+.footer-support__field:focus,
+.footer-support__field:focus-visible {
+  border-width: 1px;
+  border-color: var(--footer-input-border-focus);
+  outline: none;
+}
+
+.footer-support__field--message {
+  height: 88px;
+  min-height: 38px;
+  margin-bottom: 0;
+  padding: 8px 12px;
   resize: vertical;
 }
 
-/* Submit button, left-aligned */
-.contact__submit {
-  justify-self: start;
+.footer-support__field[aria-invalid="true"] {
+  border-color: var(--footer-error);
 }
 
-/* Inline success / error message under the button */
-.contact__status {
-  min-height: 1.5em;
-  font-size: var(--fs-xs);
-  color: var(--clr-footer-muted);
+.footer-support__status {
+  margin: 10px 0 0;
+  color: var(--footer-link);
+  font-size: 14px;
+  line-height: 1.4;
 }
 
-.contact__status.is-error {
-  font-weight: var(--fw-semibold);
-  color: var(--clr-footer-text);
+.footer-support__status:empty {
+  display: none;
 }
 
-.contact__status:empty {
-  min-height: 0;
+.footer-support__status.is-error {
+  color: var(--footer-error);
 }
 
-/* Bottom row: divider + centered copyright */
-.footer__bottom {
-  margin-top: var(--space-7);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--clr-border-strong);
-}
-
-.footer__copy {
-  font-size: var(--fs-2xs);
-  color: var(--clr-footer-muted);
-  text-align: center;
-}
-
-/* --- Footer: tablet (keep four columns from getting too narrow) --- */
-@media (max-width: 1024px) {
-  .footer__grid {
-    column-gap: var(--space-5);
+/* --- 1024px–1280px --- */
+@media (max-width: 1280px) {
+  .site-footer {
+    --footer-groups-gap: 56px;
+    --footer-columns-gap: 64px;
   }
 }
 
-/* --- Footer: mobile --- */
-@media (max-width: 768px) {
-  /* Single column: follow row, accordions, support */
-  .footer__grid {
+/* --- ≤ 900px: one column --- */
+@media (max-width: 900px) {
+  .site-footer__inner {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      "follow"
-      "col1"
-      "col2"
-      "col3"
-      "support";
-    gap: 0;
+    min-height: 0;
   }
 
-  .footer__social {
-    padding-bottom: var(--space-5);
+  .footer-nav-area__groups {
+    min-height: 0;
+    column-gap: 32px;
   }
 
-  /* Accordion rows with thin dividers */
-  .footer__col {
-    border-top: 1px solid var(--clr-border-strong);
+  .footer-follow {
+    margin-top: 0; /* the 40px flex gap above sets the space; not pushed down */
   }
 
-  .footer__col--3 {
-    border-bottom: 1px solid var(--clr-border-strong);
+  .footer-support {
+    margin-top: 48px;
+  }
+}
+
+/* --- ≤ 600px: link groups stacked --- */
+/* Phones: links shrink with the dish description (13px) */
+@media (max-width: 768px) {
+  .site-footer {
+    --footer-link-size: var(--fs-sm);
+  }
+}
+
+@media (max-width: 600px) {
+
+  .site-footer__inner {
+    padding-inline: 20px;
   }
 
-  .footer__col .footer__heading {
-    margin: 0;
+  .footer-nav-area__groups {
+    flex-direction: column;
   }
 
-  .footer__toggle {
-    min-height: 48px;
-    padding: var(--space-3) 0;
-  }
-
-  .footer__chevron {
-    display: block;
-  }
-
-  .footer__toggle[aria-expanded="true"] .footer__chevron {
-    rotate: 180deg;
-  }
-
-  .footer__links {
-    padding-bottom: var(--space-4);
-  }
-
-  .footer__support {
-    padding-top: var(--space-6);
-  }
-
-  .footer__bottom {
-    margin-top: var(--space-6);
+  .footer-support__field {
+    min-height: 38px;
   }
 }
 
