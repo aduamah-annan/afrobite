@@ -117,74 +117,267 @@
          ============================================================ -->
     <section class="menu" id="menu" aria-labelledby="menu-title">
       <div class="container">
-        <h2 class="menu__title" id="menu-title">Lorem ipsum dolor sit amet</h2>
+        <h2 class="menu__title" id="menu-title">Dishes on the Menu</h2>
 
         <div class="menu__list">
 
           <!-- DISH BLOCK 1 -->
           <article class="dish-block">
-            <!-- A) Dish card: media left, content right -->
+            <!-- A) Dish card: content left, photo gallery right -->
             <div class="dish-card">
-              <div class="media-slot dish-card__media" data-slot="dish-1-photo">
-                <img src="https://picsum.photos/seed/dish-1/800/600" width="800" height="600" alt="Lorem ipsum dolor sit amet dish photo" loading="lazy">
+              <!-- Photo gallery: one <li> per photo (copy a line to add one).
+                   script.js adds the dots, counter and arrows under it. -->
+              <div class="dish-gallery dish-card__media">
+                <ul class="dish-gallery__track" tabindex="0" aria-label="Attieke with Lamb meat photos">
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-1-photo-1"><img src="https://picsum.photos/seed/dish-1-1/1000/800" width="1000" height="800" alt="Attieke with Lamb meat photo 1 of 6" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-1-photo-2"><img src="https://picsum.photos/seed/dish-1-2/1000/800" width="1000" height="800" alt="Attieke with Lamb meat photo 2 of 6" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-1-photo-3"><img src="https://picsum.photos/seed/dish-1-3/1000/800" width="1000" height="800" alt="Attieke with Lamb meat photo 3 of 6" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-1-photo-4"><img src="https://picsum.photos/seed/dish-1-4/1000/800" width="1000" height="800" alt="Attieke with Lamb meat photo 4 of 6" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-1-photo-5"><img src="https://picsum.photos/seed/dish-1-5/1000/800" width="1000" height="800" alt="Attieke with Lamb meat photo 5 of 6" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-1-photo-6"><img src="https://picsum.photos/seed/dish-1-6/1000/800" width="1000" height="800" alt="Attieke with Lamb meat photo 6 of 6" loading="lazy"></li>
+                </ul>
               </div>
               <div class="dish-card__body">
-                <h3 class="dish-card__title">Lorem ipsum dolor sit</h3>
-                <p class="dish-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                <h3 class="dish-card__title">Attieke with Lamb meat</h3>
+                <p class="dish-card__desc">Light, fluffy attiéké, the slightly tangy fermented cassava couscous of Côte d'Ivoire, served with tender lamb grilled with garlic, onion and West African spices, and finished with a fresh tomato, onion and chilli relish.</p>
                 <p class="dish-card__price">
-                  <span class="dish-card__price-label">Lorem ipsum</span>
+                  <span class="dish-card__price-label">Price</span>
                   <span class="dish-card__price-amount">$00.00</span>
                 </p>
                 <div class="dish-card__actions">
-                  <button class="btn btn--icon dish-card__icon-btn" type="button" aria-label="Lorem ipsum dish details">
+                  <button class="btn btn--icon dish-card__icon-btn" type="button" aria-label="Attieke with Lamb meat details">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                       <path d="M5 12h14M13 6l6 6-6 6"/>
                     </svg>
                   </button>
-                  <button class="btn btn--block dish-card__primary" type="button">Lorem ipsum</button>
-                  <button class="btn dish-card__secondary" type="button">Dolor sit</button>
+                  <button class="btn btn--block btn--glow dish-card__primary" type="button">Buy now</button>
+                  <a class="btn btn--ghost dish-card__secondary" href="#">
+                    Learn more
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                      <path d="M7 17 17 7M8 7h9v9"/>
+                    </svg>
+                  </a>
                 </div>
               </div>
             </div>
 
-            <!-- B) What is included: three slots -->
-            <div class="included">
-              <h4 class="included__title">Lorem ipsum dolor</h4>
-              <ul class="included__list">
-                <li class="included__item">
-                  <div class="media-slot included__media" data-slot="dish-1-included-1">
-                    <img src="https://picsum.photos/seed/dish-1-inc-1/400/400" width="400" height="400" alt="Lorem ipsum included item one" loading="lazy">
-                  </div>
-                  <p class="included__caption">Lorem</p>
-                </li>
-                <li class="included__item">
-                  <div class="media-slot included__media" data-slot="dish-1-included-2">
-                    <img src="https://picsum.photos/seed/dish-1-inc-2/400/400" width="400" height="400" alt="Lorem ipsum included item two" loading="lazy">
-                  </div>
-                  <p class="included__caption">Ipsum dolor</p>
-                </li>
-                <li class="included__item">
-                  <div class="media-slot included__media" data-slot="dish-1-included-3">
-                    <img src="https://picsum.photos/seed/dish-1-inc-3/400/400" width="400" height="400" alt="Lorem ipsum included item three" loading="lazy">
-                  </div>
-                  <p class="included__caption">Sit amet</p>
-                </li>
-              </ul>
+            <!-- B) Add-ons + customer reviews. Add one by copying an <li>.
+                 script.js adds the arrows/indicators and, when the add-ons
+                 don't all fit, the "Show reviews" toggle. -->
+            <div class="dish-extras">
+              <section class="addons" aria-labelledby="dish-1-addons-title">
+                <h4 class="dish-extras__title" id="dish-1-addons-title">Add-ons</h4>
+                <ul class="addons__list" tabindex="0" aria-label="Attieke with Lamb meat add-ons">
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-1-addon-1">
+                      <img src="https://picsum.photos/seed/dish-1-addon-1/400/525" width="400" height="525" alt="Fried plantain (alloco)" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Fried plantain (alloco)</h5>
+                      <p class="addon-card__desc">Sweet ripe plantain, fried golden and caramelised at the edges.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-1-addon-2">
+                      <img src="https://picsum.photos/seed/dish-1-addon-2/400/525" width="400" height="525" alt="Grilled tilapia" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Grilled tilapia</h5>
+                      <p class="addon-card__desc">Half a tilapia, grilled whole with garlic, ginger and lemon.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-1-addon-3">
+                      <img src="https://picsum.photos/seed/dish-1-addon-3/400/525" width="400" height="525" alt="Extra lamb" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Extra lamb</h5>
+                      <p class="addon-card__desc">Another generous portion of our spice-grilled lamb.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-1-addon-4">
+                      <img src="https://picsum.photos/seed/dish-1-addon-4/400/525" width="400" height="525" alt="Hot pepper sauce" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Hot pepper sauce</h5>
+                      <p class="addon-card__desc">Fiery fresh chilli sauce for anyone who likes it hot.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-1-addon-5">
+                      <img src="https://picsum.photos/seed/dish-1-addon-5/400/525" width="400" height="525" alt="Avocado salad" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Avocado salad</h5>
+                      <p class="addon-card__desc">Ripe avocado, tomato and red onion with a squeeze of lime.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-1-addon-6">
+                      <img src="https://picsum.photos/seed/dish-1-addon-6/400/525" width="400" height="525" alt="Boiled egg" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Boiled egg</h5>
+                      <p class="addon-card__desc">A soft-centred boiled egg, a classic attiéké side.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="reviews" id="dish-1-reviews" aria-labelledby="dish-1-reviews-title">
+                <h4 class="dish-extras__title" id="dish-1-reviews-title">Customer reviews</h4>
+                <ul class="reviews__list" tabindex="0" aria-label="Attieke with Lamb meat customer reviews">
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-1-review-1-avatar">
+                        <img src="https://picsum.photos/seed/dish-1-reviewer-1/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Ama K.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 5 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">The attiéké was light and fluffy, and the lamb was so tender it fell apart. The chilli relish gives it the perfect kick. Tastes just like home.</p>
+                    <p class="review-card__date">2 weeks ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-1-review-2-avatar">
+                        <img src="https://picsum.photos/seed/dish-1-reviewer-2/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Daniel O.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 4 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg class="is-empty" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Generous portion and full of flavour. Delivery was quick and the food arrived still warm. I would add a little more of the onion relish next time.</p>
+                    <p class="review-card__date">1 month ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-1-review-3-avatar">
+                        <img src="https://picsum.photos/seed/dish-1-reviewer-3/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Kofi A.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 5 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Best attiéké I have had outside Abidjan. The lamb was perfectly seasoned and the portion was more than enough.</p>
+                    <p class="review-card__date">3 weeks ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-1-review-4-avatar">
+                        <img src="https://picsum.photos/seed/dish-1-reviewer-4/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Grace M.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 4 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg class="is-empty" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Lovely flavours and well packaged. I added the fried plantain and it was a great combination.</p>
+                    <p class="review-card__date">1 month ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-1-review-5-avatar">
+                        <img src="https://picsum.photos/seed/dish-1-reviewer-5/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Yaw B.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 5 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Ordered for the whole family and everyone loved it. The pepper sauce is properly hot, in a good way.</p>
+                    <p class="review-card__date">2 months ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-1-review-6-avatar">
+                        <img src="https://picsum.photos/seed/dish-1-reviewer-6/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Efua T.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 4 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg class="is-empty" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Fresh, tasty and arrived on time. The lamb could have been a little more tender, but I will order again.</p>
+                    <p class="review-card__date">2 months ago</p>
+                  </li>
+                </ul>
+              </section>
             </div>
           </article>
 
-          <!-- DISH BLOCK 2 (same pattern; "included--lg" makes its slots taller) -->
+          <!-- DISH BLOCK 2 (same pattern) -->
           <article class="dish-block">
-            <!-- A) Dish card: media left, content right -->
+            <!-- A) Dish card: content left, photo gallery right -->
             <div class="dish-card">
-              <div class="media-slot dish-card__media" data-slot="dish-2-photo">
-                <img src="https://picsum.photos/seed/dish-2/800/600" width="800" height="600" alt="Lorem ipsum consectetur dish photo" loading="lazy">
+              <!-- Photo gallery: one <li> per photo (copy a line to add one).
+                   script.js adds the dots, counter and arrows under it. -->
+              <div class="dish-gallery dish-card__media">
+                <ul class="dish-gallery__track" tabindex="0" aria-label="Consectetur adipiscing elit photos">
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-1"><img src="https://picsum.photos/seed/dish-2-1/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 1 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-2"><img src="https://picsum.photos/seed/dish-2-2/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 2 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-3"><img src="https://picsum.photos/seed/dish-2-3/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 3 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-4"><img src="https://picsum.photos/seed/dish-2-4/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 4 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-5"><img src="https://picsum.photos/seed/dish-2-5/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 5 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-6"><img src="https://picsum.photos/seed/dish-2-6/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 6 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-7"><img src="https://picsum.photos/seed/dish-2-7/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 7 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-8"><img src="https://picsum.photos/seed/dish-2-8/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 8 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-9"><img src="https://picsum.photos/seed/dish-2-9/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 9 of 10" loading="lazy"></li>
+                  <li class="media-slot dish-gallery__slide" data-slot="dish-2-photo-10"><img src="https://picsum.photos/seed/dish-2-10/1000/800" width="1000" height="800" alt="Consectetur adipiscing elit dish photo 10 of 10" loading="lazy"></li>
+                </ul>
               </div>
               <div class="dish-card__body">
                 <h3 class="dish-card__title">Consectetur adipiscing elit</h3>
                 <p class="dish-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo.</p>
                 <p class="dish-card__price">
-                  <span class="dish-card__price-label">Lorem ipsum</span>
+                  <span class="dish-card__price-label">Price</span>
                   <span class="dish-card__price-amount">$00.00</span>
                 </p>
                 <div class="dish-card__actions">
@@ -193,29 +386,206 @@
                       <path d="M5 12h14M13 6l6 6-6 6"/>
                     </svg>
                   </button>
-                  <button class="btn btn--block dish-card__primary" type="button">Lorem ipsum</button>
-                  <button class="btn dish-card__secondary" type="button">Dolor sit</button>
+                  <button class="btn btn--block btn--glow dish-card__primary" type="button">Buy now</button>
+                  <a class="btn btn--ghost dish-card__secondary" href="#">
+                    Learn more
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                      <path d="M7 17 17 7M8 7h9v9"/>
+                    </svg>
+                  </a>
                 </div>
               </div>
             </div>
 
-            <!-- B) What is included: two slots -->
-            <div class="included included--lg">
-              <h4 class="included__title">Lorem ipsum dolor</h4>
-              <ul class="included__list">
-                <li class="included__item">
-                  <div class="media-slot included__media" data-slot="dish-2-included-1">
-                    <img src="https://picsum.photos/seed/dish-2-inc-1/400/400" width="400" height="400" alt="Lorem ipsum included item one" loading="lazy">
-                  </div>
-                  <p class="included__caption">Lorem</p>
-                </li>
-                <li class="included__item">
-                  <div class="media-slot included__media" data-slot="dish-2-included-2">
-                    <img src="https://picsum.photos/seed/dish-2-inc-2/400/400" width="400" height="400" alt="Lorem ipsum included item two" loading="lazy">
-                  </div>
-                  <p class="included__caption">Ipsum dolor</p>
-                </li>
-              </ul>
+            <!-- B) Add-ons + customer reviews. Add one by copying an <li>.
+                 script.js adds the arrows/indicators and, when the add-ons
+                 don't all fit, the "Show reviews" toggle. -->
+            <div class="dish-extras">
+              <section class="addons" aria-labelledby="dish-2-addons-title">
+                <h4 class="dish-extras__title" id="dish-2-addons-title">Add-ons</h4>
+                <ul class="addons__list" tabindex="0" aria-label="Consectetur adipiscing elit add-ons">
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-2-addon-1">
+                      <img src="https://picsum.photos/seed/dish-2-addon-1/400/525" width="400" height="525" alt="Lorem add-on 1" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Lorem add-on 1</h5>
+                      <p class="addon-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-2-addon-2">
+                      <img src="https://picsum.photos/seed/dish-2-addon-2/400/525" width="400" height="525" alt="Lorem add-on 2" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Lorem add-on 2</h5>
+                      <p class="addon-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-2-addon-3">
+                      <img src="https://picsum.photos/seed/dish-2-addon-3/400/525" width="400" height="525" alt="Lorem add-on 3" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Lorem add-on 3</h5>
+                      <p class="addon-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-2-addon-4">
+                      <img src="https://picsum.photos/seed/dish-2-addon-4/400/525" width="400" height="525" alt="Lorem add-on 4" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Lorem add-on 4</h5>
+                      <p class="addon-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-2-addon-5">
+                      <img src="https://picsum.photos/seed/dish-2-addon-5/400/525" width="400" height="525" alt="Lorem add-on 5" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Lorem add-on 5</h5>
+                      <p class="addon-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                  <li class="addon-card">
+                    <div class="media-slot addon-card__media" data-slot="dish-2-addon-6">
+                      <img src="https://picsum.photos/seed/dish-2-addon-6/400/525" width="400" height="525" alt="Lorem add-on 6" loading="lazy">
+                    </div>
+                    <div class="addon-card__body">
+                      <h5 class="addon-card__name">Lorem add-on 6</h5>
+                      <p class="addon-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                      <p class="addon-card__price">+ $0.00</p>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="reviews" id="dish-2-reviews" aria-labelledby="dish-2-reviews-title">
+                <h4 class="dish-extras__title" id="dish-2-reviews-title">Customer reviews</h4>
+                <ul class="reviews__list" tabindex="0" aria-label="Consectetur adipiscing elit customer reviews">
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-2-review-1-avatar">
+                        <img src="https://picsum.photos/seed/dish-2-reviewer-1/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Lorem I.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 5 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+                    <p class="review-card__date">2 weeks ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-2-review-2-avatar">
+                        <img src="https://picsum.photos/seed/dish-2-reviewer-2/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Dolor S.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 4 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg class="is-empty" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+                    <p class="review-card__date">1 month ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-2-review-3-avatar">
+                        <img src="https://picsum.photos/seed/dish-2-reviewer-3/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Lorem A.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 5 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.</p>
+                    <p class="review-card__date">1 month ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-2-review-4-avatar">
+                        <img src="https://picsum.photos/seed/dish-2-reviewer-4/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Lorem B.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 4 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg class="is-empty" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.</p>
+                    <p class="review-card__date">1 month ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-2-review-5-avatar">
+                        <img src="https://picsum.photos/seed/dish-2-reviewer-5/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Lorem C.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 5 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.</p>
+                    <p class="review-card__date">1 month ago</p>
+                  </li>
+                  <li class="review-card">
+                    <div class="review-card__head">
+                      <div class="media-slot review-card__avatar" data-slot="dish-2-review-6-avatar">
+                        <img src="https://picsum.photos/seed/dish-2-reviewer-6/88/88" width="44" height="44" alt="" loading="lazy">
+                      </div>
+                      <div>
+                        <p class="review-card__name">Lorem D.</p>
+                        <p class="review-card__stars" role="img" aria-label="Rated 3 out of 5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg class="is-empty" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        <svg class="is-empty" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+                        </p>
+                      </div>
+                    </div>
+                    <p class="review-card__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.</p>
+                    <p class="review-card__date">1 month ago</p>
+                  </li>
+                </ul>
+              </section>
             </div>
           </article>
 

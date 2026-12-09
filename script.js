@@ -7,6 +7,8 @@
    Features (each in its own named function):
      initImageFallbacks  – grey labelled slot when an image/video fails
      initHero            – renders the announcement board (+ slider)
+     initDishGalleries   – photo slider on each dish card (+ random hover motion)
+     initDishExtras      – add-ons + reviews carousels and the "Show reviews" toggle
      initNav             – mobile hamburger menu (+ initSearchGrow: search box widens as you type)
      initFooterAccordion – mobile footer accordion
      initContactForm     – footer contact form validation (no sending)
@@ -53,6 +55,8 @@ const announcements = [
 // ===== SETTINGS =====
 const HERO_AUTOPLAY_MS = 6000;
 const SWIPE_THRESHOLD_PX = 40;
+const GALLERY_MAX_DOTS = 5;
+const GALLERY_IDLE_JIGGLE_MS = [5000, 10000]; // random wait between "still alive" jiggles
 const MOBILE_QUERY = window.matchMedia("(max-width: 768px)");
 const REDUCED_MOTION_QUERY = window.matchMedia("(prefers-reduced-motion: reduce)");
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -61,6 +65,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 document.addEventListener("DOMContentLoaded", () => {
   initImageFallbacks();
   initHero();
+  initDishGalleries();
+  initDishExtras();
   initNav();
   initFooterAccordion();
   initContactForm();
@@ -335,6 +341,370 @@ function createHeroArrow(direction, label, path) {
   button.setAttribute("aria-label", label);
   button.append(createIcon([path]));
   return button;
+}
+
+
+/* ===== DISH PHOTO GALLERIES ===== */
+
+// Adds the indicator (max 5 dots + "3 / 10" counter) and prev/next arrows under every dish gallery,
+// plus the random hover motion on each photo frame.
+function initDishGalleries() {
+  document.querySelectorAll(".dish-gallery").forEach((gallery) => {
+    initDishGallery(gallery);
+    const track = gallery.querySelector(".dish-gallery__track");
+    if (track) initGalleryHoverMotion(track);
+  });
+}
+
+const randomBetween = (min, max) => min + Math.random() * (max - min);
+const randomSign = () => (Math.random() < 0.5 ? -1 : 1);
+
+// Hover moves for the photo frame. Each call returns [keyframes, durationMs] with
+// randomised direction, strength and speed, so no two hovers look exactly alike.
+// Moves that animate `scale` end at 1.03, the frame's CSS hover size.
+const GALLERY_HOVER_MOVES = [
+  function tiltSwing() {
+    const a = randomBetween(0.6, 1.4) * randomSign();
+    return [[{ rotate: "0deg" }, { rotate: `${a}deg`, offset: 0.45 }, { rotate: "0deg" }], randomBetween(800, 1100)];
+  },
+  function shrinkWiggle() {
+    const s = randomBetween(0.96, 0.98);
+    const a = randomBetween(0.5, 1) * randomSign();
+    return [[
+      { scale: 1, rotate: "0deg" },
+      { scale: s, rotate: "0deg", offset: 0.25 },
+      { scale: s, rotate: `${a}deg`, offset: 0.45 },
+      { scale: s, rotate: `${-a}deg`, offset: 0.65 },
+      { scale: 1.03, rotate: "0deg" },
+    ], randomBetween(900, 1200)];
+  },
+  function hop() {
+    const y = randomBetween(6, 12);
+    return [[
+      { translate: "0 0" },
+      { translate: `0 ${-y}px`, offset: 0.4 },
+      { translate: `0 ${y * 0.2}px`, offset: 0.7 },
+      { translate: "0 0" },
+    ], randomBetween(700, 950)];
+  },
+  function sway() {
+    const a = randomBetween(0.6, 1.1) * randomSign();
+    return [[
+      { rotate: "0deg" },
+      { rotate: `${a}deg`, offset: 0.2 },
+      { rotate: `${-a * 0.7}deg`, offset: 0.45 },
+      { rotate: `${a * 0.4}deg`, offset: 0.7 },
+      { rotate: "0deg" },
+    ], randomBetween(1000, 1300)];
+  },
+  function pop() {
+    const s = randomBetween(1.05, 1.07);
+    return [[{ scale: 1 }, { scale: s, offset: 0.4 }, { scale: 1.03 }], randomBetween(600, 850)];
+  },
+  function drift() {
+    const x = randomBetween(4, 8) * randomSign();
+    const a = Math.sign(x) * randomBetween(0.4, 0.8);
+    return [[
+      { translate: "0 0", rotate: "0deg" },
+      { translate: `${x}px 0`, rotate: `${a}deg`, offset: 0.45 },
+      { translate: "0 0", rotate: "0deg" },
+    ], randomBetween(800, 1100)];
+  },
+];
+
+// Small decaying side-to-side jiggle, played while the mouse rests on the photo.
+function galleryIdleJiggle() {
+  const a = randomBetween(0.4, 0.8) * randomSign();
+  return [[
+    { rotate: "0deg" },
+    { rotate: `${a}deg`, offset: 0.15 },
+    { rotate: `${-a}deg`, offset: 0.35 },
+    { rotate: `${a * 0.5}deg`, offset: 0.55 },
+    { rotate: `${-a * 0.25}deg`, offset: 0.75 },
+    { rotate: "0deg" },
+  ], randomBetween(650, 850)];
+}
+
+// Mouse only: a random move on every hover (never the same one twice in a row),
+// then a jiggle every 5-10 s while the cursor stays. Off for reduced motion.
+function initGalleryHoverMotion(track) {
+  let lastMove = -1;
+  let idleTimer = null;
+  let running = null;
+
+  const play = ([keyframes, duration]) => {
+    if (running) running.cancel();
+    running = track.animate(keyframes, { duration, easing: "ease-in-out" });
+  };
+
+  const scheduleIdle = () => {
+    window.clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(() => {
+      play(galleryIdleJiggle());
+      scheduleIdle();
+    }, randomBetween(...GALLERY_IDLE_JIGGLE_MS));
+  };
+
+  track.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse" || REDUCED_MOTION_QUERY.matches) return;
+    let move;
+    do { move = Math.floor(Math.random() * GALLERY_HOVER_MOVES.length); } while (move === lastMove);
+    lastMove = move;
+    play(GALLERY_HOVER_MOVES[move]());
+    scheduleIdle();
+  });
+
+  track.addEventListener("pointerleave", () => {
+    window.clearTimeout(idleTimer);
+    if (running) running.cancel();
+    running = null;
+  });
+}
+
+// One gallery: a scroll-snap track of photos plus a controls row built here.
+function initDishGallery(gallery) {
+  const track = gallery.querySelector(".dish-gallery__track");
+  if (!track) return;
+  const slides = [...track.children];
+  const total = slides.length;
+  if (total < 2) return; // a single photo needs no controls
+
+  const dotCount = Math.min(total, GALLERY_MAX_DOTS);
+  const controls = createEl("div", "dish-gallery__controls");
+  const status = createEl("div", "dish-gallery__status");
+  const dotsWrap = createEl("div", "dish-gallery__dots");
+  const dots = Array.from({ length: dotCount }, () => createEl("span", "dish-gallery__dot"));
+  const counter = createEl("p", "dish-gallery__counter");
+  const buttons = createEl("div", "dish-gallery__buttons");
+  const prevBtn = createGalleryButton("Previous photo", "m15 18-6-6 6-6");
+  const nextBtn = createGalleryButton("Next photo", "m9 18 6-6-6-6");
+
+  dotsWrap.setAttribute("aria-hidden", "true"); // the counter carries the same info
+  counter.setAttribute("aria-live", "polite");
+  dotsWrap.append(...dots);
+  status.append(dotsWrap, counter);
+  buttons.append(prevBtn, nextBtn);
+  controls.append(status, buttons);
+  gallery.append(controls);
+
+  let current = -1;
+
+  // Updates dots (sliding window of up to 5), counter and arrow states.
+  const render = (index) => {
+    if (index === current) return;
+    current = index;
+    const start = Math.min(Math.max(index - Math.floor(dotCount / 2), 0), total - dotCount);
+    dots.forEach((dot, i) => {
+      const photo = start + i;
+      const hasMoreBefore = i === 0 && start > 0;
+      const hasMoreAfter = i === dotCount - 1 && start + dotCount < total;
+      dot.classList.toggle("is-active", photo === index);
+      dot.classList.toggle("is-edge", hasMoreBefore || hasMoreAfter);
+    });
+    counter.textContent = `${index + 1} / ${total}`;
+
+    // Keep keyboard focus on a usable arrow when one end is reached.
+    const focused = document.activeElement;
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === total - 1;
+    if (focused === prevBtn && prevBtn.disabled) nextBtn.focus();
+    if (focused === nextBtn && nextBtn.disabled) prevBtn.focus();
+  };
+
+  const goTo = (index) => {
+    const target = Math.min(Math.max(index, 0), total - 1);
+    track.scrollTo({
+      left: target * track.clientWidth,
+      behavior: REDUCED_MOTION_QUERY.matches ? "auto" : "smooth",
+    });
+    render(target);
+  };
+
+  prevBtn.addEventListener("click", () => goTo(current - 1));
+  nextBtn.addEventListener("click", () => goTo(current + 1));
+
+  // Swipes, trackpad scrolls and arrow keys on the focused track all scroll it; follow along.
+  track.addEventListener("scroll", () => {
+    render(Math.round(track.scrollLeft / track.clientWidth));
+  }, { passive: true });
+
+  // Left / right arrow keys while an arrow button has focus.
+  buttons.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); goTo(current + 1); }
+  });
+
+  render(0);
+}
+
+// Creates a round prev/next button for a dish gallery.
+function createGalleryButton(label, path) {
+  const button = createEl("button", "btn btn--icon dish-gallery__btn");
+  button.type = "button";
+  button.setAttribute("aria-label", label);
+  button.append(createIcon([path]));
+  return button;
+}
+
+
+/* ===== ADD-ONS + REVIEWS ===== */
+
+// Sets up every dish's add-ons/reviews area: a carousel for each, and the layout mode.
+function initDishExtras() {
+  document.querySelectorAll(".dish-extras").forEach(initDishExtrasBlock);
+}
+
+// If all add-ons fit beside the reviews (desktop), both show side by side. Otherwise
+// the reviews hide off-screen behind a "Show reviews" / "Hide reviews" toggle.
+function initDishExtrasBlock(extras) {
+  const addons = extras.querySelector(".addons");
+  const reviews = extras.querySelector(".reviews");
+  const addonTrack = addons && addons.querySelector(".addons__list");
+  const reviewTrack = reviews && reviews.querySelector(".reviews__list");
+  if (addonTrack) initCarousel(addonTrack, addons, "add-on");
+  if (reviewTrack) initCarousel(reviewTrack, reviews, "review");
+  if (!addonTrack || !reviews) return;
+
+  const toggle = createEl("button", "btn dish-extras__toggle");
+  toggle.type = "button";
+  if (reviews.id) toggle.setAttribute("aria-controls", reviews.id);
+  extras.append(toggle);
+
+  let showing = false;
+
+  // Hidden panels are taken out of the tab order and away from screen readers.
+  const applyInert = () => {
+    const isToggle = extras.classList.contains("is-toggle");
+    reviews.inert = isToggle && !showing;
+    addons.inert = isToggle && showing && MOBILE_QUERY.matches;
+  };
+
+  const setShowing = (value) => {
+    showing = value;
+    extras.classList.toggle("is-showing-reviews", value);
+    toggle.setAttribute("aria-expanded", String(value));
+    toggle.textContent = value ? "Hide reviews" : "Show reviews";
+    applyInert();
+  };
+
+  // Measures sizes into CSS variables and picks side-by-side or toggle mode.
+  const layout = () => {
+    const cs = getComputedStyle(extras);
+    const innerWidth = extras.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    extras.style.setProperty("--extras-w", `${innerWidth}px`);
+
+    const firstCard = addonTrack.firstElementChild;
+    if (firstCard) {
+      const card = firstCard.getBoundingClientRect();
+      extras.style.setProperty("--addon-card-w", `${card.width}px`);
+      extras.style.setProperty("--addon-card-h", `${card.height}px`);
+    }
+
+    const gap = parseFloat(cs.getPropertyValue("--extras-gap")) || 0;
+    const reviewWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--review-w")) || 0;
+    // Width of all add-on cards in a row (not scrollWidth: that is never less than the box itself).
+    const first = addonTrack.firstElementChild;
+    const last = addonTrack.lastElementChild;
+    const addonsWidth = first ? last.offsetLeft + last.offsetWidth - first.offsetLeft : 0;
+    const fits = !MOBILE_QUERY.matches && addonsWidth + gap + reviewWidth <= innerWidth;
+
+    extras.classList.toggle("is-toggle", !fits);
+    toggle.hidden = fits;
+    if (fits && showing) setShowing(false);
+    applyInert();
+  };
+
+  toggle.addEventListener("click", () => setShowing(!showing));
+  setShowing(false);
+  layout();
+  new ResizeObserver(layout).observe(extras);
+}
+
+// Prev/next buttons plus a position indicator (up to 5 dots + "2 / 6" counter) under a
+// horizontal scroll-snap row. The counter shows the last fully visible card, so it
+// reads "6 / 6" once you reach the end. Everything hides when all cards fit.
+function initCarousel(track, container, itemName) {
+  const total = track.children.length;
+  const controls = createEl("div", "carousel-controls");
+  const buttons = createEl("div", "carousel-controls__buttons");
+  const prevBtn = createGalleryButton(`Previous ${itemName}`, "m15 18-6-6 6-6");
+  const nextBtn = createGalleryButton(`Next ${itemName}`, "m9 18 6-6-6-6");
+  const indicator = createIndicator(total);
+  buttons.append(prevBtn, nextBtn);
+  controls.append(buttons, indicator.element);
+  container.append(controls);
+
+  // One card width plus the gap between cards.
+  const step = () => {
+    const first = track.firstElementChild;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    return first ? first.getBoundingClientRect().width + gap : track.clientWidth;
+  };
+
+  // Index of the last card that is fully in view.
+  const lastVisibleIndex = () => {
+    const right = track.getBoundingClientRect().right + 2;
+    let last = 0;
+    [...track.children].forEach((card, i) => {
+      if (card.getBoundingClientRect().right <= right) last = i;
+    });
+    return last;
+  };
+
+  const update = () => {
+    const max = track.scrollWidth - track.clientWidth;
+    const focused = document.activeElement;
+    controls.hidden = max <= 1;
+    prevBtn.disabled = track.scrollLeft <= 1;
+    nextBtn.disabled = track.scrollLeft >= max - 1;
+    if (focused === prevBtn && prevBtn.disabled) nextBtn.focus();
+    if (focused === nextBtn && nextBtn.disabled) prevBtn.focus();
+    indicator.update(lastVisibleIndex());
+  };
+
+  const scrollByStep = (direction) => {
+    track.scrollBy({
+      left: direction * step(),
+      behavior: REDUCED_MOTION_QUERY.matches ? "auto" : "smooth",
+    });
+  };
+
+  prevBtn.addEventListener("click", () => scrollByStep(-1));
+  nextBtn.addEventListener("click", () => scrollByStep(1));
+  track.addEventListener("scroll", update, { passive: true });
+  new ResizeObserver(update).observe(track);
+  update();
+}
+
+// Dots (sliding window of up to GALLERY_MAX_DOTS; edge dots shrink when more exist
+// beyond them) plus an "n / total" counter. Shared look with the dish photo gallery.
+function createIndicator(total) {
+  const element = createEl("div", "dish-gallery__status");
+  const dotsWrap = createEl("div", "dish-gallery__dots");
+  const dotCount = Math.min(total, GALLERY_MAX_DOTS);
+  const dots = Array.from({ length: dotCount }, () => createEl("span", "dish-gallery__dot"));
+  const counter = createEl("p", "dish-gallery__counter");
+  dotsWrap.setAttribute("aria-hidden", "true"); // the counter carries the same info
+  counter.setAttribute("aria-live", "polite");
+  dotsWrap.append(...dots);
+  element.append(dotsWrap, counter);
+
+  let current = -1;
+  const update = (index) => {
+    if (index === current) return;
+    current = index;
+    const start = Math.min(Math.max(index - Math.floor(dotCount / 2), 0), total - dotCount);
+    dots.forEach((dot, i) => {
+      const position = start + i;
+      const hasMoreBefore = i === 0 && start > 0;
+      const hasMoreAfter = i === dotCount - 1 && start + dotCount < total;
+      dot.classList.toggle("is-active", position === index);
+      dot.classList.toggle("is-edge", hasMoreBefore || hasMoreAfter);
+    });
+    counter.textContent = `${index + 1} / ${total}`;
+  };
+
+  return { element, update };
 }
 
 

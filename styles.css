@@ -44,6 +44,13 @@
   --clr-overlay:       hsl(0 0% 0% / 0.35); /* darkens images under overlaid text */
   --clr-focus-faint:   hsl(0 0% 0% / 0.18); /* soft ring around the focused search box */
   --clr-btn-glow:      hsl(0 0% 0% / 0.35); /* search button hover glow */
+  --clr-ghost-hover:   hsl(0 0% 95%);       /* outline button hover tint */
+  --clr-review-bg:     hsl(0 0% 95%);       /* customer review cards */
+  --clr-danger:        hsl(0 72% 48%);      /* "Hide reviews" button */
+  --clr-danger-hover:  hsl(0 72% 40%);
+  --clr-scrim:         hsl(0 0% 0% / 0.7);  /* dark fade behind text on photos */
+  --clr-star:          hsl(0 0% 7%);        /* filled rating star */
+  --clr-star-empty:    hsl(0 0% 80%);       /* empty rating star */
   --clr-on-media:      hsl(0 0% 100%);      /* text placed over images */
 
   /* Spacing scale */
@@ -59,6 +66,7 @@
   /* Radii */
   --radius-sm:   4px;
   --radius-md:   6px;
+  --radius-lg:   20px;   /* dish photo gallery */
   --radius-pill: 999px;
 
   /* Typography */
@@ -73,6 +81,8 @@
   --fs-lg:  18px;
   --fs-xl:  20px;
   --fs-2xl: 24px;
+  --fs-display: clamp(32px, 1rem + 2vw, 44px);  /* big section titles */
+  --fs-dish-title: clamp(26px, 1rem + 1.25vw, 34px);
   --fw-regular:  400;
   --fw-semibold: 600;
   --fw-bold:     700;
@@ -91,23 +101,33 @@
   --cart-size: 32px;
   --hero-ratio: 0.8;   /* hero = this share of the viewport height left under the nav */
   --hero-extra: 70px;  /* extra height added on top of the ratio */
-  --dish-media-h: 320px;
-  --dish-media-h-mobile: 240px;
-  --included-h: 180px;
-  --included-h-lg: 220px;
-  --included-size-mobile: 140px;
+  --dish-media-max: 778px;   /* widest the dish photo gallery gets */
+  --gallery-dot: 8px;
+  --addon-w: clamp(175px, 14.5vw, 250px); /* add-on image width (height = 21/16 of it) */
+  --addon-info-w: clamp(160px, 13vw, 220px); /* add-on description panel width */
+  --review-w: 340px;                        /* review card width */
+  --avatar-size: 44px;
 
   /* Buttons */
   --btn-pad-y: 10px;
   --btn-pad-x: 20px;
   --icon-btn: 40px;
   --icon-btn-sm: 36px;
+  --btn-lg-pad-y: 14px;
+  --btn-lg-pad-x: 28px;
+  --hover-scale: 1.08;   /* shared "glow" button hover / press */
+  --press-scale: 0.94;
 
   /* Effects */
   --shadow-card: 0 1px 4px var(--clr-shadow);
+  --shadow-glow: 0 0 0 3px var(--clr-focus-faint), 0 2px 10px var(--clr-btn-glow);
+  --shadow-lift: 0 18px 36px -14px var(--clr-btn-glow); /* faint shadow under a lifted photo frame */
   --focus-ring: 2px solid var(--clr-text);
   --focus-offset: 2px;
   --duration: 0.3s;
+  --duration-slow: 0.9s;   /* dish photo frame hover */
+  --duration-slide: 0.5s;  /* add-ons / reviews slide */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* slight overshoot, then settles */
 }
 
 
@@ -461,8 +481,8 @@ textarea {
 
 .nav__search-btn:hover,
 .nav__search-btn:focus-visible {
-  scale: 1.08;
-  box-shadow: 0 0 0 3px var(--clr-focus-faint), 0 2px 10px var(--clr-btn-glow);
+  scale: var(--hover-scale);
+  box-shadow: var(--shadow-glow);
 }
 
 /* Arrow nudges forward on hover, like it's about to go */
@@ -477,7 +497,7 @@ textarea {
 }
 
 .nav__search-btn:active {
-  scale: 0.94;
+  scale: var(--press-scale);
 }
 
 .nav__search-input::placeholder {
@@ -782,6 +802,7 @@ textarea {
 @media (max-width: 768px) {
   :root {
     --hero-ratio: 1;
+    --hero-extra: 0px; /* fit exactly under the nav: caption + image bottom in view */
   }
 
   .hero__heading {
@@ -819,16 +840,18 @@ textarea {
 
 /* ===== SECTION 3: MENU / DISH CARDS ===== */
 .menu {
-  padding-block: var(--space-7);
-  background: var(--clr-bg-alt);
+  padding-block: var(--space-6) var(--space-8);
+  background: var(--clr-bg);
 }
 
 .menu__title {
-  margin-bottom: var(--space-5);
-  font-size: var(--fs-xl);
+  margin-bottom: var(--space-6);
+  font-size: var(--fs-display);
   font-weight: var(--fw-bold);
-  line-height: var(--lh-tight);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-align: center;
+  text-wrap: balance;
 }
 
 /* Dish blocks stacked vertically, 32px apart */
@@ -837,25 +860,134 @@ textarea {
   gap: var(--space-6);
 }
 
-/* Surface card holding A) dish card and B) included row */
+/* Surface card holding A) dish card and B) add-ons + reviews */
 .dish-block {
   min-width: 0;
   padding: var(--space-5);
   background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
 }
 
-/* A) Dish card: 55% media / 45% content */
+/* A) Dish card: content left, wider photo gallery right */
 .dish-card {
   display: grid;
-  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-areas: "body media";
   align-items: center;
+  column-gap: var(--space-6);
 }
 
-/* Grows with the viewport so wide screens don't get a thin strip */
+/* Gallery hugs the right edge and stops growing at --dish-media-max */
 .dish-card__media {
-  height: clamp(var(--dish-media-h), 24vw, 560px);
+  grid-area: media;
+  justify-self: end;
+  width: min(100%, var(--dish-media-max));
+}
+
+/* --- Dish photo gallery (controls are added by script.js) --- */
+/* Near-square 5:4 window; photos sit side by side and snap one at a time */
+.dish-gallery__track {
+  display: flex;
+  aspect-ratio: 3 / 2; /* 20% wider than the old 5:4 at the same height */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  background: var(--clr-placeholder);
+  border-radius: var(--radius-lg);
+}
+
+.dish-gallery__track::-webkit-scrollbar {
+  display: none;
+}
+
+.dish-gallery__slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  border-radius: 0;
+}
+
+/* Hover: the whole photo FRAME (not the photo inside it) lifts: it grows a
+   little and gets a faint shadow underneath. On top of that, script.js plays
+   a randomly chosen move (tilt, wiggle, hop, sway...) on each hover, and a
+   small jiggle every 5-10 s while the mouse stays on it. */
+.dish-gallery__track {
+  transition: scale var(--duration-slow) var(--ease-spring), box-shadow var(--duration-slow) ease;
+}
+
+.dish-gallery__track:hover {
+  scale: 1.03;
+  box-shadow: var(--shadow-lift);
+}
+
+
+/* Controls row UNDER the photo: indicator left, arrows bottom-right */
+.dish-gallery__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.dish-gallery__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* At most 5 dots; the active one stretches into a pill, edge dots
+   shrink when more photos exist beyond them */
+.dish-gallery__dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dish-gallery__dot {
+  width: var(--gallery-dot);
+  height: var(--gallery-dot);
+  background: var(--clr-placeholder);
+  border-radius: var(--radius-pill);
+  transition: width var(--duration) ease, background-color var(--duration) ease, scale var(--duration) ease;
+}
+
+.dish-gallery__dot.is-active {
+  width: calc(var(--gallery-dot) * 2.5);
+  background: var(--clr-btn-bg);
+}
+
+.dish-gallery__dot.is-edge {
+  scale: 0.6;
+}
+
+.dish-gallery__counter {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-text-muted);
+}
+
+.dish-gallery__buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dish-gallery__btn {
+  width: var(--icon-btn-sm);
+  height: var(--icon-btn-sm);
+  border-radius: var(--radius-pill);
+}
+
+.dish-gallery__btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+  background: var(--clr-btn-bg);
 }
 
 /* Content: vertically centered, left-aligned, stacked */
@@ -869,20 +1001,25 @@ textarea {
     "actions";
   justify-items: start;
   row-gap: var(--space-3);
+  grid-area: body;
   min-width: 0;
-  padding-left: var(--space-6);
+  padding-left: clamp(var(--space-4), 2vw, var(--space-7)); /* breathing room from the card edge */
 }
 
 .dish-card__title {
   grid-area: title;
-  font-size: var(--fs-2xl);
+  font-size: var(--fs-dish-title);
+  letter-spacing: -0.01em;
   font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
 }
 
 .dish-card__desc {
   grid-area: desc;
-  font-size: var(--fs-xs);
+  max-width: 52ch;
+  margin-top: var(--space-1);
+  font-size: var(--fs-md);
+  line-height: 1.6;
   color: var(--clr-text-muted);
 }
 
@@ -894,28 +1031,85 @@ textarea {
 }
 
 .dish-card__price-label {
-  font-size: var(--fs-2xs);
+  font-size: var(--fs-sm);
   color: var(--clr-text-muted);
 }
 
 .dish-card__price-amount {
-  font-size: var(--fs-lg);
+  font-size: var(--fs-2xl);
   font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
 }
 
-/* Buttons side by side */
+/* Buttons side by side, equal width (both match the wider label) */
 .dish-card__actions {
   grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-5); /* room for Buy now's hover growth */
+  margin-top: var(--space-4);
 }
 
-/* Mobile-only square icon button */
+/* Bigger, fully rounded buttons for the dish card */
+.dish-card__actions .btn {
+  padding: var(--btn-lg-pad-y) var(--btn-lg-pad-x);
+  font-size: var(--fs-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+}
+
+/* Mobile-only round icon button */
 .dish-card__icon-btn {
   display: none;
+}
+
+/* --- Glow button: same look and motion as the search submit button --- */
+.btn--glow {
+  background: linear-gradient(135deg, var(--clr-btn-bg-hover), var(--clr-btn-bg));
+  transition: box-shadow var(--duration) ease, scale var(--duration) ease;
+}
+
+.btn--glow:hover,
+.btn--glow:focus-visible {
+  background: linear-gradient(135deg, var(--clr-btn-bg-hover), var(--clr-btn-bg));
+  scale: var(--hover-scale);
+  box-shadow: var(--shadow-glow);
+}
+
+.btn--glow:active {
+  scale: var(--press-scale);
+}
+
+/* --- Ghost button: no fill, rounded border, faint grey tint on hover --- */
+.dish-card__actions .btn--ghost,
+.btn--ghost {
+  color: var(--clr-text);
+  background: transparent;
+  border-color: var(--clr-border-strong);
+  transition: background-color var(--duration) ease, border-color var(--duration) ease, scale var(--duration) ease;
+}
+
+/* Grows like Buy now (same scale + timing), but without the glow shadow */
+.btn--ghost:hover,
+.btn--ghost:focus-visible {
+  background: var(--clr-ghost-hover);
+  border-color: var(--clr-text);
+  scale: var(--hover-scale);
+}
+
+.btn--ghost:active {
+  scale: var(--press-scale);
+}
+
+.btn--ghost svg {
+  transition: translate var(--duration) ease;
+}
+
+/* Link arrow nudges up-right on hover */
+.btn--ghost:hover svg,
+.btn--ghost:focus-visible svg {
+  translate: 2px -2px;
 }
 
 /* On desktop the primary button keeps its natural width */
@@ -923,46 +1117,232 @@ textarea {
   width: auto;
 }
 
-/* B) "What is included" row */
-.included {
-  --slot-h: var(--included-h);
+/* B) Add-ons + customer reviews under the dish card.
+   Layout modes (classes set by script.js on .dish-extras):
+   - default: add-ons and reviews side by side (used when all add-ons fit).
+   - .is-toggle: add-ons fill the width and the reviews wait off-screen to the
+     right. "Show reviews" (.is-showing-reviews) shrinks the add-ons to one card
+     (desktop) or slides them fully away (mobile) while the reviews slide in.
+   script.js also sets --extras-w, --addon-card-w and --addon-card-h (in px). */
+.dish-extras {
+  --extras-gap: 40px;
+  position: relative;
+  display: flex;
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  padding-left: clamp(var(--space-4), 2vw, var(--space-7)); /* lines up with the dish text */
+  border-top: 1px solid var(--clr-border);
+  overflow-x: clip;
+  overflow-clip-margin: var(--space-2); /* keep focus rings visible */
 }
 
-/* Modifier: taller slots (used by dish 2) */
-.included--lg {
-  --slot-h: var(--included-h-lg);
-}
-
-.included__title {
-  margin: var(--space-6) 0 var(--space-4);
-  font-size: var(--fs-md);
+.dish-extras__title {
+  margin-bottom: var(--space-4);
+  font-size: var(--fs-lg);
   font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
-  text-align: center;
+  white-space: nowrap;
 }
 
-/* Equal-width columns, however many items there are */
-.included__list {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+.addons {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: clip;
+  overflow-clip-margin: var(--space-2);
+  transition: flex-basis var(--duration-slide) ease-in-out;
+}
+
+.reviews {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: var(--extras-gap);
+  transition: margin-left var(--duration-slide) ease-in-out;
+}
+
+/* Toggle mode: reviews parked just past the right edge */
+.dish-extras.is-toggle .addons {
+  flex: 0 0 100%;
+}
+
+.dish-extras.is-toggle .reviews {
+  flex: 0 0 calc(100% - var(--addon-card-w, 0px) - var(--extras-gap));
+}
+
+/* Showing reviews: add-ons shrink to exactly one card, reviews slide in */
+.dish-extras.is-toggle.is-showing-reviews .addons {
+  flex-basis: var(--addon-card-w, 0px);
+}
+
+/* "Show reviews" / red "Hide reviews", bottom-right of the section */
+.dish-extras__toggle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: var(--icon-btn-sm);
+  padding: 0 var(--space-4);
+  font-size: var(--fs-sm);
+  border-radius: var(--radius-pill);
+}
+
+.dish-extras__toggle[aria-expanded="true"] {
+  background: var(--clr-danger);
+}
+
+.dish-extras__toggle[aria-expanded="true"]:hover,
+.dish-extras__toggle[aria-expanded="true"]:focus-visible {
+  background: var(--clr-danger-hover);
+}
+
+/* Add-ons: a carousel of grey cards (image left, description right) */
+.addons__list {
+  display: flex;
   gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
 
-.included__item {
-  min-width: 0;
-}
-
-.included__media {
-  height: clamp(var(--slot-h), 14vw, 320px);
-}
-
-/* Captions are shown on mobile only */
-.included__caption {
+.addons__list::-webkit-scrollbar {
   display: none;
+}
+
+.addon-card {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: flex;
+  background: var(--clr-review-bg);
+  border-radius: var(--radius-lg);
+}
+
+/* Image holder keeps its own rounded corners, flush with the card's */
+.addon-card__media {
+  flex: none;
+  width: var(--addon-w);
+  aspect-ratio: 16 / 21;
+  border-radius: var(--radius-lg);
+}
+
+.addon-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: var(--addon-info-w);
+  padding: var(--space-5) var(--space-4);
+}
+
+.addon-card__name {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+}
+
+.addon-card__desc {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--clr-text-muted);
+}
+
+.addon-card__price {
+  margin-top: auto; /* pinned to the bottom of the card */
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+}
+
+/* Prev / next + position indicator under a carousel (add-ons, reviews) */
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  white-space: nowrap; /* no wrapping while a panel slides narrower */
+}
+
+.carousel-controls__buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Reviews: a sideways-scrolling row of grey cards, as tall as an add-on card */
+.reviews__list {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.reviews__list::-webkit-scrollbar {
+  display: none;
+}
+
+.review-card {
+  flex: 0 0 min(var(--review-w), 85%);
+  height: var(--addon-card-h, auto);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  overflow: hidden;
+  background: var(--clr-review-bg);
+  border-radius: var(--radius-lg);
+}
+
+/* Avatar | name + stars */
+.review-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.review-card__avatar {
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: var(--radius-pill);
+}
+
+.review-card__name {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.review-card__stars {
+  display: flex;
+  gap: 2px;
+  margin-top: var(--space-1);
+  color: var(--clr-star);
+}
+
+.review-card__stars .is-empty {
+  color: var(--clr-star-empty);
+}
+
+.review-card__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+}
+
+.review-card__date {
+  margin-top: auto; /* pinned to the bottom of the card */
+  font-size: var(--fs-xs);
+  color: var(--clr-text-muted);
 }
 
 /* --- Menu / dish cards: mobile --- */
@@ -971,14 +1351,22 @@ textarea {
     padding: var(--space-4);
   }
 
-  /* Stack: media on top, content below */
+  /* Stack: gallery on top, content below */
   .dish-card {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "media"
+      "body";
     row-gap: var(--space-4);
   }
 
   .dish-card__media {
-    height: var(--dish-media-h-mobile);
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .dish-gallery__track {
+    border-radius: var(--space-4);
   }
 
   /* Title left + price right, then description, then buttons */
@@ -996,7 +1384,7 @@ textarea {
   }
 
   .dish-card__title {
-    font-size: var(--fs-lg);
+    font-size: var(--fs-xl);
   }
 
   .dish-card__price {
@@ -1020,15 +1408,22 @@ textarea {
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
+    font-size: var(--fs-sm);
   }
 
   /* Icon button + primary button filling the rest; secondary hidden */
   .dish-card__actions {
+    display: flex;
     flex-wrap: nowrap;
+    gap: var(--space-3);
   }
 
-  .dish-card__icon-btn {
+  /* Round, same height as the Buy now pill next to it */
+  .dish-card__actions .dish-card__icon-btn {
     display: inline-flex;
+    width: calc(var(--fs-md) * var(--lh-tight) + 2 * var(--btn-lg-pad-y) + 2px);
+    height: calc(var(--fs-md) * var(--lh-tight) + 2 * var(--btn-lg-pad-y) + 2px);
+    padding: 0;
   }
 
   .dish-card__actions .btn--block {
@@ -1040,40 +1435,115 @@ textarea {
     display: none;
   }
 
-  /* Included: horizontally scrollable row of 140x140 slots */
-  .included,
-  .included--lg {
-    --slot-h: var(--included-size-mobile);
+  /* Extras: always toggle mode. Add-ons fill the width; "Show reviews"
+     slides them fully off to the left and brings the reviews in. */
+  .dish-extras {
+    --extras-gap: 16px;
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    padding-left: 0;
   }
 
-  .included__title {
-    margin: var(--space-5) 0 var(--space-3);
-    font-size: var(--fs-sm);
+  .dish-extras__title {
+    margin-bottom: var(--space-3);
+    font-size: var(--fs-md);
   }
 
-  .included__list {
-    display: flex;
+  .dish-extras.is-toggle .reviews {
+    flex-basis: 100%;
+  }
+
+  .dish-extras.is-toggle.is-showing-reviews .addons {
+    flex-basis: 0%;
+  }
+
+  .dish-extras.is-toggle.is-showing-reviews .reviews {
+    margin-left: 0;
+  }
+
+  .dish-extras__toggle {
+    padding: 0 var(--space-3);
+    font-size: var(--fs-xs);
+  }
+
+  /* Add-ons: image-only cards, ~2.3 per screen, name overlaid on the photo */
+  .addons__list {
     gap: var(--space-3);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
   }
 
-  .included__list::-webkit-scrollbar {
+  .addon-card {
+    position: relative;
+    flex: 0 0 calc((var(--extras-w, 100vw) - 2 * var(--space-3)) / 2.3);
+    background: none;
+  }
+
+  .addon-card__media {
+    width: 100%;
+  }
+
+  /* Dark fade under the name keeps it readable on any photo */
+  .addon-card__body {
+    position: absolute;
+    inset: auto 0 0;
+    width: auto;
+    padding: var(--space-6) var(--space-3) var(--space-3);
+    background: linear-gradient(to top, var(--clr-scrim), transparent);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    pointer-events: none;
+  }
+
+  .addon-card__name {
+    font-size: var(--fs-sm);
+    color: var(--clr-on-media);
+    text-shadow: 0 1px 3px var(--clr-scrim);
+  }
+
+  .addon-card__desc,
+  .addon-card__price {
     display: none;
   }
 
-  .included__item {
-    flex: 0 0 var(--included-size-mobile);
-    scroll-snap-align: start;
+  /* Reviews: two compact cards per screen */
+  .reviews__list {
+    gap: var(--space-3);
   }
 
-  .included__caption {
-    display: block;
-    margin-top: var(--space-2);
+  .review-card {
+    flex-basis: calc((100% - var(--space-3)) / 2);
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .review-card__head {
+    gap: var(--space-2);
+  }
+
+  .review-card__avatar {
+    width: 28px;
+    height: 28px;
+  }
+
+  .review-card__name {
     font-size: var(--fs-xs);
-    text-align: center;
+  }
+
+  .review-card__stars svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .review-card__text {
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+  }
+
+  .review-card__date {
+    display: none;
+  }
+
+  /* Narrow screens: counter only (no dots) so the toggle fits beside it */
+  .carousel-controls .dish-gallery__dots {
+    display: none;
   }
 }
 
