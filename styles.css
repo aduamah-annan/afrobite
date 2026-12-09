@@ -897,8 +897,10 @@ textarea {
 .glow-card {
   /* Colours */
   --gc-surface:   hsl(230 15% 5%);
-  --gc-text:      hsl(220 10% 72%);
-  --gc-text-dim:  hsl(220 8% 50%);
+  --gc-text:      hsl(220 30% 93%);  /* bright label on the dark card */
+  --gc-text-dim:  hsl(220 25% 82%);  /* cursor bar */
+  --gc-warm-shine: hsl(32 100% 66%); /* sharp shiny line right on the edge */
+  --gc-cool-shine: hsl(205 100% 70%);
   --gc-warm:      hsl(14 95% 58%);
   --gc-cool:      hsl(228 95% 62%);
   --gc-focus:     hsl(225 30% 20%);   /* ring sits on the white page */
@@ -1003,6 +1005,24 @@ textarea {
   --gc-ring-opacity: 1;
 }
 
+/* Sharp shiny line hugging the card's edge, on top of the soft ring.
+   Drawn by script.js only (hidden in the static version). */
+.glow-card__edge {
+  display: none;
+  position: absolute;
+  top: calc(-1 * var(--gc-ring-bleed));
+  left: calc(-1 * var(--gc-ring-bleed));
+  z-index: 1;
+  width: calc(100% + 2 * var(--gc-ring-bleed));
+  height: calc(100% + 2 * var(--gc-ring-bleed));
+  pointer-events: none;
+  filter: blur(1.5px);
+}
+
+.glow-card.is-live .glow-card__edge {
+  display: block;
+}
+
 /* Live: the canvas is larger (room for the blur) and draws the ring itself */
 .glow-card.is-live .glow-card__glow {
   top: calc(-1 * var(--gc-ring-bleed));
@@ -1070,24 +1090,80 @@ textarea {
 }
 
 .glow-card__label {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 17px;
-  font-weight: var(--fw-regular);
+  font-weight: var(--fw-medium, 500);
   line-height: 1.3;
   letter-spacing: 0.01em;
   text-align: left;
+  transition: color 0.4s ease, text-shadow 0.4s ease;
 }
 
 /* Blinking text cursor before the label (like an "Ask anything..." input) */
 .glow-card__label::before {
   content: "";
   flex-shrink: 0;
-  width: 1px;
+  width: 1.5px;
   height: 18px;
   background: var(--gc-text-dim);
+  border-radius: 1px;
   animation: gc-cursor-blink 1.1s steps(1) infinite;
+  transition: background-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+/* Backlight: a soft warm-to-cool light pool behind the label, off at rest */
+.glow-card__link::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 18px;
+  top: 50%;
+  width: 72%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    color-mix(in hsl, var(--gc-warm-glow) 45%, hsl(0 0% 100% / 0)),
+    color-mix(in hsl, var(--gc-cool-glow) 30%, hsl(0 0% 100% / 0)) 60%,
+    hsl(0 0% 100% / 0) 100%);
+  filter: blur(14px);
+  opacity: 0;
+  transform: translateY(-50%) scale(0.9);
+  pointer-events: none;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.glow-card__link:hover::before,
+.glow-card__link:focus-visible::before {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+
+/* Hover: the text and cursor light up as if backlit */
+.glow-card__link:hover .glow-card__label,
+.glow-card__link:focus-visible .glow-card__label {
+  color: hsl(0 0% 100%);
+  text-shadow:
+    0 0 8px hsl(30 100% 70% / 0.75),
+    0 0 18px hsl(14 100% 60% / 0.55),
+    0 0 30px hsl(228 100% 65% / 0.45);
+}
+
+.glow-card__link:hover .glow-card__label::before,
+.glow-card__link:focus-visible .glow-card__label::before {
+  background: hsl(0 0% 100%);
+  box-shadow:
+    0 0 6px hsl(30 100% 70% / 0.9),
+    0 0 14px hsl(14 100% 60% / 0.7),
+    0 0 24px hsl(228 100% 65% / 0.5);
+}
+
+.glow-card__arrow {
+  position: relative;
+  z-index: 1;
 }
 
 @keyframes gc-cursor-blink {

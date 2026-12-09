@@ -828,7 +828,9 @@ const GLOW_CARD = {
   hotRadius: [90, 110],   // lit border segment, rest .. hover (px)
   ringBleed: 32,          // matches --gc-ring-bleed in styles.css
   ringOffset: 3,          // ring centre line sits this far outside the card edge
-  ringWidth: [9, 14],     // line thickness rest .. hover (px), before the CSS blur
+  ringWidth: [12, 18],    // line thickness rest .. hover (px), before the CSS blur
+  edgeWidth: [2.5, 3.5],  // sharp shiny edge line, rest .. hover (px)
+  edgeBand: 110,          // its half-length along the outline (px)
   bandHalf: 150,          // px along the outline from a glow's centre to where it fades out
   ringSamples: 160,       // points used to draw the outline
 };
@@ -842,7 +844,9 @@ function initGlowCard() {
   const ring = root.querySelector(".glow-card__glow");
   const ctx = canvas && canvas.getContext("2d");
   const rctx = ring && ring.getContext && ring.getContext("2d");
-  if (!link || !rctx || !ctx) return;
+  const edge = root.querySelector(".glow-card__edge");
+  const ectx = edge && edge.getContext && edge.getContext("2d");
+  if (!link || !rctx || !ectx || !ctx) return;
 
   const C = GLOW_CARD;
   const state = {
@@ -869,6 +873,8 @@ function initGlowCard() {
     state.colors.cool = cs.getPropertyValue("--gc-cool").trim() || "hsl(228 95% 62%)";
     state.colors.warmGlow = cs.getPropertyValue("--gc-warm-glow").trim() || "hsl(14 100% 55%)";
     state.colors.coolGlow = cs.getPropertyValue("--gc-cool-glow").trim() || "hsl(228 100% 58%)";
+    state.colors.warmShine = cs.getPropertyValue("--gc-warm-shine").trim() || "hsl(32 100% 66%)";
+    state.colors.coolShine = cs.getPropertyValue("--gc-cool-shine").trim() || "hsl(205 100% 70%)";
     canvasFont = cs.getPropertyValue("--gc-char-font").trim() || '13px monospace';
   };
   let canvasFont = "13px monospace";
@@ -929,6 +935,9 @@ function initGlowCard() {
     ring.width = Math.round(rw * state.dpr);
     ring.height = Math.round(rh * state.dpr);
     rctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    edge.width = ring.width;
+    edge.height = ring.height;
+    ectx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
     canvas.width = Math.round(cw * state.dpr);
     canvas.height = Math.round(ch * state.dpr);
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
@@ -971,7 +980,9 @@ function initGlowCard() {
     const opacity = Math.min(1, C.glowBaseOpacity * state.intensity * (0.85 + 0.15 * b)) * state.fade;
     ring.style.opacity = opacity.toFixed(3);
     const lineW = (C.ringWidth[0] + (C.ringWidth[1] - C.ringWidth[0]) * Math.max(0, hoverMix)) * (0.92 + 0.16 * b);
-    drawRing(lineW);
+    const hm = Math.max(0, hoverMix);
+    drawBands(rctx, lineW, C.ringOffset, C.bandHalf, [state.colors.warmGlow, state.colors.coolGlow]);
+    drawBands(ectx, C.edgeWidth[0] + (C.edgeWidth[1] - C.edgeWidth[0]) * hm, 0.75, C.edgeBand, [state.colors.warmShine, state.colors.coolShine]);
 
     const pw = outline(state.phase), pc = outline(state.phase + 0.5);
 
@@ -998,29 +1009,30 @@ function initGlowCard() {
     const r = Math.min(state.r, state.w / 2, state.h / 2);
     return 2 * (state.w - 2 * r) + 2 * (state.h - 2 * r) + 2 * Math.PI * r;
   };
-  const drawRing = (lineW) => {
+  // Used twice: the soft ring (blurred by CSS) and the sharp shiny edge line.
+  const drawBands = (g, lineW, offset, bandHalf, [warmColor, coolColor]) => {
     const rw = state.w + 2 * C.ringBleed, rh = state.h + 2 * C.ringBleed;
-    rctx.clearRect(0, 0, rw, rh);
-    rctx.lineWidth = lineW;
-    rctx.lineCap = "round";
+    g.clearRect(0, 0, rw, rh);
+    g.lineWidth = lineW;
+    g.lineCap = "round";
     const n = C.ringSamples, per = perimeter();
-    const bands = [[state.phase, state.colors.warmGlow], [state.phase + 0.5, state.colors.coolGlow]];
+    const bands = [[state.phase, warmColor], [state.phase + 0.5, coolColor]];
     for (const [centre, color] of bands) {
-      rctx.strokeStyle = color;
+      g.strokeStyle = color;
       for (let i = 0; i < n; i++) {
         const t0 = i / n, t1 = (i + 1) / n, tm = (t0 + t1) / 2;
-        let d = Math.abs(((tm - centre) % 1 + 1.5) % 1 - 0.5) * per; // px along the outline
-        const k = Math.max(0, 1 - d / C.bandHalf);
+        const d = Math.abs(((tm - centre) % 1 + 1.5) % 1 - 0.5) * per; // px along the outline
+        const k = Math.max(0, 1 - d / bandHalf);
         if (k <= 0.01) continue;
-        rctx.globalAlpha = k * k * (3 - 2 * k); // smooth fade at both ends
-        const p0 = outline(t0, C.ringOffset), p1 = outline(t1, C.ringOffset);
-        rctx.beginPath();
-        rctx.moveTo(p0.x + C.ringBleed, p0.y + C.ringBleed);
-        rctx.lineTo(p1.x + C.ringBleed, p1.y + C.ringBleed);
-        rctx.stroke();
+        g.globalAlpha = k * k * (3 - 2 * k); // smooth fade at both ends
+        const p0 = outline(t0, offset), p1 = outline(t1, offset);
+        g.beginPath();
+        g.moveTo(p0.x + C.ringBleed, p0.y + C.ringBleed);
+        g.lineTo(p1.x + C.ringBleed, p1.y + C.ringBleed);
+        g.stroke();
       }
     }
-    rctx.globalAlpha = 1;
+    g.globalAlpha = 1;
   };
 
   const drawChars = (pw, pc, hoverMix) => {
@@ -1089,6 +1101,7 @@ function initGlowCard() {
     root.classList.remove("is-live");
     ring.style.opacity = "";
     rctx.clearRect(0, 0, ring.width, ring.height);
+    ectx.clearRect(0, 0, edge.width, edge.height);
     ["--gc-angle", "--gc-wx", "--gc-wy", "--gc-cx", "--gc-cy", "--gc-hot-r"].forEach((v) => root.style.removeProperty(v));
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   });
