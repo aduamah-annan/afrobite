@@ -8,6 +8,7 @@
      initImageFallbacks  – grey labelled slot when an image/video fails
      initHero            – renders the announcement board (+ slider)
      initMenuRanking     – shows the top 3 most-ordered dishes (algorithms.js) + "More dishes" card
+     initGlowCard        – animated glow, border and character field around the "More dishes" card
      initDishGalleries   – photo slider on each dish card (+ random hover motion)
      initDishExtras      – add-ons + reviews carousels and the "Show reviews" toggle
      initNav             – mobile hamburger menu (+ initSearchGrow: search box widens as you type)
@@ -70,6 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initDishExtras();
   initNav();
   initFooter();
+  initGlowCard();
 });
 
 
@@ -778,7 +780,7 @@ function initSearchGrow(form) {
 // When some are hidden, the "More dishes" card under the list is shown.
 function initMenuRanking() {
   const list = document.querySelector(".menu__list[data-home-limit]");
-  const moreCard = document.querySelector(".menu__more-card");
+  const moreCard = document.querySelector(".glow-card");
   if (!list || !window.DishRanking) return;
 
   const limit = Number(list.dataset.homeLimit) || 3;
@@ -799,6 +801,297 @@ function initMenuRanking() {
 
   rest.forEach((dish) => { dish.block.hidden = true; });
   if (moreCard) moreCard.hidden = false;
+}
+
+
+/* ===== GLOW CARD ===== */
+
+// One shared clock drives everything: the two glows orbit the card's
+// rounded-rectangle outline (180° apart, constant speed), the border's
+// conic gradient follows them, both breathe together, and the characters
+// they light up step to the next symbol once as a glow sweeps past.
+// No randomness in the motion. Pauses off-screen / in a hidden tab and
+// resumes from the same clock time. Reduced motion: stays static (CSS).
+const GLOW_CARD = {
+  loopMs: 14000,          // one orbit at rest
+  loopHoverMs: 9000,      // one orbit on hover / focus
+  breathMs: 5000,
+  fadeInMs: 600,
+  intensityUpMs: 400,     // ease-out to hover intensity
+  intensityDownMs: 600,
+  glowBaseOpacity: 0.9,   // × intensity × breathing (capped at 1)
+  charCell: 18,
+  charReach: 120,         // px from a glow centre where characters fade out
+  charMaxAlpha: [0.35, 0.6], // rest, hover
+  charSet: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+*.:=#@&%σμλβΩπΔ"],
+  canvasBleed: 100,       // matches inset: -100px in styles.css
+  hotRadius: [90, 110],   // lit border segment, rest .. hover (px)
+  ringBleed: 32,          // matches --gc-ring-bleed in styles.css
+  ringOffset: 3,          // ring centre line sits this far outside the card edge
+  ringWidth: [9, 14],     // line thickness rest .. hover (px), before the CSS blur
+  bandHalf: 150,          // px along the outline from a glow's centre to where it fades out
+  ringSamples: 160,       // points used to draw the outline
+};
+
+function initGlowCard() {
+  const root = document.querySelector(".glow-card");
+  if (!root || REDUCED_MOTION_QUERY.matches) return;
+
+  const link = root.querySelector(".glow-card__link");
+  const canvas = root.querySelector(".glow-card__chars");
+  const ring = root.querySelector(".glow-card__glow");
+  const ctx = canvas && canvas.getContext("2d");
+  const rctx = ring && ring.getContext && ring.getContext("2d");
+  if (!link || !rctx || !ctx) return;
+
+  const C = GLOW_CARD;
+  const state = {
+    w: 0, h: 0, r: 22, dpr: 1,
+    phase: 0,             // 0..1 around the perimeter (warm glow)
+    speed: 1 / C.loopMs,  // perimeter fraction per ms (eased)
+    intensity: 1,
+    target: 1,
+    clock: 0,             // ms of animation time (stops while paused)
+    fade: 0,
+    last: null,
+    running: false,
+    visible: false,
+    raf: 0,
+    cells: [],            // { x, y, i, lit }
+    cols: 0,
+    colors: { warm: "", cool: "" },
+  };
+
+  // Start the warm glow at the middle of the lower-left corner (resting spot).
+  const readColors = () => {
+    const cs = getComputedStyle(root);
+    state.colors.warm = cs.getPropertyValue("--gc-warm").trim() || "hsl(14 95% 58%)";
+    state.colors.cool = cs.getPropertyValue("--gc-cool").trim() || "hsl(228 95% 62%)";
+    state.colors.warmGlow = cs.getPropertyValue("--gc-warm-glow").trim() || "hsl(14 100% 55%)";
+    state.colors.coolGlow = cs.getPropertyValue("--gc-cool-glow").trim() || "hsl(228 100% 58%)";
+    canvasFont = cs.getPropertyValue("--gc-char-font").trim() || '13px monospace';
+  };
+  let canvasFont = "13px monospace";
+
+  // Point on the card's rounded-rectangle outline at fraction t (clockwise,
+  // starting where the top edge begins after the top-left corner).
+  const outline = (t, o = 0) => {
+    const w = state.w + 2 * o, h = state.h + 2 * o;
+    const r = Math.min(state.r + o, w / 2, h / 2);
+    const p = outlineRaw(t, w, h, r);
+    return { x: p.x - o, y: p.y - o };
+  };
+  const outlineRaw = (t, w, h, r) => {
+    const sx = w - 2 * r, sy = h - 2 * r, arc = (Math.PI * r) / 2;
+    const segs = [sx, arc, sy, arc, sx, arc, sy, arc];
+    const total = segs.reduce((a, b) => a + b, 0);
+    let d = (((t % 1) + 1) % 1) * total;
+    const corner = (cx, cy, start, len) => {
+      const a = start + (len / arc) * (Math.PI / 2);
+      return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+    };
+    if (d < sx) return { x: r + d, y: 0 }; d -= sx;
+    if (d < arc) return corner(w - r, r, -Math.PI / 2, d); d -= arc;
+    if (d < sy) return { x: w, y: r + d }; d -= sy;
+    if (d < arc) return corner(w - r, h - r, 0, d); d -= arc;
+    if (d < sx) return { x: w - r - d, y: h }; d -= sx;
+    if (d < arc) return corner(r, h - r, Math.PI / 2, d); d -= arc;
+    if (d < sy) return { x: 0, y: h - r - d }; d -= sy;
+    return corner(r, r, Math.PI, d);
+  };
+
+  // Perimeter fraction of the middle of the lower-left corner.
+  const restingPhase = () => {
+    const { w, h } = state;
+    const r = Math.min(state.r, w / 2, h / 2);
+    const sx = w - 2 * r, sy = h - 2 * r, arc = (Math.PI * r) / 2;
+    const total = 2 * sx + 2 * sy + 4 * arc;
+    return (2 * sx + sy + 2 * arc + arc / 2) / total;
+  };
+
+  // Deterministic starting symbol per cell (no Math.random).
+  const hash = (a, b) => {
+    let n = (a * 73856093) ^ (b * 19349663);
+    n = (n ^ (n >>> 13)) * 1274126177;
+    return Math.abs(n ^ (n >>> 16));
+  };
+
+  const resize = () => {
+    const rect = link.getBoundingClientRect();
+    if (!rect.width) return;
+    const firstSize = state.w === 0;
+    state.w = rect.width;
+    state.h = rect.height;
+    state.r = parseFloat(getComputedStyle(link).borderTopLeftRadius) || 22;
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = state.w + 2 * C.canvasBleed, ch = state.h + 2 * C.canvasBleed;
+    const rw = state.w + 2 * C.ringBleed, rh = state.h + 2 * C.ringBleed;
+    ring.width = Math.round(rw * state.dpr);
+    ring.height = Math.round(rh * state.dpr);
+    rctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    canvas.width = Math.round(cw * state.dpr);
+    canvas.height = Math.round(ch * state.dpr);
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    state.cols = Math.ceil(cw / C.charCell);
+    const rows = Math.ceil(ch / C.charCell);
+    state.cells = [];
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < state.cols; col++) {
+        const x = col * C.charCell + C.charCell / 2, y = row * C.charCell + C.charCell / 2;
+        const cx = x - C.canvasBleed, cy = y - C.canvasBleed;
+        const underCard = cx > -2 && cx < state.w + 2 && cy > -2 && cy < state.h + 2;
+        if (!underCard) state.cells.push({ x, y, i: hash(col, row) % C.charSet.length, lit: false });
+      }
+    }
+    if (firstSize) state.phase = restingPhase();
+  };
+
+  const ease = (current, target, ms, dt) => current + (target - current) * (1 - Math.exp(-dt / (ms / 3)));
+
+  const frame = (now) => {
+    state.raf = 0;
+    if (!state.running) return;
+    const dt = state.last === null ? 0 : Math.min(now - state.last, 50);
+    state.last = now;
+    state.clock += dt;
+    if (!state.w) resize();
+    if (!state.w) { state.raf = requestAnimationFrame(frame); return; }
+
+    // Hover easing: intensity and orbit speed glide, never jump.
+    const up = state.target > state.intensity;
+    state.intensity = ease(state.intensity, state.target, up ? C.intensityUpMs : C.intensityDownMs, dt);
+    const hoverMix = (state.intensity - 1) / 0.6; // 0 at rest .. 1 on hover
+    const targetSpeed = 1 / (C.loopMs + (C.loopHoverMs - C.loopMs) * hoverMix);
+    state.speed = ease(state.speed, targetSpeed, 500, dt);
+    state.phase = (state.phase + state.speed * dt) % 1;
+    state.fade = Math.min(1, state.clock / C.fadeInMs);
+
+    // Breathing: the ring gets a little thicker and brighter (same on every side).
+    const b = 0.5 - 0.5 * Math.cos((2 * Math.PI * state.clock) / C.breathMs);
+    const opacity = Math.min(1, C.glowBaseOpacity * state.intensity * (0.85 + 0.15 * b)) * state.fade;
+    ring.style.opacity = opacity.toFixed(3);
+    const lineW = (C.ringWidth[0] + (C.ringWidth[1] - C.ringWidth[0]) * Math.max(0, hoverMix)) * (0.92 + 0.16 * b);
+    drawRing(lineW);
+
+    const pw = outline(state.phase), pc = outline(state.phase + 0.5);
+
+    // White-hot border spots + inner rim follow the glows (same clock).
+    root.style.setProperty("--gc-wx", `${pw.x}px`);
+    root.style.setProperty("--gc-wy", `${pw.y}px`);
+    root.style.setProperty("--gc-cx", `${pc.x}px`);
+    root.style.setProperty("--gc-cy", `${pc.y}px`);
+    root.style.setProperty("--gc-hot-r", `${C.hotRadius[0] + (C.hotRadius[1] - C.hotRadius[0]) * Math.max(0, hoverMix)}px`);
+
+    // Border: the warm end of the conic gradient points at the warm glow.
+    const angle = (Math.atan2(pw.x - state.w / 2, -(pw.y - state.h / 2)) * 180) / Math.PI;
+    root.style.setProperty("--gc-angle", `${(angle + 360) % 360}deg`);
+
+    drawChars(pw, pc, hoverMix);
+    state.raf = requestAnimationFrame(frame);
+  };
+
+  // The ring: the card outline (pushed out a few px) stroked in short pieces;
+  // each piece's colour strength depends on its distance ALONG the outline
+  // from each glow's position, so both bands keep the same length and shape
+  // on every edge and corner. CSS blurs the canvas into soft light.
+  const perimeter = () => {
+    const r = Math.min(state.r, state.w / 2, state.h / 2);
+    return 2 * (state.w - 2 * r) + 2 * (state.h - 2 * r) + 2 * Math.PI * r;
+  };
+  const drawRing = (lineW) => {
+    const rw = state.w + 2 * C.ringBleed, rh = state.h + 2 * C.ringBleed;
+    rctx.clearRect(0, 0, rw, rh);
+    rctx.lineWidth = lineW;
+    rctx.lineCap = "round";
+    const n = C.ringSamples, per = perimeter();
+    const bands = [[state.phase, state.colors.warmGlow], [state.phase + 0.5, state.colors.coolGlow]];
+    for (const [centre, color] of bands) {
+      rctx.strokeStyle = color;
+      for (let i = 0; i < n; i++) {
+        const t0 = i / n, t1 = (i + 1) / n, tm = (t0 + t1) / 2;
+        let d = Math.abs(((tm - centre) % 1 + 1.5) % 1 - 0.5) * per; // px along the outline
+        const k = Math.max(0, 1 - d / C.bandHalf);
+        if (k <= 0.01) continue;
+        rctx.globalAlpha = k * k * (3 - 2 * k); // smooth fade at both ends
+        const p0 = outline(t0, C.ringOffset), p1 = outline(t1, C.ringOffset);
+        rctx.beginPath();
+        rctx.moveTo(p0.x + C.ringBleed, p0.y + C.ringBleed);
+        rctx.lineTo(p1.x + C.ringBleed, p1.y + C.ringBleed);
+        rctx.stroke();
+      }
+    }
+    rctx.globalAlpha = 1;
+  };
+
+  const drawChars = (pw, pc, hoverMix) => {
+    const cw = state.w + 2 * C.canvasBleed, ch = state.h + 2 * C.canvasBleed;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.font = canvasFont;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const maxA = (C.charMaxAlpha[0] + (C.charMaxAlpha[1] - C.charMaxAlpha[0]) * hoverMix) * state.fade;
+    const wx = pw.x + C.canvasBleed, wy = pw.y + C.canvasBleed;
+    const cx = pc.x + C.canvasBleed, cy = pc.y + C.canvasBleed;
+    for (const cell of state.cells) {
+      const dw = Math.hypot(cell.x - wx, cell.y - wy);
+      const dc = Math.hypot(cell.x - cx, cell.y - cy);
+      const d = Math.min(dw, dc);
+      const k = Math.max(0, 1 - d / C.charReach);
+      const lit = k > 0.55;
+      if (lit && !cell.lit) cell.i = (cell.i + 1) % C.charSet.length; // wave: step once
+      cell.lit = lit;
+      if (k <= 0.01) continue;
+      ctx.globalAlpha = maxA * k * k * (3 - 2 * k); // smoothstep falloff
+      ctx.fillStyle = dw <= dc ? state.colors.warm : state.colors.cool;
+      ctx.fillText(C.charSet[cell.i], cell.x, cell.y);
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  const shouldRun = () => state.visible && !document.hidden && !root.hidden;
+  const update = () => {
+    const run = shouldRun();
+    if (run && !state.running) {
+      state.running = true;
+      state.last = null; // resume from the same clock time, no jump
+      root.classList.add("is-live");
+      state.raf = requestAnimationFrame(frame);
+    } else if (!run && state.running) {
+      state.running = false;
+      if (state.raf) cancelAnimationFrame(state.raf);
+      state.raf = 0;
+    }
+  };
+
+  // Hover / keyboard focus raise the intensity (eased in the loop).
+  const setTarget = () => {
+    state.target = link.matches(":hover") || link.matches(":focus-visible") ? 1.6 : 1;
+  };
+  ["pointerenter", "pointerleave", "focus", "blur"].forEach((ev) => link.addEventListener(ev, setTarget));
+
+  readColors();
+  new ResizeObserver(() => { resize(); update(); }).observe(link);
+  new IntersectionObserver((entries) => {
+    state.visible = entries[entries.length - 1].isIntersecting;
+    update();
+  }, { rootMargin: "160px" }).observe(root);
+  document.addEventListener("visibilitychange", update);
+
+  // Theme hook for later: re-read colours if the page theme changes.
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+
+  // Reduced motion switched on while the page is open: stop and go static.
+  REDUCED_MOTION_QUERY.addEventListener("change", () => {
+    if (!REDUCED_MOTION_QUERY.matches) return;
+    state.visible = false;
+    update();
+    root.classList.remove("is-live");
+    ring.style.opacity = "";
+    rctx.clearRect(0, 0, ring.width, ring.height);
+    ["--gc-angle", "--gc-wx", "--gc-wy", "--gc-cx", "--gc-cy", "--gc-hot-r"].forEach((v) => root.style.removeProperty(v));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  });
 }
 
 

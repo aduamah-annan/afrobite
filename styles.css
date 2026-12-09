@@ -31,8 +31,6 @@
   --clr-placeholder:   hsl(0 0% 85%);       /* media-slot fallback */
   --clr-pill:          hsl(0 0% 90%);       /* search field, caption pill */
   --clr-border:        hsl(0 0% 90%);
-  --clr-more-card:     hsl(0 0% 90%);       /* "More dishes" card */
-  --clr-more-card-hover: hsl(0 0% 86%);
   --clr-divider:       hsl(0 0% 87%);       /* line above add-ons / reviews */
   --clr-border-strong: hsl(0 0% 60%);
   --clr-text:          hsl(0 0% 7%);
@@ -118,8 +116,7 @@
   --icon-btn-sm: 36px;
   --btn-lg-pad-y: 14px;
   --btn-lg-pad-x: 28px;
-  --more-card-w: 420px;     /* "More dishes" card width (3.5:2 shape) */
-  --more-card-extra-h: 27.5px; /* added on top of the 7:1 height */
+  --more-card-w: 420px;     /* "More dishes" glow card width */
   --hover-scale: 1.08;   /* shared "glow" button hover / press */
   --press-scale: 0.94;
   --tap-scale: 1.03;     /* touch screens: swell while pressed */
@@ -877,46 +874,252 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
-/* --- "More dishes" card: centred under the last dish, no border --- */
-/* Height = a quarter of (3.5:2 of its width + 110px), i.e. 7:1 + 27.5px (the ::before sets it) */
-.menu__more-card {
-  display: grid;
-  place-items: center;
+/* ===== GLOW CARD ===== */
+/* "Click here to discover more dishes" card: a dark card with coloured light
+   leaking out around it, a rotating gradient border and a faint field of
+   characters lit by the glows. Layers (back to front): canvas, glows, link.
+   initGlowCard (script.js) animates it from one clock; without JS (or with
+   reduced motion) it stays static at the resting positions set here.
+   Theme: one (light-page) set of values for now; dark-mode values can be
+   added later by overriding these variables. */
+@property --gc-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 225deg;
+}
+
+@property --gc-l-boost {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+.glow-card {
+  /* Colours */
+  --gc-surface:   hsl(230 15% 5%);
+  --gc-text:      hsl(220 10% 72%);
+  --gc-text-dim:  hsl(220 8% 50%);
+  --gc-warm:      hsl(14 95% 58%);
+  --gc-cool:      hsl(228 95% 62%);
+  --gc-focus:     hsl(225 30% 20%);   /* ring sits on the white page */
+  --gc-shadow:    none;
+  --gc-arrow-bg:  linear-gradient(135deg, hsl(14 90% 62%), hsl(290 75% 62%), hsl(255 85% 65%));
+  --gc-arrow-fg:  hsl(0 0% 100%);
+
+  --gc-warm-glow: hsl(14 100% 55%);  /* saturated halo colours */
+  --gc-cool-glow: hsl(228 100% 58%);
+  --gc-warm-edge: hsl(18 100% 62%);  /* border where the warm glow touches it */
+  --gc-cool-edge: hsl(225 100% 66%); /* border where the cool glow touches it */
+
+  /* Effect controls */
+  --gc-glow-alpha: 0.9;
+  --gc-ring-spread: 6px;            /* static fallback: ring size outside the card */
+  --gc-ring-bleed: 32px;            /* live canvas margin around the card (room for blur) */
+  --gc-band: 35deg;                 /* half-length of each colour along the outline */
+  --gc-ring-opacity: 0.85;          /* hover 1 */
+  --gc-halo-blur: 12px;             /* softness of the light */
+  --gc-hot-r: 90px;                 /* lit border segment radius (hover 110px, script.js) */
+  /* glow centres; script.js moves them, these are the resting spots */
+  --gc-wx: 28%;
+  --gc-wy: 100%;
+  --gc-cx: 72%;
+  --gc-cy: 0%;
+  --gc-char-max-alpha: 0.35;        /* hover: 0.6 (script.js) */
+  --gc-char-font: 13px "JetBrains Mono", "SF Mono", Consolas, monospace;
+  --gc-angle: 225deg;               /* warm part of the border: lower-left */
+
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
   width: min(100%, var(--more-card-w));
-  margin: var(--space-6) auto 0;
-  color: var(--clr-text);
-  text-align: center;
-  text-decoration: none;
-  background: var(--clr-more-card);
-  border: 0;
-  border-radius: var(--radius-lg);
-  transition: background-color var(--duration) ease;
+  margin: var(--space-8) auto 0;
 }
 
-.menu__more-card::before {
-  content: "";
-  grid-area: 1 / 1;
-  box-sizing: content-box;
-  width: 100%;
-  aspect-ratio: 7 / 1;
-  padding-bottom: var(--more-card-extra-h);
-}
-
-.menu__more-card-text {
-  grid-area: 1 / 1;
-  padding-inline: var(--space-5);
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-semibold);
-  line-height: var(--lh-tight);
-}
-
-.menu__more-card:hover,
-.menu__more-card:focus-visible {
-  background: var(--clr-more-card-hover);
-}
-
-.menu__more-card[hidden] {
+.glow-card[hidden] {
   display: none;
+}
+
+/* Keep the dishes above any light that leaks upwards */
+.menu__list {
+  position: relative;
+  z-index: 1;
+}
+
+/* No sideways scrolling from the effect layers on narrow screens */
+.menu {
+  overflow-x: clip;
+}
+
+/* --- Character field (behind the glows) --- */
+.glow-card__chars {
+  position: absolute;
+  inset: -100px;
+  z-index: 0;
+  width: calc(100% + 200px);
+  height: calc(100% + 200px);
+  pointer-events: none;
+  /* soft edges instead of a hard cut */
+  -webkit-mask-image: radial-gradient(closest-side, hsl(0 0% 0%) 50%, hsl(0 0% 0% / 0) 100%);
+  mask-image: radial-gradient(closest-side, hsl(0 0% 0%) 50%, hsl(0 0% 0% / 0) 100%);
+}
+
+/* --- Glow ring (light leaking out from behind the card) ---
+   A soft ring of light in exactly the card's shape, just behind it; the
+   dark card hides the middle so only the rim shows. script.js draws it on
+   this canvas each frame, colouring it by distance ALONG the outline, so
+   the orange and blue bands keep the same length and shape everywhere,
+   corners included; only their position moves.
+   Without JS / with reduced motion, the CSS conic background below is the
+   static fallback (orange lower-left, blue upper-right). */
+.glow-card__glow {
+  position: absolute;
+  top: calc(-1 * var(--gc-ring-spread));
+  left: calc(-1 * var(--gc-ring-spread));
+  width: calc(100% + 2 * var(--gc-ring-spread));
+  height: calc(100% + 2 * var(--gc-ring-spread));
+  z-index: 1;
+  border-radius: calc(22px + var(--gc-ring-spread));
+  pointer-events: none;
+  opacity: var(--gc-ring-opacity);
+  background: conic-gradient(from var(--gc-angle),
+    var(--gc-warm-glow) 0deg,
+    color-mix(in hsl, var(--gc-warm-glow) 55%, hsl(0 0% 100% / 0)) var(--gc-band),
+    hsl(0 0% 100% / 0) calc(var(--gc-band) * 2),
+    hsl(0 0% 100% / 0) calc(180deg - var(--gc-band) * 2),
+    color-mix(in hsl, var(--gc-cool-glow) 55%, hsl(0 0% 100% / 0)) calc(180deg - var(--gc-band)),
+    var(--gc-cool-glow) 180deg,
+    color-mix(in hsl, var(--gc-cool-glow) 55%, hsl(0 0% 100% / 0)) calc(180deg + var(--gc-band)),
+    hsl(0 0% 100% / 0) calc(180deg + var(--gc-band) * 2),
+    hsl(0 0% 100% / 0) calc(360deg - var(--gc-band) * 2),
+    color-mix(in hsl, var(--gc-warm-glow) 55%, hsl(0 0% 100% / 0)) calc(360deg - var(--gc-band)),
+    var(--gc-warm-glow) 360deg);
+  filter: blur(var(--gc-halo-blur));
+  transition: opacity 0.4s ease-out;
+}
+
+/* Static version (no JS / reduced motion): hover still raises the intensity */
+.glow-card:has(.glow-card__link:hover, .glow-card__link:focus-visible) {
+  --gc-hot-r: 110px;
+  --gc-ring-opacity: 1;
+}
+
+/* Live: the canvas is larger (room for the blur) and draws the ring itself */
+.glow-card.is-live .glow-card__glow {
+  top: calc(-1 * var(--gc-ring-bleed));
+  left: calc(-1 * var(--gc-ring-bleed));
+  width: calc(100% + 2 * var(--gc-ring-bleed));
+  height: calc(100% + 2 * var(--gc-ring-bleed));
+  border-radius: 0;
+  background: none;
+  transition: none;
+  will-change: opacity;
+}
+
+/* --- The card itself (the link) --- */
+.glow-card__link,
+.glow-card__link:link,
+.glow-card__link:visited {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 72px;
+  padding: 22px 22px 22px 28px;
+  color: var(--gc-text);
+  text-decoration: none;
+  border: 1.5px solid transparent;
+  border-radius: 22px;
+  /* Top to bottom: dark surface, brighter coloured border where each glow
+     sits, rotating gradient border. */
+  background:
+    linear-gradient(var(--gc-surface), var(--gc-surface)) padding-box,
+    radial-gradient(circle var(--gc-hot-r) at var(--gc-wx) var(--gc-wy),
+      var(--gc-warm-edge),
+      color-mix(in hsl, var(--gc-warm-edge) 0%, hsl(0 0% 100% / 0)) 100%) border-box,
+    radial-gradient(circle var(--gc-hot-r) at var(--gc-cx) var(--gc-cy),
+      var(--gc-cool-edge),
+      color-mix(in hsl, var(--gc-cool-edge) 0%, hsl(0 0% 100% / 0)) 100%) border-box,
+    conic-gradient(from var(--gc-angle),
+      hsl(14 95% calc(62% + var(--gc-l-boost))),
+      hsl(330 80% calc(65% + var(--gc-l-boost))),
+      hsl(270 80% calc(68% + var(--gc-l-boost))),
+      hsl(225 95% calc(65% + var(--gc-l-boost))),
+      hsl(270 80% calc(68% + var(--gc-l-boost))),
+      hsl(330 80% calc(65% + var(--gc-l-boost))),
+      hsl(14 95% calc(62% + var(--gc-l-boost)))) border-box;
+  box-shadow: var(--gc-shadow);
+  transition: transform 0.3s ease, --gc-l-boost 0.6s ease-out;
+}
+
+.glow-card__link:hover,
+.glow-card__link:focus-visible {
+  --gc-l-boost: 8%;
+  transform: translateY(-2px);
+  transition: transform 0.3s ease, --gc-l-boost 0.4s ease-out;
+}
+
+.glow-card__link:focus-visible {
+  outline: 2px solid var(--gc-focus);
+  outline-offset: 4px;
+}
+
+.glow-card__link:active {
+  transform: translateY(0);
+}
+
+.glow-card__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: var(--fw-regular);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  text-align: left;
+}
+
+/* Blinking text cursor before the label (like an "Ask anything..." input) */
+.glow-card__label::before {
+  content: "";
+  flex-shrink: 0;
+  width: 1px;
+  height: 18px;
+  background: var(--gc-text-dim);
+  animation: gc-cursor-blink 1.1s steps(1) infinite;
+}
+
+@keyframes gc-cursor-blink {
+  50% { opacity: 0; }
+}
+
+.glow-card__arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  color: var(--gc-arrow-fg);
+  background: var(--gc-arrow-bg);
+  border-radius: 50%;
+  transition: transform 0.3s ease;
+}
+
+.glow-card__link:hover .glow-card__arrow,
+.glow-card__link:focus-visible .glow-card__arrow {
+  transform: translateX(3px);
+}
+
+.glow-card__link:active .glow-card__arrow {
+  transform: translateX(3px) scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-card__label::before {
+    animation: none;
+  }
 }
 
 /* A) Dish card: content left, wider photo gallery right */
@@ -1431,18 +1634,30 @@ textarea {
   /* Product cards run edge to edge: no side margins, no shadow,
      just a divider line between products */
   /* Title sits closer to the hero; the last product meets the footer
-     (when the "More dishes" card ends the section, it brings its own padding) */
+     (when the glow card ends the section, it brings its own padding) */
   .menu {
     padding-top: var(--space-5);
     padding-bottom: 0;
   }
 
-  .menu:has(.menu__more-card:not([hidden])) {
-    padding-bottom: var(--space-6);
+  .menu:has(.glow-card:not([hidden])) {
+    padding-bottom: var(--space-8);
   }
 
-  .menu__more-card {
+  .glow-card {
     width: calc(100% - 2 * var(--space-4)); /* 16px from the screen edges */
+    margin-top: var(--space-7);
+  }
+
+  .glow-card__link,
+  .glow-card__link:link,
+  .glow-card__link:visited {
+    gap: var(--space-4);
+    padding: 16px 16px 16px 20px;
+  }
+
+  .glow-card__label {
+    font-size: var(--fs-base);
   }
 
   .menu__title {
