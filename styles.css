@@ -31,6 +31,7 @@
   --clr-placeholder:   hsl(0 0% 85%);       /* media-slot fallback */
   --clr-pill:          hsl(0 0% 90%);       /* search field, caption pill */
   --clr-border:        hsl(0 0% 90%);
+  --clr-divider:       hsl(0 0% 87%);       /* line above add-ons / reviews */
   --clr-border-strong: hsl(0 0% 60%);
   --clr-text:          hsl(0 0% 7%);
   --clr-text-muted:    hsl(0 0% 40%);
@@ -67,6 +68,7 @@
   --radius-sm:   4px;
   --radius-md:   6px;
   --radius-lg:   20px;   /* dish photo gallery */
+  --radius-btn-mobile: 15px; /* phones: squarer dish buttons */
   --radius-pill: 999px;
 
   /* Typography */
@@ -103,6 +105,8 @@
   --hero-extra: 70px;  /* extra height added on top of the ratio */
   --dish-media-max: 778px;   /* widest the dish photo gallery gets */
   --gallery-dot: 8px;
+  --dish-photo-inset: 6px;   /* phones: gap between the product photo and the screen edge */
+  --dish-photo-top: 8px;     /* phones: gap between the card's top line and the photo */
   --addon-w: clamp(175px, 14.5vw, 250px); /* add-on image width (height = 21/16 of it) */
   --addon-info-w: clamp(160px, 13vw, 220px); /* add-on description panel width */
   --review-w: 340px;                        /* review card width */
@@ -1121,17 +1125,18 @@ textarea {
    Layout modes (classes set by script.js on .dish-extras):
    - default: add-ons and reviews side by side (used when all add-ons fit).
    - .is-toggle: add-ons fill the width and the reviews wait off-screen to the
-     right. "Show reviews" (.is-showing-reviews) shrinks the add-ons to one card
-     (desktop) or slides them fully away (mobile) while the reviews slide in.
+     right. "Show reviews" (.is-showing-reviews) narrows the add-ons to one card
+     (desktop / tablet) or pushes them fully off to the left (phones) while
+     the reviews slide in.
    script.js also sets --extras-w, --addon-card-w and --addon-card-h (in px). */
 .dish-extras {
   --extras-gap: 40px;
   position: relative;
   display: flex;
   margin-top: var(--space-6);
+  margin-left: clamp(var(--space-4), 2vw, var(--space-7)); /* lines up with the dish text */
   padding-top: var(--space-6);
-  padding-left: clamp(var(--space-4), 2vw, var(--space-7)); /* lines up with the dish text */
-  border-top: 1px solid var(--clr-border);
+  border-top: 1px solid var(--clr-divider); /* spans exactly the add-ons area */
   overflow-x: clip;
   overflow-clip-margin: var(--space-2); /* keep focus rings visible */
 }
@@ -1149,26 +1154,26 @@ textarea {
   min-width: 0;
   overflow-x: clip;
   overflow-clip-margin: var(--space-2);
-  transition: flex-basis var(--duration-slide) ease-in-out;
 }
 
 .reviews {
   flex: 1 1 0;
   min-width: 0;
   margin-left: var(--extras-gap);
-  transition: margin-left var(--duration-slide) ease-in-out;
 }
 
-/* Toggle mode: reviews parked just past the right edge */
+/* Toggle mode (desktop / tablet): add-ons fill the width, reviews parked
+   just past the right edge. Showing reviews narrows the add-ons to exactly
+   one card (still browsable with its arrows) while the reviews slide in. */
 .dish-extras.is-toggle .addons {
   flex: 0 0 100%;
+  transition: flex-basis var(--duration-slide) ease-in-out;
 }
 
 .dish-extras.is-toggle .reviews {
   flex: 0 0 calc(100% - var(--addon-card-w, 0px) - var(--extras-gap));
 }
 
-/* Showing reviews: add-ons shrink to exactly one card, reviews slide in */
 .dish-extras.is-toggle.is-showing-reviews .addons {
   flex-basis: var(--addon-card-w, 0px);
 }
@@ -1186,6 +1191,11 @@ textarea {
 
 .dish-extras__toggle[aria-expanded="true"] {
   background: var(--clr-danger);
+}
+
+/* The star icon is for phones; desktop shows the text label */
+.dish-extras__toggle-icon {
+  display: none;
 }
 
 .dish-extras__toggle[aria-expanded="true"]:hover,
@@ -1347,8 +1357,47 @@ textarea {
 
 /* --- Menu / dish cards: mobile --- */
 @media (max-width: 768px) {
+  /* Product cards run edge to edge: no side margins, no shadow,
+     just a divider line between products */
+  /* Title sits closer to the hero and to the first product */
+  .menu {
+    padding-top: var(--space-5);
+  }
+
+  .menu__title {
+    margin-bottom: var(--space-4);
+  }
+
+  .menu__list {
+    gap: 0;
+    margin-inline: calc(-1 * var(--container-pad));
+  }
+
+  /* Photo starts 8px below the card's top line */
   .dish-block {
-    padding: var(--space-4);
+    padding: var(--dish-photo-top) var(--dish-photo-inset) var(--space-5);
+    border: 0;
+    border-bottom: 1px solid var(--clr-border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .dish-block:first-child {
+    border-top: 1px solid var(--clr-border);
+  }
+
+  /* Text and the add-ons area sit a little further in than the photo */
+  .dish-card__body {
+    padding-inline: calc(var(--space-4) - var(--dish-photo-inset));
+  }
+
+  .dish-extras {
+    margin-inline: calc(var(--space-4) - var(--dish-photo-inset));
+  }
+
+  /* Squarer buttons on phones */
+  .dish-card__actions .btn {
+    border-radius: var(--radius-btn-mobile);
   }
 
   /* Stack: gallery on top, content below */
@@ -1357,7 +1406,7 @@ textarea {
     grid-template-areas:
       "media"
       "body";
-    row-gap: var(--space-4);
+    row-gap: var(--space-3);
   }
 
   .dish-card__media {
@@ -1365,8 +1414,20 @@ textarea {
     width: 100%;
   }
 
+  /* Portrait 4:5 photo, 6px from the screen edges, softer 6px corners */
   .dish-gallery__track {
-    border-radius: var(--space-4);
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-md);
+  }
+
+  /* Swipe replaces the arrows; dots + counter centred under the photo */
+  .dish-gallery__buttons {
+    display: none;
+  }
+
+  .dish-gallery__controls {
+    justify-content: center;
+    margin-top: var(--space-2);
   }
 
   /* Title left + price right, then description, then buttons */
@@ -1380,7 +1441,6 @@ textarea {
     align-items: baseline;
     column-gap: var(--space-3);
     row-gap: var(--space-2);
-    padding-left: 0;
   }
 
   .dish-card__title {
@@ -1424,6 +1484,13 @@ textarea {
     width: calc(var(--fs-md) * var(--lh-tight) + 2 * var(--btn-lg-pad-y) + 2px);
     height: calc(var(--fs-md) * var(--lh-tight) + 2 * var(--btn-lg-pad-y) + 2px);
     padding: 0;
+    border-width: 0.5px;
+    border-color: var(--clr-text);
+  }
+
+  /* Arrow tilted 45deg (points up-right, like the Learn more link icon) */
+  .dish-card__icon-btn svg {
+    rotate: -45deg;
   }
 
   .dish-card__actions .btn--block {
@@ -1441,7 +1508,6 @@ textarea {
     --extras-gap: 16px;
     margin-top: var(--space-5);
     padding-top: var(--space-5);
-    padding-left: 0;
   }
 
   .dish-extras__title {
@@ -1449,21 +1515,68 @@ textarea {
     font-size: var(--fs-md);
   }
 
+  /* Phones: both panels a full screen wide, side by side. Showing reviews
+     slides the pair one screen left, pushing the add-ons out (no overlap). */
+  .dish-extras.is-toggle .addons,
+  .dish-extras.is-toggle.is-showing-reviews .addons,
   .dish-extras.is-toggle .reviews {
     flex-basis: 100%;
   }
 
-  .dish-extras.is-toggle.is-showing-reviews .addons {
-    flex-basis: 0%;
+  .dish-extras.is-toggle .addons,
+  .dish-extras.is-toggle .reviews {
+    transition: translate var(--duration-slide) ease-in-out;
   }
 
+  .dish-extras.is-toggle.is-showing-reviews .addons,
   .dish-extras.is-toggle.is-showing-reviews .reviews {
-    margin-left: 0;
+    translate: calc(-100% - var(--extras-gap)) 0;
   }
 
-  .dish-extras__toggle {
-    padding: 0 var(--space-3);
-    font-size: var(--fs-xs);
+  /* Reviews toggle is just a star: solid black while the reviews are
+     hidden, outline only while they are showing */
+  .dish-extras__toggle,
+  .dish-extras__toggle:hover,
+  .dish-extras__toggle:focus-visible,
+  .dish-extras__toggle[aria-expanded="true"],
+  .dish-extras__toggle[aria-expanded="true"]:hover,
+  .dish-extras__toggle[aria-expanded="true"]:focus-visible {
+    right: 0;
+    width: var(--icon-btn-sm);
+    padding: 0;
+    color: var(--clr-text);
+    background: transparent;
+    border: 0;
+  }
+
+  .dish-extras__toggle-icon {
+    display: block;
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    transition: fill var(--duration) ease;
+  }
+
+  .dish-extras__toggle[aria-expanded="true"] .dish-extras__toggle-icon {
+    fill: transparent;
+  }
+
+  .dish-extras__toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Phones: no photo hover motion (script.js skips it too) */
+  .dish-gallery__track:hover {
+    scale: none;
+    box-shadow: none;
   }
 
   /* Add-ons: image-only cards, ~2.3 per screen, name overlaid on the photo */
@@ -1541,9 +1654,14 @@ textarea {
     display: none;
   }
 
-  /* Narrow screens: counter only (no dots) so the toggle fits beside it */
-  .carousel-controls .dish-gallery__dots {
+  /* Swipe instead of arrows: just the "2 / 6" counter under each row */
+  .carousel-controls .dish-gallery__dots,
+  .carousel-controls__buttons {
     display: none;
+  }
+
+  .carousel-controls {
+    min-height: var(--icon-btn-sm); /* keeps the row level with the star button */
   }
 }
 

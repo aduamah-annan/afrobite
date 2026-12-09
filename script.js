@@ -446,7 +446,7 @@ function initGalleryHoverMotion(track) {
   };
 
   track.addEventListener("pointerenter", (e) => {
-    if (e.pointerType !== "mouse" || REDUCED_MOTION_QUERY.matches) return;
+    if (e.pointerType !== "mouse" || REDUCED_MOTION_QUERY.matches || MOBILE_QUERY.matches) return;
     let move;
     do { move = Math.floor(Math.random() * GALLERY_HOVER_MOVES.length); } while (move === lastMove);
     lastMove = move;
@@ -565,9 +565,12 @@ function initDishExtrasBlock(extras) {
   if (reviewTrack) initCarousel(reviewTrack, reviews, "review");
   if (!addonTrack || !reviews) return;
 
+  // Text label on desktop; on phones CSS shows only the star icon.
   const toggle = createEl("button", "btn dish-extras__toggle");
+  const toggleLabel = createEl("span", "dish-extras__toggle-label");
   toggle.type = "button";
   if (reviews.id) toggle.setAttribute("aria-controls", reviews.id);
+  toggle.append(createStarIcon("dish-extras__toggle-icon"), toggleLabel);
   extras.append(toggle);
 
   let showing = false;
@@ -576,14 +579,14 @@ function initDishExtrasBlock(extras) {
   const applyInert = () => {
     const isToggle = extras.classList.contains("is-toggle");
     reviews.inert = isToggle && !showing;
-    addons.inert = isToggle && showing && MOBILE_QUERY.matches;
+    addons.inert = isToggle && showing && MOBILE_QUERY.matches; // desktop keeps one card usable
   };
 
   const setShowing = (value) => {
     showing = value;
     extras.classList.toggle("is-showing-reviews", value);
     toggle.setAttribute("aria-expanded", String(value));
-    toggle.textContent = value ? "Hide reviews" : "Show reviews";
+    toggleLabel.textContent = value ? "Hide reviews" : "Show reviews";
     applyInert();
   };
 
@@ -618,6 +621,20 @@ function initDishExtrasBlock(extras) {
   setShowing(false);
   layout();
   new ResizeObserver(layout).observe(extras);
+}
+
+// Filled star icon (decorative; the button's text label names the action).
+function createStarIcon(className) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  const attrs = {
+    class: className, width: "16", height: "16", viewBox: "0 0 24 24",
+    fill: "currentColor", "aria-hidden": "true", focusable: "false",
+  };
+  Object.entries(attrs).forEach(([name, value]) => svg.setAttribute(name, value));
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z");
+  svg.append(path);
+  return svg;
 }
 
 // Prev/next buttons plus a position indicator (up to 5 dots + "2 / 6" counter) under a
