@@ -1,0 +1,1372 @@
+/* ==================================================================
+   styles.css – Restaurant homepage (layout-focused wireframe)
+   ------------------------------------------------------------------
+   All styling for index.html. Neutral, layout-only theme.
+
+   Rules used in this file:
+   - Every colour is HSL and defined ONCE as a custom property on :root.
+     Everything else uses var(--...). To re-theme, edit :root only.
+   - Class names follow BEM (block__element--modifier).
+   - Each section's mobile rules (max-width: 768px) sit in a clearly
+     labelled @media block at the end of that section.
+
+   Contents:
+     0. Design tokens (:root)
+     1. Base / reset / utilities
+     2. Shared components (container, buttons, media slots)
+     SECTION 1 – Navigation bar
+     SECTION 2 – Hero / announcement board
+     SECTION 3 – Menu / dish cards
+     SECTION 4 – Footer
+     Reduced motion
+   ================================================================== */
+
+
+/* ===== 0. DESIGN TOKENS ===== */
+:root {
+  /* Colours (neutral palette, saturation 0%) */
+  --clr-bg:            hsl(0 0% 100%);      /* page background */
+  --clr-bg-alt:        hsl(0 0% 95%);       /* menu section background */
+  --clr-surface:       hsl(0 0% 100%);      /* cards */
+  --clr-placeholder:   hsl(0 0% 85%);       /* media-slot fallback */
+  --clr-pill:          hsl(0 0% 90%);       /* search field, caption pill */
+  --clr-border:        hsl(0 0% 90%);
+  --clr-border-strong: hsl(0 0% 60%);
+  --clr-text:          hsl(0 0% 7%);
+  --clr-text-muted:    hsl(0 0% 40%);
+  --clr-btn-bg:        hsl(0 0% 0%);
+  --clr-btn-bg-hover:  hsl(0 0% 20%);
+  --clr-btn-text:      hsl(0 0% 100%);
+  --clr-footer-bg:     hsl(0 0% 7%);
+  --clr-footer-text:   hsl(0 0% 100%);
+  --clr-footer-muted:  hsl(0 0% 75%);
+  --clr-shadow:        hsl(0 0% 0% / 0.08);
+  --clr-overlay:       hsl(0 0% 0% / 0.35); /* darkens images under overlaid text */
+  --clr-focus-faint:   hsl(0 0% 0% / 0.18); /* soft ring around the focused search box */
+  --clr-btn-glow:      hsl(0 0% 0% / 0.35); /* search button hover glow */
+  --clr-on-media:      hsl(0 0% 100%);      /* text placed over images */
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 56px;
+
+  /* Radii */
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  /* Apple's web font stack: SF Pro on Apple devices, Helvetica Neue / Arial elsewhere */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --fs-3xs: 10px;
+  --fs-2xs: 11px;
+  --fs-xs:  12px;
+  --fs-sm:  13px;
+  --fs-base: 14px;
+  --fs-md:  16px;
+  --fs-lg:  18px;
+  --fs-xl:  20px;
+  --fs-2xl: 24px;
+  --fw-regular:  400;
+  --fw-semibold: 600;
+  --fw-bold:     700;
+  --lh-tight: 1.2;
+  --lh-base:  1.5;
+
+  /* Layout sizes */
+  --nav-max: 1250px;                         /* only the nav content is capped */
+  --container-pad: clamp(24px, 4vw, 64px);   /* side gutters grow on wide screens */
+  --nav-h: 46px;
+  --nav-total: calc(var(--nav-h) + 1px);     /* nav bar + its bottom border */
+  --nav-links-gap: 28px;
+  --search-w: 220px;
+  --search-h: 27px;
+  --search-btn: calc(var(--search-h) - 6px); /* round submit button inside the search pill */
+  --cart-size: 32px;
+  --hero-ratio: 0.8;   /* hero = this share of the viewport height left under the nav */
+  --hero-extra: 70px;  /* extra height added on top of the ratio */
+  --dish-media-h: 320px;
+  --dish-media-h-mobile: 240px;
+  --included-h: 180px;
+  --included-h-lg: 220px;
+  --included-size-mobile: 140px;
+
+  /* Buttons */
+  --btn-pad-y: 10px;
+  --btn-pad-x: 20px;
+  --icon-btn: 40px;
+  --icon-btn-sm: 36px;
+
+  /* Effects */
+  --shadow-card: 0 1px 4px var(--clr-shadow);
+  --focus-ring: 2px solid var(--clr-text);
+  --focus-offset: 2px;
+  --duration: 0.3s;
+}
+
+
+/* ===== 1. BASE / RESET / UTILITIES ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+/* Link targets (#menu, #footer...) stop below the sticky nav.
+   Kept off <html> on purpose: html { scroll-padding-top } made Chrome scroll
+   the page up on every key typed in the nav search box. */
+:where(main, section, footer)[id] {
+  scroll-margin-top: var(--nav-total);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  color: var(--clr-text);
+  background: var(--clr-bg);
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* The hidden attribute always wins (used by script.js for fallbacks) */
+[hidden] {
+  display: none !important;
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Text for screen readers only */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* "Skip to content" link, shown only when focused */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 200;
+  padding: var(--space-2) var(--space-4);
+  background: var(--clr-btn-bg);
+  color: var(--clr-btn-text);
+  border-radius: var(--radius-sm);
+  translate: 0 -200%;
+}
+
+.skip-link:focus {
+  translate: 0 0;
+}
+
+
+/* ===== 2. SHARED COMPONENTS ===== */
+
+/* --- Container: full width with responsive side padding (nav caps itself) --- */
+.container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--container-pad);
+}
+
+/* --- Buttons: one shared rectangular style for every button --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--btn-pad-y) var(--btn-pad-x);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  color: var(--clr-btn-text);
+  background: var(--clr-btn-bg);
+  border: 0;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration) ease;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  background: var(--clr-btn-bg-hover);
+}
+
+/* Square, icon-only button */
+.btn--icon {
+  flex: none;
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  padding: 0;
+}
+
+/* Full-width button */
+.btn--block {
+  width: 100%;
+}
+
+/* --- Media slot: wrapper for every image / video --- */
+.media-slot {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  background: var(--clr-placeholder);
+  border-radius: var(--radius-md);
+}
+
+.media-slot > img,
+.media-slot > video {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+/* Label shown by script.js when the image fails to load */
+.media-slot__label {
+  grid-area: 1 / 1;
+  place-self: center;
+  padding: var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--clr-text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+
+/* ===== SECTION 1: NAVIGATION BAR ===== */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--clr-bg);
+  border-bottom: 1px solid var(--clr-border);
+}
+
+/* Three zones: logo | links (truly centered) | search + cart */
+.nav__inner {
+  max-width: calc(var(--nav-max) + 2 * var(--container-pad)); /* nav content stops at 1250px */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: var(--nav-h);
+  align-items: center;
+  column-gap: var(--space-5);
+}
+
+/* Left zone: logo */
+.nav__brand {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+
+.nav__logo {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* On desktop the menu wrapper is "transparent" so its links and
+   search sit directly in the nav grid. */
+.nav__menu {
+  display: contents;
+}
+
+/* Center zone: links */
+.nav__links {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  gap: var(--nav-links-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Underline fades in and text turns bold on hover. The hidden bold copy
+   (::after, from data-text) reserves the bold width so nothing shifts. */
+.nav__link {
+  display: inline-grid;
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  white-space: nowrap;
+  transition: text-decoration-color var(--duration) ease;
+}
+
+.nav__link::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--fw-bold);
+  user-select: none;
+  pointer-events: none;
+}
+
+.nav__link:hover {
+  font-weight: var(--fw-bold);
+  text-decoration-color: currentColor;
+}
+
+/* Right zone: search (shares column 3 with the cart, leaving room for it) */
+.nav__search {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  position: relative;
+  /* Grows to the LEFT as the user types (script.js sets --search-live-w).
+     max-width keeps a clear gap (column gap + --space-5) from the links. */
+  width: max(var(--search-w), var(--search-live-w, 0px));
+  max-width: calc(100% - var(--cart-size) - var(--space-4) - var(--space-5));
+  margin-right: calc(var(--cart-size) + var(--space-4));
+  overflow: hidden; /* the icon slides out of view to the left */
+  border-radius: var(--radius-pill);
+  transition: box-shadow var(--duration) ease, width var(--duration) ease;
+}
+
+/* Faint ring while the cursor is in the search box */
+.nav__search:focus-within {
+  box-shadow: 0 0 0 2px var(--clr-focus-faint);
+}
+
+.nav__search-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  translate: 0 -50%;
+  width: 14px;
+  height: 14px;
+  color: var(--clr-text-muted);
+  pointer-events: none;
+  transition: translate var(--duration) ease, opacity var(--duration) ease;
+}
+
+/* Focused: icon glides off to the left and fades out */
+.nav__search:focus-within .nav__search-icon {
+  translate: -24px -50%;
+  opacity: 0;
+}
+
+.nav__search-input {
+  width: 100%;
+  height: var(--search-h);
+  padding: 0 calc(var(--search-btn) + var(--space-3)) 0 34px;
+  font-size: var(--fs-sm);
+  color: var(--clr-text);
+  background: var(--clr-pill);
+  border: 0;
+  border-radius: var(--radius-pill);
+  transition: padding-left var(--duration) ease;
+}
+
+/* The ring on .nav__search replaces the default outline */
+.nav__search-input:focus,
+.nav__search-input:focus-visible {
+  outline: none;
+}
+
+/* Text moves left into the space the icon left behind */
+.nav__search-input:focus {
+  padding-left: var(--space-4);
+}
+
+/* Remove the browser's own clear (x) button so it doesn't clash with ours */
+.nav__search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Round submit button attached inside the right end of the pill */
+.nav__search-btn {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: var(--search-btn);
+  height: var(--search-btn);
+  padding: 0;
+  color: var(--clr-btn-text);
+  background: linear-gradient(135deg, var(--clr-btn-bg-hover), var(--clr-btn-bg));
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: box-shadow var(--duration) ease, scale var(--duration) ease;
+}
+
+.nav__search-btn svg {
+  width: 60%;
+  height: 60%;
+  transition: translate var(--duration) ease;
+}
+
+.nav__search-btn:hover,
+.nav__search-btn:focus-visible {
+  scale: 1.08;
+  box-shadow: 0 0 0 3px var(--clr-focus-faint), 0 2px 10px var(--clr-btn-glow);
+}
+
+/* Arrow nudges forward on hover, like it's about to go */
+.nav__search-btn:hover svg,
+.nav__search-btn:focus-visible svg {
+  translate: 2px 0;
+}
+
+.nav__search-btn:focus-visible {
+  outline-color: var(--clr-btn-text);
+  outline-offset: -4px;
+}
+
+.nav__search-btn:active {
+  scale: 0.94;
+}
+
+.nav__search-input::placeholder {
+  color: var(--clr-text-muted);
+}
+
+/* Right zone: cart (+ mobile-only text link and hamburger) */
+.nav__end {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.nav__text-link,
+.nav__toggle {
+  display: none;
+}
+
+.nav__cart {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--cart-size);
+  height: var(--cart-size);
+  border-radius: var(--radius-sm);
+}
+
+/* Small round counter badge at the cart's top-right */
+.nav__badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  translate: 25% -15%;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--space-1);
+  font-size: var(--fs-3xs);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--clr-btn-text);
+  background: var(--clr-btn-bg);
+  border-radius: var(--radius-pill);
+}
+
+/* Hamburger / close icon swap */
+.nav__toggle-icon--close,
+.nav__toggle[aria-expanded="true"] .nav__toggle-icon--open {
+  display: none;
+}
+
+.nav__toggle[aria-expanded="true"] .nav__toggle-icon--close {
+  display: block;
+}
+
+/* --- Nav: tablet (tighter link spacing) --- */
+@media (max-width: 1024px) {
+  :root {
+    --nav-links-gap: 18px;
+  }
+}
+
+/* --- Nav: mobile --- */
+@media (max-width: 768px) {
+  .nav__inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: var(--nav-h) auto;
+    column-gap: var(--space-3);
+  }
+
+  /* The menu becomes a full-width dropdown panel under the bar */
+  .nav__menu {
+    display: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-inline: calc(-1 * var(--container-pad));
+    padding: var(--space-2) var(--container-pad) var(--space-5);
+    border-top: 1px solid var(--clr-border);
+  }
+
+  .nav__menu.is-open {
+    display: flex;
+  }
+
+  .nav__links {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .nav__link {
+    display: block;
+    padding: var(--space-3) 0;
+    font-size: var(--fs-base);
+  }
+
+  .nav__search {
+    width: 100%;
+    max-width: none;
+    margin-right: 0;
+  }
+
+  :root {
+    --search-h: 40px;
+  }
+
+  .nav__end {
+    grid-column: 2;
+    gap: var(--space-3);
+  }
+
+  .nav__text-link {
+    display: inline;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+  }
+
+  /* Smaller hamburger so it sits comfortably inside the bar */
+  .nav__toggle {
+    display: inline-flex;
+    width: var(--icon-btn-sm);
+    height: var(--icon-btn-sm);
+  }
+}
+
+
+/* ===== SECTION 2: HERO / ANNOUNCEMENT BOARD ===== */
+/* A full-bleed billboard: the media fills the whole section, and the
+   heading, caption and slider controls float on top of it. */
+.hero {
+  background: var(--clr-placeholder);
+}
+
+/* Height = --hero-ratio of the viewport left under the nav bar.
+   (vh line is the fallback for browsers without svh.) */
+.hero__board {
+  position: relative;
+  height: calc((100vh - var(--nav-total)) * var(--hero-ratio) + var(--hero-extra));
+  height: calc((100svh - var(--nav-total)) * var(--hero-ratio) + var(--hero-extra));
+}
+
+/* Heading overlaid at the top of the image */
+.hero__heading {
+  position: absolute;
+  top: var(--space-6);
+  inset-inline: var(--container-pad);
+  z-index: 2;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  color: var(--clr-on-media);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.hero__heading:empty {
+  display: none;
+}
+
+/* Stage holds the slides plus (for 2+ items) arrows and dots */
+.hero__stage {
+  position: relative;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+/* Slides are stacked in one grid cell; only the active one is visible */
+.hero__track {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+}
+
+.hero__slide {
+  grid-area: 1 / 1;
+  position: relative;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--duration) ease, visibility var(--duration) ease;
+}
+
+.hero__slide.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Edge to edge, no rounded corners; img/video use object-fit: cover */
+.hero__media {
+  height: 100%;
+  border-radius: 0;
+}
+
+/* Gradients that darken the top (heading) and bottom (caption) of the image */
+.hero__media::before,
+.hero__media::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero__media::before {
+  inset: 0 0 70%;
+  background: linear-gradient(to bottom, var(--clr-overlay), transparent);
+}
+
+.hero__media::after {
+  inset: 50% 0 0;
+  background: linear-gradient(to top, var(--clr-overlay), transparent);
+}
+
+/* Caption pill overlaid near the bottom center of the media */
+.hero__caption {
+  position: absolute;
+  bottom: var(--space-6);
+  left: 50%;
+  z-index: 2;
+  translate: -50% 0;
+  max-width: calc(100% - 2 * var(--container-pad));
+  padding: 6px var(--space-4);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-base);
+  color: var(--clr-text);
+  background: var(--clr-pill);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* With a slider, lift the caption to make room for the dots below it */
+.hero__board--slider .hero__caption {
+  bottom: 56px;
+}
+
+/* Slider arrows on the left / right edges of the media */
+.hero__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  translate: 0 -50%;
+}
+
+.hero__arrow--prev {
+  left: var(--container-pad);
+}
+
+.hero__arrow--next {
+  right: var(--container-pad);
+}
+
+/* Dot indicators under the caption */
+.hero__dots {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  z-index: 3;
+  translate: -50% 0;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.hero__dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.hero__dot::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--clr-pill);
+  border-radius: var(--radius-pill);
+  transition: background-color var(--duration) ease;
+}
+
+.hero__dot:hover::before {
+  background: var(--clr-btn-bg-hover);
+}
+
+.hero__dot[aria-current="true"]::before {
+  background: var(--clr-btn-bg);
+}
+
+/* --- Hero: mobile (fills all the space under the nav bar) --- */
+@media (max-width: 768px) {
+  :root {
+    --hero-ratio: 1;
+  }
+
+  .hero__heading {
+    top: var(--space-5);
+    font-size: var(--fs-md);
+  }
+
+  /* Caption may wrap onto two lines on narrow screens */
+  .hero__caption {
+    bottom: var(--space-5);
+    width: max-content;
+    font-size: var(--fs-xs);
+    white-space: normal;
+    text-align: center;
+  }
+
+  .hero__board--slider .hero__caption {
+    bottom: 48px;
+  }
+
+  .hero__arrow {
+    width: var(--icon-btn-sm);
+    height: var(--icon-btn-sm);
+  }
+
+  .hero__arrow--prev {
+    left: var(--space-2);
+  }
+
+  .hero__arrow--next {
+    right: var(--space-2);
+  }
+}
+
+
+/* ===== SECTION 3: MENU / DISH CARDS ===== */
+.menu {
+  padding-block: var(--space-7);
+  background: var(--clr-bg-alt);
+}
+
+.menu__title {
+  margin-bottom: var(--space-5);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  text-align: center;
+}
+
+/* Dish blocks stacked vertically, 32px apart */
+.menu__list {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* Surface card holding A) dish card and B) included row */
+.dish-block {
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--clr-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+/* A) Dish card: 55% media / 45% content */
+.dish-card {
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  align-items: center;
+}
+
+/* Grows with the viewport so wide screens don't get a thin strip */
+.dish-card__media {
+  height: clamp(var(--dish-media-h), 24vw, 560px);
+}
+
+/* Content: vertically centered, left-aligned, stacked */
+.dish-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "title"
+    "desc"
+    "price"
+    "actions";
+  justify-items: start;
+  row-gap: var(--space-3);
+  min-width: 0;
+  padding-left: var(--space-6);
+}
+
+.dish-card__title {
+  grid-area: title;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+}
+
+.dish-card__desc {
+  grid-area: desc;
+  font-size: var(--fs-xs);
+  color: var(--clr-text-muted);
+}
+
+.dish-card__price {
+  grid-area: price;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.dish-card__price-label {
+  font-size: var(--fs-2xs);
+  color: var(--clr-text-muted);
+}
+
+.dish-card__price-amount {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+}
+
+/* Buttons side by side */
+.dish-card__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* Mobile-only square icon button */
+.dish-card__icon-btn {
+  display: none;
+}
+
+/* On desktop the primary button keeps its natural width */
+.dish-card__actions .btn--block {
+  width: auto;
+}
+
+/* B) "What is included" row */
+.included {
+  --slot-h: var(--included-h);
+}
+
+/* Modifier: taller slots (used by dish 2) */
+.included--lg {
+  --slot-h: var(--included-h-lg);
+}
+
+.included__title {
+  margin: var(--space-6) 0 var(--space-4);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  text-align: center;
+}
+
+/* Equal-width columns, however many items there are */
+.included__list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.included__item {
+  min-width: 0;
+}
+
+.included__media {
+  height: clamp(var(--slot-h), 14vw, 320px);
+}
+
+/* Captions are shown on mobile only */
+.included__caption {
+  display: none;
+}
+
+/* --- Menu / dish cards: mobile --- */
+@media (max-width: 768px) {
+  .dish-block {
+    padding: var(--space-4);
+  }
+
+  /* Stack: media on top, content below */
+  .dish-card {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-4);
+  }
+
+  .dish-card__media {
+    height: var(--dish-media-h-mobile);
+  }
+
+  /* Title left + price right, then description, then buttons */
+  .dish-card__body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title   price"
+      "desc    desc"
+      "actions actions";
+    justify-items: stretch;
+    align-items: baseline;
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
+    padding-left: 0;
+  }
+
+  .dish-card__title {
+    font-size: var(--fs-lg);
+  }
+
+  .dish-card__price {
+    justify-self: end;
+  }
+
+  /* Keep the label for screen readers only */
+  .dish-card__price-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Description: 1–2 lines */
+  .dish-card__desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  /* Icon button + primary button filling the rest; secondary hidden */
+  .dish-card__actions {
+    flex-wrap: nowrap;
+  }
+
+  .dish-card__icon-btn {
+    display: inline-flex;
+  }
+
+  .dish-card__actions .btn--block {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .dish-card__secondary {
+    display: none;
+  }
+
+  /* Included: horizontally scrollable row of 140x140 slots */
+  .included,
+  .included--lg {
+    --slot-h: var(--included-size-mobile);
+  }
+
+  .included__title {
+    margin: var(--space-5) 0 var(--space-3);
+    font-size: var(--fs-sm);
+  }
+
+  .included__list {
+    display: flex;
+    gap: var(--space-3);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .included__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .included__item {
+    flex: 0 0 var(--included-size-mobile);
+    scroll-snap-align: start;
+  }
+
+  .included__caption {
+    display: block;
+    margin-top: var(--space-2);
+    font-size: var(--fs-xs);
+    text-align: center;
+  }
+}
+
+
+/* ===== SECTION 4: FOOTER ===== */
+.footer {
+  padding: var(--space-7) 0 var(--space-5);
+  color: var(--clr-footer-text);
+  background: var(--clr-footer-bg);
+}
+
+/* Keep the focus ring visible on the dark background */
+.footer :focus-visible {
+  outline-color: var(--clr-footer-text);
+}
+
+/* Columns 1–3 narrow, column 4 ~30%; follow row under columns 1–3 */
+.footer__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  grid-template-rows: auto 1fr; /* the tall support column must not stretch row 1 */
+  grid-template-areas:
+    "col1   col2   col3   support"
+    "follow follow follow support";
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.footer__col--1 { grid-area: col1; }
+.footer__col--2 { grid-area: col2; }
+.footer__col--3 { grid-area: col3; }
+.footer__social { grid-area: follow; }
+.footer__support { grid-area: support; }
+
+.footer__heading {
+  margin-bottom: var(--space-3);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+}
+
+/* Accordion trigger: looks like a plain heading on desktop */
+.footer__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0;
+  font-weight: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.footer__toggle:disabled {
+  cursor: default;
+}
+
+.footer__chevron {
+  display: none;
+  flex: none;
+  transition: rotate var(--duration) ease;
+}
+
+/* Panel uses a 0fr/1fr grid row for a smooth height transition */
+.footer__panel {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.footer__panel.is-collapsed {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+/* Transitions switched on by script.js after the first layout */
+.footer--accordion-ready .footer__panel {
+  transition: grid-template-rows var(--duration) ease, visibility var(--duration) ease;
+}
+
+.footer__panel-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.footer__links {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer__links a {
+  font-size: var(--fs-xs);
+  color: var(--clr-footer-muted);
+  text-decoration: none;
+}
+
+.footer__links a:hover {
+  color: var(--clr-footer-text);
+  text-decoration: underline;
+}
+
+/* Follow line + social icons */
+.footer__follow {
+  margin-bottom: var(--space-3);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+}
+
+.footer__social-list {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer__social-link {
+  display: inline-flex;
+  border-radius: var(--radius-pill);
+}
+
+/* Support column */
+.footer__contact-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--clr-footer-muted);
+}
+
+.footer__support > .footer__contact-row {
+  margin-bottom: var(--space-4);
+}
+
+.footer__contact-row svg {
+  flex: none;
+  color: var(--clr-footer-text);
+}
+
+/* Bordered contact box */
+.contact {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--clr-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.contact__field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.contact__label {
+  font-size: var(--fs-xs);
+  color: var(--clr-footer-muted);
+}
+
+.contact__input {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) 10px;
+  font-size: var(--fs-sm);
+  color: var(--clr-footer-text);
+  background: transparent;
+  border: 1px solid var(--clr-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.contact__input[aria-invalid="true"] {
+  border-color: var(--clr-footer-text);
+  border-width: 2px;
+}
+
+.contact__textarea {
+  resize: vertical;
+}
+
+/* Submit button, left-aligned */
+.contact__submit {
+  justify-self: start;
+}
+
+/* Inline success / error message under the button */
+.contact__status {
+  min-height: 1.5em;
+  font-size: var(--fs-xs);
+  color: var(--clr-footer-muted);
+}
+
+.contact__status.is-error {
+  font-weight: var(--fw-semibold);
+  color: var(--clr-footer-text);
+}
+
+.contact__status:empty {
+  min-height: 0;
+}
+
+/* Bottom row: divider + centered copyright */
+.footer__bottom {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--clr-border-strong);
+}
+
+.footer__copy {
+  font-size: var(--fs-2xs);
+  color: var(--clr-footer-muted);
+  text-align: center;
+}
+
+/* --- Footer: tablet (keep four columns from getting too narrow) --- */
+@media (max-width: 1024px) {
+  .footer__grid {
+    column-gap: var(--space-5);
+  }
+}
+
+/* --- Footer: mobile --- */
+@media (max-width: 768px) {
+  /* Single column: follow row, accordions, support */
+  .footer__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "follow"
+      "col1"
+      "col2"
+      "col3"
+      "support";
+    gap: 0;
+  }
+
+  .footer__social {
+    padding-bottom: var(--space-5);
+  }
+
+  /* Accordion rows with thin dividers */
+  .footer__col {
+    border-top: 1px solid var(--clr-border-strong);
+  }
+
+  .footer__col--3 {
+    border-bottom: 1px solid var(--clr-border-strong);
+  }
+
+  .footer__col .footer__heading {
+    margin: 0;
+  }
+
+  .footer__toggle {
+    min-height: 48px;
+    padding: var(--space-3) 0;
+  }
+
+  .footer__chevron {
+    display: block;
+  }
+
+  .footer__toggle[aria-expanded="true"] .footer__chevron {
+    rotate: 180deg;
+  }
+
+  .footer__links {
+    padding-bottom: var(--space-4);
+  }
+
+  .footer__support {
+    padding-top: var(--space-6);
+  }
+
+  .footer__bottom {
+    margin-top: var(--space-6);
+  }
+}
+
+
+/* ===== REDUCED MOTION: no transitions or smooth scrolling ===== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
