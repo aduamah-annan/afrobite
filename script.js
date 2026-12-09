@@ -7,6 +7,7 @@
    Features (each in its own named function):
      initImageFallbacks  – grey labelled slot when an image/video fails
      initHero            – renders the announcement board (+ slider)
+     initMenuRanking     – shows the top 3 most-ordered dishes (algorithms.js) + "More dishes" card
      initDishGalleries   – photo slider on each dish card (+ random hover motion)
      initDishExtras      – add-ons + reviews carousels and the "Show reviews" toggle
      initNav             – mobile hamburger menu (+ initSearchGrow: search box widens as you type)
@@ -64,6 +65,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 document.addEventListener("DOMContentLoaded", () => {
   initImageFallbacks();
   initHero();
+  initMenuRanking(); // first: carousels below set up on the final order
   initDishGalleries();
   initDishExtras();
   initNav();
@@ -766,6 +768,37 @@ function initSearchGrow(form) {
   };
 
   input.addEventListener("input", update);
+}
+
+
+/* ===== MENU RANKING ===== */
+
+// Reads each dish from the page, asks algorithms.js (DishRanking) for the
+// most-ordered ones, re-orders the list, and keeps only the top N visible.
+// When some are hidden, the "More dishes" card under the list is shown.
+function initMenuRanking() {
+  const list = document.querySelector(".menu__list[data-home-limit]");
+  const moreCard = document.querySelector(".menu__more-card");
+  if (!list || !window.DishRanking) return;
+
+  const limit = Number(list.dataset.homeLimit) || 3;
+  const blocks = [...list.querySelectorAll(":scope > .dish-block[data-dish-id]")];
+  if (blocks.length === 0) return;
+
+  const dishes = blocks.map((block, index) => {
+    const ratings = [...block.querySelectorAll(".review-card__stars[aria-label]")]
+      .map((el) => Number((el.getAttribute("aria-label").match(/Rated ([\d.]+)/) || [])[1]))
+      .filter((n) => !Number.isNaN(n));
+    const rating = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
+    return { id: block.dataset.dishId, rating, reviewCount: ratings.length, index, block };
+  });
+
+  const { top, rest } = window.DishRanking.getTopDishes(dishes, undefined, limit);
+  [...top, ...rest].forEach((dish) => list.append(dish.block));
+  if (rest.length === 0) return; // everything fits: show all, no "More dishes" card
+
+  rest.forEach((dish) => { dish.block.hidden = true; });
+  if (moreCard) moreCard.hidden = false;
 }
 
 

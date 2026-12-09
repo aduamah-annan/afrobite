@@ -31,6 +31,7 @@
   --clr-placeholder:   hsl(0 0% 85%);       /* media-slot fallback */
   --clr-pill:          hsl(0 0% 90%);       /* search field, caption pill */
   --clr-border:        hsl(0 0% 90%);
+  --clr-more-card:     hsl(0 0% 90%);       /* "More dishes" card */
   --clr-divider:       hsl(0 0% 87%);       /* line above add-ons / reviews */
   --clr-border-strong: hsl(0 0% 60%);
   --clr-text:          hsl(0 0% 7%);
@@ -116,6 +117,7 @@
   --icon-btn-sm: 36px;
   --btn-lg-pad-y: 14px;
   --btn-lg-pad-x: 28px;
+  --more-card-w: 420px;     /* "More dishes" card width (3.5:2 shape) */
   --hover-scale: 1.08;   /* shared "glow" button hover / press */
   --press-scale: 0.94;
   --tap-scale: 1.03;     /* touch screens: swell while pressed */
@@ -873,6 +875,20 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
+/* --- "More dishes" card: centred under the last dish, no border --- */
+.menu__more-card {
+  width: min(100%, var(--more-card-w));
+  aspect-ratio: 3.5 / 2;
+  margin: var(--space-6) auto 0;
+  background: var(--clr-more-card);
+  border: 0;
+  border-radius: var(--radius-lg);
+}
+
+.menu__more-card[hidden] {
+  display: none;
+}
+
 /* A) Dish card: content left, wider photo gallery right */
 .dish-card {
   display: grid;
@@ -1384,10 +1400,19 @@ textarea {
 @media (max-width: 768px) {
   /* Product cards run edge to edge: no side margins, no shadow,
      just a divider line between products */
-  /* Title sits closer to the hero; the last product meets the footer */
+  /* Title sits closer to the hero; the last product meets the footer
+     (when the "More dishes" card ends the section, it brings its own padding) */
   .menu {
     padding-top: var(--space-5);
     padding-bottom: 0;
+  }
+
+  .menu:has(.menu__more-card:not([hidden])) {
+    padding-bottom: var(--space-6);
+  }
+
+  .menu__more-card {
+    width: calc(100% - 2 * var(--space-4)); /* 16px from the screen edges */
   }
 
   .menu__title {
