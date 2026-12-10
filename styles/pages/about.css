@@ -1,0 +1,369 @@
+/* ==================================================================
+   about.css – About page
+   ------------------------------------------------------------------
+   Page-only styles; nav and footer come from the shared styles.css.
+   Black, white and greys only for now (to be styled later). Every
+   token is prefixed --ab-.
+
+   Sections (top to bottom):
+     .ab-hero     eyebrow, <h1>, intro  |  image
+     .ab-story    image  |  "Our story" text
+     .ab-values   numbered value cards (grey band)
+     .ab-stats    big numbers row (black band)
+     .ab-team     team member cards
+     .ab-quote    pull quote
+     .ab-cta      "Hungry yet?" + pill button
+   Breakpoints: desktop > 1024px, tablet 768–1024px, phone < 768px.
+   ================================================================== */
+
+:root {
+  /* Colours */
+  --ab-black:       #111111;
+  --ab-black-hover: #2a2a2a;
+  --ab-white:       #ffffff;
+  --ab-text:        #3a3a3a;
+  --ab-text-muted:  #6b6b6b;
+  --ab-band:        #f4f4f4;
+  --ab-line:        #e2e2e2;
+  --ab-placeholder: #ececec;
+  --ab-on-dark-muted: #bdbdbd;
+
+  /* Layout: content lines up with the nav (star logo … cart icon) */
+  --ab-cart-inset:  8px;
+  --ab-edge-left:   var(--container-pad);
+  --ab-edge-right:  calc(var(--container-pad) + var(--ab-cart-inset));
+  --ab-section-y:   clamp(56px, 7vw, 96px);
+  --ab-gap:         clamp(28px, 5vw, 72px);
+
+  /* Shapes */
+  --ab-radius:      16px;
+  --ab-radius-sm:   12px;
+  --ab-radius-pill: 999px;
+  --ab-shadow-card: 0 6px 24px rgb(0 0 0 / 0.06);
+  --ab-shadow-btn:  0 4px 12px rgb(0 0 0 / 0.18);
+
+  /* Type */
+  --ab-fs-eyebrow:  0.8rem;
+  --ab-fs-hero:     clamp(1.9rem, 1.2rem + 2.4vw, 3rem);
+  --ab-fs-heading:  clamp(1.4rem, 1.1rem + 1vw, 2rem);
+  --ab-fs-body:     0.95rem;
+  --ab-fs-intro:    clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
+  --ab-fs-stat:     clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  --ab-fs-quote:    clamp(1.25rem, 1rem + 1.2vw, 1.9rem);
+}
+
+/* Current page link: black, bold and underlined (no orange) */
+.page-about {
+  --clr-highlight: var(--ab-black);
+}
+.page-about .nav__link[aria-current="page"],
+.page-about .nav__link[aria-current="page"]:not(:hover) {
+  text-decoration-color: currentColor;
+}
+
+.about-page {
+  color: var(--ab-black);
+}
+
+.ab-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--nav-max) + 2 * var(--container-pad));
+  margin-inline: auto;
+  padding-left: var(--ab-edge-left);
+  padding-right: var(--ab-edge-right);
+}
+
+.ab-section {
+  padding-block: var(--ab-section-y);
+}
+.ab-section--flush-top {
+  padding-top: 0; /* follows a white section: one gap, not two */
+}
+.ab-section--band {
+  background: var(--ab-band);
+}
+
+/* Shared pieces */
+.ab-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ab-eyebrow {
+  margin: 0 0 14px;
+  color: var(--ab-text-muted);
+  font-size: var(--ab-fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ab-heading {
+  margin: 0 0 18px;
+  font-size: var(--ab-fs-heading);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.ab-heading--center {
+  text-align: center;
+}
+.ab-body {
+  margin: 0;
+  color: var(--ab-text);
+  font-size: var(--ab-fs-body);
+  line-height: 1.6;
+}
+.ab-body + .ab-body {
+  margin-top: 14px;
+}
+.ab-body--center {
+  max-width: 56ch;
+  margin-inline: auto;
+  text-align: center;
+}
+
+
+/* ===== HERO ===== */
+.ab-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ab-gap);
+}
+.ab-hero__title {
+  margin: 0;
+  font-size: var(--ab-fs-hero);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.ab-hero__intro {
+  max-width: 46ch;
+  margin: 20px 0 0;
+  color: var(--ab-text);
+  font-size: var(--ab-fs-intro);
+  line-height: 1.6;
+}
+.ab-hero__media {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--ab-radius);
+  background: var(--ab-placeholder);
+}
+
+
+/* ===== STORY ===== */
+.ab-story {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: var(--ab-gap);
+}
+.ab-story__media {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--ab-radius);
+  background: var(--ab-placeholder);
+}
+
+
+/* ===== VALUES ===== */
+.ab-values__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ab-value {
+  padding: 28px;
+  border-radius: var(--ab-radius);
+  background: var(--ab-white);
+  box-shadow: var(--ab-shadow-card);
+}
+.ab-value__num {
+  display: block;
+  margin-bottom: 18px;
+  color: var(--ab-text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.ab-value__title {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+
+/* ===== STATS (black band) ===== */
+.ab-stats {
+  background: var(--ab-black);
+  color: var(--ab-white);
+}
+.ab-stats__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 32px;
+  margin: 0;
+  text-align: center;
+}
+.ab-stat {
+  display: flex;
+  flex-direction: column-reverse; /* number above its label */
+  gap: 6px;
+}
+.ab-stat__value {
+  margin: 0;
+  font-size: var(--ab-fs-stat);
+  font-weight: 800;
+  line-height: 1;
+}
+.ab-stat__label {
+  color: var(--ab-on-dark-muted);
+  font-size: 0.9rem;
+}
+
+
+/* ===== TEAM ===== */
+.ab-team__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 28px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ab-member {
+  text-align: center;
+}
+.ab-member__photo {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  margin-bottom: 16px;
+  border-radius: var(--ab-radius-sm);
+  background: var(--ab-placeholder);
+}
+.ab-member__name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.ab-member__role {
+  margin: 4px 0 0;
+  color: var(--ab-text-muted);
+  font-size: 0.9rem;
+}
+
+
+/* ===== QUOTE ===== */
+.ab-quote__figure {
+  max-width: 820px;
+  margin: 0 auto;
+  padding-top: 28px;
+  border-top: 1px solid var(--ab-line);
+  text-align: center;
+}
+.ab-quote__text {
+  margin: 0;
+}
+.ab-quote__text p {
+  margin: 0;
+  font-size: var(--ab-fs-quote);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ab-quote__by {
+  margin-top: 16px;
+  color: var(--ab-text-muted);
+  font-size: 0.9rem;
+}
+
+
+/* ===== CALL TO ACTION ===== */
+.ab-cta {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: clamp(36px, 5vw, 56px) 24px;
+  border-radius: var(--ab-radius);
+  background: var(--ab-band);
+  text-align: center;
+}
+.ab-cta__heading {
+  margin: 0;
+  font-size: var(--ab-fs-heading);
+  font-weight: 800;
+}
+.ab-cta__text {
+  margin: 0;
+  color: var(--ab-text);
+}
+.ab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  margin-top: 8px;
+  padding: 0 28px;
+  border-radius: var(--ab-radius-pill);
+  background: var(--ab-black);
+  box-shadow: var(--ab-shadow-btn);
+  color: var(--ab-white);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+.ab-btn:hover {
+  background: var(--ab-black-hover);
+}
+.ab-btn:focus-visible {
+  outline: 2px solid var(--ab-black);
+  outline-offset: 3px;
+}
+
+
+/* ===== TABLET (768–1024px) ===== */
+@media (max-width: 1024px) {
+  .ab-story {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+
+/* ===== NAV IN PHONE MODE (≤ 768px): line up with the star and the
+   hamburger's lines, as on the other pages ===== */
+@media (max-width: 768px) {
+  :root {
+    --ab-edge-left:  10px;
+    --ab-edge-right: 17px;
+  }
+}
+
+
+/* ===== PHONE (< 768px): everything stacks ===== */
+@media (max-width: 767px) {
+  .ab-hero,
+  .ab-story {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ab-hero__media {
+    order: -1; /* image first, then the text */
+  }
+  .ab-story__media {
+    aspect-ratio: 16 / 10;
+  }
+  .ab-value {
+    padding: 22px;
+  }
+  .ab-team__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-btn { transition: none; }
+}

@@ -70,6 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initDishGalleries();
   initDishExtras();
   initNav();
+  initCartBadge();
   initFooter();
   initGlowCard();
 });
@@ -713,6 +714,26 @@ function createIndicator(total) {
 /* ===== NAVIGATION ===== */
 
 // Mobile hamburger: toggles the links + search panel, closes on Escape or link tap.
+// Hand-written navs (index.html): show the cart count saved by the cart
+// pages. Navs rendered by components/site-header do this themselves.
+function initCartBadge() {
+  const key = window.SITE_CONFIG?.header?.cart?.storageKey || "aa-afrobite-cart";
+  let count = null;
+  try {
+    const items = JSON.parse(localStorage.getItem(key) || "null");
+    if (Array.isArray(items)) count = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  } catch (err) {
+    return;
+  }
+  if (count === null) return;
+  document.querySelectorAll(".nav__cart").forEach((cart) => {
+    if (cart.closest("[data-site-header]")) return;
+    cart.setAttribute("aria-label", `Cart, ${count} ${count === 1 ? "item" : "items"}`);
+    const badge = cart.querySelector(".nav__badge");
+    if (badge) badge.textContent = String(count);
+  });
+}
+
 function initNav() {
   const toggle = document.querySelector(".nav__toggle");
   const menu = document.getElementById("nav-menu");

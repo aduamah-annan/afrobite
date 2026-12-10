@@ -44,7 +44,7 @@
   /* Radii */
   --pc-radius-card:    16px;
   --pc-radius-image:   12px;
-  --pc-radius-addon:   8px;
+  --pc-radius-addon:   999px;  /* add-on chips: fully rounded like every button */
   --pc-radius-pill:    999px;
 
   /* Spacing */

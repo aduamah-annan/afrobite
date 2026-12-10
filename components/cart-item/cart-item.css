@@ -1,0 +1,487 @@
+/* ==================================================================
+   cart-item.css – Cart line card ("Customize your meal" page)
+   ------------------------------------------------------------------
+   Black, white and greys only. Every colour, size, radius and shadow
+   is a --ci- token below.
+
+     .cart-item                  <article> card
+       __media / __image         dish photo (rounded, cover)
+       __details                 right column (stretches to the image height)
+       __head                    name + Qty stepper row
+       __name / __qty / __qty-label
+       __panel                   grey add-ons panel (fills the rest of the column)
+       __addons-wrap             scroll area (fades top/bottom when there's more)
+       __addons                  <ul> of .cart-addon rows; scrolls inside the panel
+       __foot                    panel bottom: __unit ("Unit Price:") left, __delete right
+       __delete                  "Delete" text button (blue, no background)
+     .qty-stepper                "−" | number | "+" pill
+     .cart-addon                 one add-on row (.is-selected when added)
+       __info / __name / __price / __check
+       __actions / __btn--add / __btn--remove
+
+   Breakpoints: desktop > 1024px, tablet 768–1024px, phone < 768px.
+   ================================================================== */
+
+:root {
+  --ci-black:        #111111;
+  --ci-bg:           #ffffff;   /* card background (a page may make it see-through) */
+  --ci-bg-blur:      0px;
+  --ci-link:         #2563eb;   /* "Delete" text */
+  --ci-link-hover:   #1d4ed8;
+  --ci-fs-delete:    15px;
+  --ci-white:        #ffffff;
+  --ci-text-muted:   #7a7a7a;
+  --ci-panel:        #f0f0f0;
+  --ci-line:         #dcdcdc;
+  --ci-stepper-line: #c4c4c4;
+  --ci-outline:      #222222;
+  --ci-shadow:       0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px rgb(0 0 0 / 0.06);
+  --ci-focus:        2px solid var(--ci-black);
+
+  --ci-radius:       16px;
+  --ci-radius-media: 10px;
+  --ci-radius-panel: 10px;
+  --ci-radius-pill:  999px;
+
+  --ci-pad:          20px;
+  --ci-gap:          24px;
+  --ci-row-pad-x:    18px;
+  --ci-row-pad-y:    12px;
+  --ci-media-ratio:  1.07 / 1;
+  --ci-media-w-per-h: 1.07;     /* same ratio as a number */
+  --ci-media-max-h:  9999px;    /* a page can cap the image height, e.g. to fit the screen */
+
+  --ci-fs-name:      1.6rem;
+  --ci-fs-qty:       15px;
+  --ci-fs-addon:     1.1rem;
+  --ci-fs-price:     13px;
+  --ci-fs-btn:       14px;
+  --ci-fs-unit-label: 16px;
+  --ci-fs-unit:      1.5rem;
+
+  --ci-btn-h:        34px;
+  --ci-btn-pad-x:    18px;
+  --ci-stepper-h:    34px;
+  --ci-stepper-btn:  34px;
+  --ci-check:        16px;
+  --ci-round-btn:    32px;   /* phones: round "+" / "−" */
+
+  --ci-fade:         28px;   /* scroll hint height at the list's top/bottom */
+  --ci-details-min:  240px;  /* smallest the right column gets, even beside a small image */
+  --ci-addons-rows-mobile: 3.5; /* phones: rows shown before the list scrolls */
+}
+
+
+/* ===== CARD ===== */
+.cart-item {
+  display: grid;
+  /* image column: half the card, or narrower if the height cap kicks in
+     (it keeps its shape; the details column takes the extra width) */
+  grid-template-columns:
+    min(calc((100% - var(--ci-gap)) / 2), calc(var(--ci-media-max-h) * var(--ci-media-w-per-h)))
+    minmax(0, 1fr);
+  gap: var(--ci-gap);
+  padding: var(--ci-pad);
+  border-radius: var(--ci-radius);
+  background: var(--ci-bg);
+  -webkit-backdrop-filter: blur(var(--ci-bg-blur));
+  backdrop-filter: blur(var(--ci-bg-blur));
+  box-shadow: var(--ci-shadow);
+  color: var(--ci-black);
+}
+
+.cart-item__media {
+  overflow: hidden;
+  aspect-ratio: var(--ci-media-ratio);
+  border-radius: var(--ci-radius-media);
+  background: var(--ci-panel);
+}
+.cart-item__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Right column: exactly as tall as the image (contain: size stops its
+   content from making the row taller); the panel takes what's left. */
+.cart-item__details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: var(--ci-details-min);
+  contain: size;
+}
+
+
+/* ===== NAME + QTY ===== */
+.cart-item__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cart-item__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--ci-fs-name);
+  font-weight: 400;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  /* long names: 2 lines, never push the stepper out */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.cart-item__qty {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+.cart-item__qty-label {
+  font-size: var(--ci-fs-qty);
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  height: var(--ci-stepper-h);
+  border: 1px solid var(--ci-stepper-line);
+  border-radius: var(--ci-radius-pill);
+  background: var(--ci-white);
+}
+.qty-stepper__btn {
+  display: grid;
+  place-items: center;
+  width: var(--ci-stepper-btn);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ci-radius-pill);
+  background: transparent;
+  color: var(--ci-black);
+  cursor: pointer;
+}
+.qty-stepper__btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.qty-stepper__btn:focus-visible {
+  outline: var(--ci-focus);
+  outline-offset: 1px;
+}
+.qty-stepper__icon {
+  width: 14px;
+  height: 14px;
+}
+.qty-stepper__value {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  padding: 0 6px;
+  border-inline: 1px solid var(--ci-stepper-line);
+  font-size: var(--ci-fs-qty);
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ===== ADD-ONS PANEL ===== */
+.cart-item__panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0; /* may shrink below its content: the list scrolls instead */
+  padding: 6px 0 18px;
+  border-radius: var(--ci-radius-panel);
+  background: var(--ci-panel);
+}
+
+/* Extra add-ons scroll inside the panel instead of pushing "Unit Price" down. */
+.cart-item__addons-wrap {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.cart-item__addons {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scroll-padding-block: var(--ci-fade); /* keyboard focus lands clear of the fades */
+  scrollbar-width: none;                /* hidden scrollbar, still scrollable */
+}
+.cart-item__addons::-webkit-scrollbar {
+  display: none;
+}
+/* Soft fades at the top/bottom edge when more add-ons are hidden there */
+.cart-item__addons-wrap::before,
+.cart-item__addons-wrap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: var(--ci-fade);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+.cart-item__addons-wrap::before {
+  top: 0;
+  background: linear-gradient(var(--ci-panel), transparent);
+}
+.cart-item__addons-wrap::after {
+  bottom: 0;
+  background: linear-gradient(transparent, var(--ci-panel));
+}
+.cart-item__addons-wrap.can-scroll-up::before,
+.cart-item__addons-wrap.can-scroll-down::after {
+  opacity: 1;
+}
+
+.cart-addon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: var(--ci-row-pad-y) var(--ci-row-pad-x);
+}
+/* thin line between rows that stops short of the panel edges */
+.cart-addon + .cart-addon::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--ci-row-pad-x);
+  right: var(--ci-row-pad-x);
+  height: 1px;
+  background: var(--ci-line);
+}
+
+.cart-addon__info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+}
+.cart-addon__name {
+  min-width: 0;
+  font-size: var(--ci-fs-addon);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.cart-addon__price {
+  color: var(--ci-text-muted);
+  font-size: var(--ci-fs-price);
+  white-space: nowrap;
+}
+.cart-addon__check {
+  display: none;
+  flex: none;
+  width: var(--ci-check);
+  height: var(--ci-check);
+  color: var(--ci-black);
+}
+.cart-addon.is-selected .cart-addon__check {
+  display: block;
+}
+
+.cart-addon__actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.cart-addon__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ci-btn-h);
+  padding: 0 var(--ci-btn-pad-x);
+  border: 1.5px solid var(--ci-black);
+  border-radius: var(--ci-radius-pill);
+  font: inherit;
+  font-size: var(--ci-fs-btn);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+.cart-addon__btn--add {
+  background: var(--ci-black);
+  color: var(--ci-white);
+}
+.cart-addon__btn--remove {
+  border-color: var(--ci-outline);
+  background: var(--ci-white);
+  color: var(--ci-black);
+}
+.cart-addon__btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.cart-addon__btn:focus-visible {
+  outline: var(--ci-focus);
+  outline-offset: 2px;
+}
+.cart-addon__btn-icon {
+  display: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* "Unit Price:" (left) and "Delete" (right) always sit at the panel's bottom */
+.cart-item__foot {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px var(--ci-row-pad-x) 0;
+}
+.cart-item__unit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+/* Plain blue text, no background or border */
+.cart-item__delete {
+  flex: none;
+  margin-right: -8px; /* the text still lines up with the panel's padding */
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ci-radius-pill); /* rounded focus ring, like every button */
+  background: none;
+  color: var(--ci-link);
+  font: inherit;
+  font-size: var(--ci-fs-delete);
+  font-weight: 500;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cart-item__delete:hover {
+  color: var(--ci-link-hover);
+  text-decoration: underline;
+}
+.cart-item__delete:focus-visible {
+  outline: 2px solid var(--ci-link);
+  outline-offset: 2px;
+}
+.cart-item__unit-label {
+  font-size: var(--ci-fs-unit-label);
+}
+.cart-item__unit-amount {
+  font-size: var(--ci-fs-unit);
+  font-weight: 600;
+  line-height: 1;
+}
+
+
+/* ===== TABLET (768–1024px): 45/55 columns, smaller type ===== */
+@media (max-width: 1024px) {
+  :root {
+    --ci-pad:        16px;
+    --ci-gap:        18px;
+    --ci-row-pad-x:  14px;
+    --ci-row-pad-y:  10px;
+    --ci-fs-name:    1.3rem;
+    --ci-fs-addon:   1rem;
+    --ci-fs-btn:     13px;
+    --ci-fs-unit:    1.3rem;
+    --ci-fs-unit-label: 15px;
+    --ci-btn-h:      30px;
+    --ci-btn-pad-x:  13px;
+    --ci-stepper-h:  30px;
+    --ci-stepper-btn: 30px;
+    --ci-details-min: 320px; /* about 3½ add-on rows before the list scrolls */
+  }
+  .cart-item {
+    grid-template-columns:
+      min(calc((100% - var(--ci-gap)) * 0.45), calc(var(--ci-media-max-h) * var(--ci-media-w-per-h)))
+      minmax(0, 1fr);
+  }
+}
+
+
+/* ===== PHONE (< 768px): stacked; round +/− add-on buttons ===== */
+@media (max-width: 767px) {
+  :root {
+    --ci-pad:        14px;
+    --ci-gap:        14px;
+    --ci-row-pad-x:  12px;
+    --ci-row-pad-y:  9px;
+    --ci-fs-name:    1.15rem;
+    --ci-fs-qty:     14px;
+    --ci-fs-addon:   15px;
+    --ci-fs-price:   12px;
+    --ci-fs-unit:    1.2rem;
+    --ci-fs-unit-label: 14px;
+    --ci-fs-delete:  14px;
+    --ci-stepper-h:  30px;
+    --ci-stepper-btn: 30px;
+  }
+  .cart-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cart-item__media {
+    justify-self: center;
+    width: min(65%, calc(var(--ci-media-max-h) * var(--ci-media-w-per-h))); /* ~60% of the card */
+  }
+  .cart-item__details {
+    gap: 12px;
+    min-height: 0;
+    contain: none;
+  }
+  /* no image beside the panel to set its height: cap the list instead */
+  .cart-item__addons {
+    max-height: calc(var(--ci-addons-rows-mobile) * (var(--ci-round-btn) + 2 * var(--ci-row-pad-y)));
+  }
+  .cart-item__head {
+    align-items: center;
+    gap: 10px;
+  }
+  .cart-item__qty {
+    gap: 8px;
+    padding-top: 0;
+  }
+  .cart-addon__actions {
+    gap: 6px;
+  }
+  .cart-addon__btn {
+    width: var(--ci-round-btn);
+    height: var(--ci-round-btn);
+    padding: 0;
+  }
+  .cart-addon__btn-text {
+    display: none;
+  }
+  .cart-addon__btn-icon {
+    display: block;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-addon__btn,
+  .cart-item__addons-wrap::before,
+  .cart-item__addons-wrap::after {
+    transition: none;
+  }
+}

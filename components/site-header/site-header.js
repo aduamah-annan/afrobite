@@ -68,6 +68,16 @@
 
   const cartLabel = (n) => `Cart, ${n} ${n === 1 ? "item" : "items"}`;
 
+  // Number of dishes in the cart saved by the cart pages (null if none saved)
+  function savedCartCount(key) {
+    try {
+      const items = JSON.parse(localStorage.getItem(key) || "null");
+      return Array.isArray(items) ? items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
   function renderHeader(host, config) {
     const active = host.dataset.active || "";
     const activeLink = config.links.find((link) => link.id === active);
@@ -118,8 +128,9 @@
     if (activeLink && activeLink.href === config.mobileLink.href) textLink.setAttribute("aria-current", "page");
     const cart = el("a", "nav__cart");
     cart.href = config.cart.href;
-    cart.setAttribute("aria-label", cartLabel(config.cart.count));
-    const badge = el("span", "nav__badge", String(config.cart.count));
+    const count = savedCartCount(config.cart.storageKey) ?? config.cart.count;
+    cart.setAttribute("aria-label", cartLabel(count));
+    const badge = el("span", "nav__badge", String(count));
     badge.setAttribute("aria-hidden", "true");
     cart.append(ICONS.cart(), badge);
     const toggle = el("button", "btn btn--icon nav__toggle");
@@ -147,5 +158,5 @@
   const config = window.SITE_CONFIG && window.SITE_CONFIG.header;
   if (config) document.querySelectorAll("[data-site-header]").forEach((host) => renderHeader(host, config));
 
-  window.SiteHeader = { setCartCount };
+  window.SiteHeader = { setCartCount, savedCartCount };
 })();

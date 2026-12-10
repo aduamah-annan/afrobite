@@ -66,7 +66,7 @@
   --radius-sm:   4px;
   --radius-md:   6px;
   --radius-lg:   20px;   /* dish photo gallery */
-  --radius-btn-mobile: 15px; /* phones: squarer dish buttons */
+  --radius-btn-mobile: var(--radius-pill); /* phones: dish buttons (all buttons are fully rounded) */
   --radius-pill: 999px;
 
   /* Typography */
@@ -238,7 +238,14 @@ textarea {
   padding-inline: var(--container-pad);
 }
 
-/* --- Buttons: one shared rectangular style for every button --- */
+/* --- Buttons: every button on every page has fully rounded ends.
+   This default (zero specificity, so a component can still size it) covers
+   any button added later; component styles below also use pill radii. --- */
+:where(button, input[type="submit"], input[type="button"], input[type="reset"], [role="button"]) {
+  border-radius: var(--radius-pill);
+}
+
+/* --- Buttons: one shared style for every button --- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -251,7 +258,7 @@ textarea {
   color: var(--clr-btn-text);
   background: var(--clr-btn-bg);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -313,6 +320,20 @@ textarea {
   z-index: 100;
   background: var(--clr-bg);
   border-bottom: 1px solid var(--clr-border);
+}
+
+/* Opt-in: a page adds .nav--autohide and toggles .is-hidden from its JS to
+   slide the bar away while scrolling down (used by customize-meal.html). */
+.nav--autohide {
+  transition: transform 250ms ease;
+}
+.nav--autohide.is-hidden {
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav--autohide {
+    transition: none;
+  }
 }
 
 /* Three zones: logo | links (truly centered) | search + cart */

@@ -1,0 +1,385 @@
+/* ==================================================================
+   customize-meal.css – "Customize your meal" (cart) page
+   ------------------------------------------------------------------
+   Page-only styles. The navigation bar and footer come from the shared
+   styles.css; the cart cards from components/cart-item/cart-item.css.
+   Black, white and greys only. Every token is prefixed --cm-.
+
+   Breakpoints: desktop > 1024px, tablet 768–1024px, phone < 768px.
+   ================================================================== */
+
+:root {
+  /* Colours */
+  --cm-black:        #111111;
+  --cm-black-hover:  #2a2a2a;
+  --cm-white:        #ffffff;
+  --cm-page-bg:      #f2f2f2;   /* light grey behind the heading and cards */
+  --cm-text-muted:   #5f5f5f;
+  --cm-line:         #e6e6e6;
+  --cm-shadow-btn:   0 4px 12px rgb(0 0 0 / 0.18);
+  --cm-shadow-btn-hover: 0 6px 16px rgb(0 0 0 / 0.22);
+
+  /* Instruction sentences: light blue (the one non-grey colour, by request;
+     the lightest blue that still reads clearly on the grey background) */
+  --cm-instructions-color: #2563eb;
+
+  /* Cards fit on screen: the image (and so the card) is capped so the bar,
+     one whole card and a peek of the next card fit in the window. */
+  --cm-peek:         56px;
+  --cm-bar-h:        calc(var(--cm-btn-h) + 2 * var(--cm-bar-pad-y) + 1px);
+  --cm-card-media-min: 240px;
+  --cm-card-media-max: 560px;
+
+  /* Layout: content lines up with the nav bar. Left edge = the star logo;
+     right edge = the drawn cart icon, which sits 8px inside the nav's edge. */
+  --cm-cart-inset:   8px;
+  --cm-edge-left:    var(--container-pad);
+  --cm-edge-right:   calc(var(--container-pad) + var(--cm-cart-inset));
+
+  /* Sticky checkout bar under the nav; the nav slides away on scroll down */
+  --cm-nav-h:        calc(var(--nav-h) + 1px);   /* nav row + its border */
+  --cm-autohide-ms:  250ms;
+  --cm-bar-shadow:   0 6px 18px rgb(0 0 0 / 0.07);
+  --cm-bar-pad-y:    18px;
+  --cm-section-top:  clamp(28px, 1rem + 3vw, 56px);
+  --cm-section-bottom: clamp(48px, 2rem + 4vw, 96px);
+  --cm-cards-gap:    28px;
+
+  /* Buttons: fully rounded, like every button on the site */
+  --cm-btn-h:        44px;
+  --cm-btn-pad-x:    22px;
+  --cm-btn-radius:   999px;
+  --cm-fs-btn:       15px;
+
+  /* Type */
+  --cm-fs-subtotal-label: 18px;
+  --cm-fs-subtotal:  30px;
+  --cm-fs-title:     clamp(30px, 1.2rem + 2.4vw, 48px);
+  --cm-fs-subtitle:  17px;
+  --cm-fs-instructions: 13px;
+
+  /* Meteors behind the heading and cards: cards are frosted (as on the
+     menu page) so the meteors show through faintly */
+  --cm-card-frost:   rgb(255 255 255 / 0.7);
+  --cm-card-blur:    1px;
+
+  /* Undo pop-up */
+  --cm-toast-bg:     #111111;
+  --cm-toast-text:   #ffffff;
+  --cm-toast-radius: 10px;
+  --cm-toast-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  --cm-fs-toast:     14px;
+}
+
+.customize-page {
+  background: var(--cm-page-bg);
+}
+
+/* Same width as the nav's content (see .nav__inner in styles.css) */
+.cm-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--nav-max) + 2 * var(--container-pad));
+  margin-inline: auto;
+  padding-left: var(--cm-edge-left);
+  padding-right: var(--cm-edge-right);
+}
+
+/* Labels that change with the screen size (see responsiveLabel() in JS) */
+.cm-when-narrow { display: none; }
+
+
+/* ===== BUTTONS ===== */
+.cm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--cm-btn-h);
+  padding: 0 var(--cm-btn-pad-x);
+  border: 0;
+  border-radius: var(--cm-btn-radius);
+  background: var(--cm-black);
+  box-shadow: var(--cm-shadow-btn);
+  color: var(--cm-white);
+  font: inherit;
+  font-size: var(--cm-fs-btn);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.cm-btn:hover {
+  background: var(--cm-black-hover);
+  box-shadow: var(--cm-shadow-btn-hover);
+}
+.cm-btn:focus-visible {
+  outline: 2px solid var(--cm-black);
+  outline-offset: 3px;
+}
+.cm-btn[hidden] { display: none; }
+
+
+/* ===== CHECKOUT BAR: Menu | subtotal | Checkout ===== */
+/* Stays at the top while scrolling: under the nav, or at the very top
+   once the nav has slid away (body.nav-hidden, set by customize-meal.js). */
+.cm-checkout {
+  position: sticky;
+  top: var(--cm-nav-h);
+  z-index: 90; /* below the nav, so the phone menu opens over it */
+  border-bottom: 1px solid var(--cm-line);
+  background: var(--cm-white);
+  transition: transform var(--cm-autohide-ms) ease, box-shadow 200ms ease;
+}
+.nav-hidden .cm-checkout {
+  transform: translateY(calc(-1 * var(--cm-nav-h)));
+}
+.cm-checkout.is-stuck {
+  box-shadow: var(--cm-bar-shadow);
+}
+.cm-checkout__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding-block: var(--cm-bar-pad-y);
+}
+.cm-checkout__menu { justify-self: start; }
+.cm-checkout__go   { justify-self: end; }
+
+.cm-subtotal {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  white-space: nowrap;
+}
+.cm-subtotal__label {
+  font-size: var(--cm-fs-subtotal-label);
+  font-weight: 400;
+}
+.cm-subtotal__amount {
+  font-size: var(--cm-fs-subtotal);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ===== HEADING, SUBTITLE, INSTRUCTIONS ===== */
+.cm-section {
+  position: relative; /* hosts the meteor layer */
+  overflow: hidden;
+  padding-block: var(--cm-section-top) var(--cm-section-bottom);
+}
+/* Content sits above the meteors */
+.cm-section > .cm-container {
+  position: relative;
+  z-index: 1;
+}
+.cm-cart {
+  --ci-bg: var(--cm-card-frost);
+  --ci-bg-blur: var(--cm-card-blur);
+}
+.cm-intro {
+  max-width: 760px;
+  margin: 0 auto clamp(28px, 1rem + 2.5vw, 48px);
+  text-align: center;
+}
+.cm-title {
+  margin: 0 0 10px;
+  color: var(--cm-black);
+  font-size: var(--cm-fs-title);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.cm-subtitle {
+  max-width: 58ch;
+  margin: 0 auto 20px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-fs-subtitle);
+  line-height: 1.55;
+}
+.cm-instructions[hidden] { display: none; }
+.cm-instructions__line {
+  margin: 0;
+  color: var(--cm-instructions-color);
+  font-size: var(--cm-fs-instructions);
+  line-height: 1.7;
+}
+.cm-instructions strong {
+  font-weight: 600;
+}
+/* the "OR" between the two sentences stays black */
+.cm-instructions__line > strong:only-child {
+  color: var(--cm-black);
+}
+
+
+/* ===== CART CARDS ===== */
+.cm-cart__list {
+  display: grid;
+  gap: var(--cm-cards-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-cart__list[hidden] { display: none; }
+
+/* Cap the card image's height (see cart-item.css: --ci-media-max-h) */
+.cm-cart {
+  --cm-fit-room: calc(var(--cm-nav-h) + var(--cm-bar-h) + var(--cm-cards-gap) + var(--cm-peek) + 2 * var(--ci-pad));
+  --ci-media-max-h: clamp(var(--cm-card-media-min), calc(100vh - var(--cm-fit-room)), var(--cm-card-media-max));
+  --ci-media-max-h: clamp(var(--cm-card-media-min), calc(100svh - var(--cm-fit-room)), var(--cm-card-media-max));
+}
+
+.cm-empty {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 40px 0;
+  text-align: center;
+}
+.cm-empty[hidden] { display: none; }
+.cm-empty__message {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+
+/* ===== UNDO POP-UP (after "Delete") ===== */
+.cm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 10px 10px 10px 18px;
+  border-radius: var(--cm-toast-radius);
+  background: var(--cm-toast-bg);
+  box-shadow: var(--cm-toast-shadow);
+  color: var(--cm-toast-text);
+  opacity: 0;
+  visibility: hidden; /* not clickable or focusable while hidden */
+  transform: translate(-50%, 16px);
+  transition: opacity 200ms ease, transform 200ms ease, visibility 0s linear 200ms;
+}
+.cm-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 200ms ease, transform 200ms ease, visibility 0s;
+}
+.cm-toast__message {
+  margin: 0;
+  font-size: var(--cm-fs-toast);
+  line-height: 1.4;
+}
+.cm-toast__undo {
+  flex: none;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--cm-btn-radius);
+  background: var(--cm-toast-text);
+  color: var(--cm-toast-bg);
+  font: inherit;
+  font-size: var(--cm-fs-toast);
+  font-weight: 700;
+  cursor: pointer;
+}
+.cm-toast__undo:hover {
+  background: #e6e6e6;
+}
+.cm-toast__undo:focus-visible {
+  outline: 2px solid var(--cm-toast-text);
+  outline-offset: 2px;
+}
+
+/* ===== TABLET (768–1024px): same layout, smaller type ===== */
+@media (max-width: 1024px) {
+  :root {
+    --cm-btn-h:        40px;
+    --cm-btn-pad-x:    18px;
+    --cm-fs-btn:       14px;
+    --cm-fs-subtotal-label: 16px;
+    --cm-fs-subtotal:  24px;
+    --cm-fs-subtitle:  16px;
+    --cm-fs-instructions: 12.5px;
+    --cm-cards-gap:    22px;
+  }
+}
+
+
+/* ===== NAV IN PHONE MODE (≤ 768px): line up with the star (10px) and the
+   hamburger's lines (17px from the right edge), the bar's outer items ===== */
+@media (max-width: 768px) {
+  :root {
+    --cm-edge-left:    10px;
+    --cm-edge-right:   17px;
+  }
+}
+
+/* ===== PHONE (< 768px): compact bar, short button labels ===== */
+@media (max-width: 767px) {
+  :root {
+    --cm-bar-pad-y:    10px;
+    --cm-btn-h:        32px;
+    --cm-btn-pad-x:    12px;
+    --cm-fs-btn:       13px;
+    --cm-fs-subtotal-label: 13px;
+    --cm-fs-subtotal:  18px;
+    --cm-fs-title:     26px;
+    --cm-fs-subtitle:  14px;
+    --cm-fs-instructions: 12px;
+    --cm-cards-gap:    18px;
+    --cm-shadow-btn:   0 3px 8px rgb(0 0 0 / 0.16);
+  }
+  .cm-when-wide   { display: none; }
+  .cm-when-narrow { display: inline; }
+
+  .cm-checkout__inner { gap: 8px; }
+  .cm-subtotal { gap: 5px; }
+
+  .cm-instructions strong {
+    font-weight: 700;
+  }
+  /* stacked card: everything below the image also has to fit */
+  .cm-cart {
+    --cm-card-media-min: 120px;
+    --cm-card-media-max: 300px;
+    --cm-fit-room: 520px; /* bar, name row, add-ons panel, gaps and the peek */
+  }
+}
+
+@media (max-width: 767px) {
+  .cm-toast {
+    left: 10px;
+    right: 10px;
+    bottom: 12px;
+    justify-content: space-between;
+    max-width: none;
+    transform: translateY(16px);
+  }
+  .cm-toast.is-visible {
+    transform: none;
+  }
+  :root {
+    --cm-fs-toast: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-checkout,
+  .cm-toast,
+  .cm-toast.is-visible {
+    transition: none;
+  }
+}

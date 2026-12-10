@@ -84,7 +84,10 @@
 
   /**
    * @param {HTMLElement} host       positioned section the meteors fly across
-   * @param {object} [options]  reserved for later settings
+   * @param {object} [options]
+   * @param {number|function} [options.headerClearance]  px at the top of the
+   *   window hidden by sticky bars (default 70, the site nav). A function is
+   *   called at each launch, for bars that move.
    * @returns {{ stop: () => void }}
    */
   function attach(host, options = {}) {
@@ -100,7 +103,9 @@
     // minus a strip at the top for the sticky site header.
     function visibleBand(H) {
       const top = sky.getBoundingClientRect().top;
-      const vTop = Math.max(0, SETTINGS.headerClearance - top);
+      const c = options.headerClearance;
+      const clearance = typeof c === "function" ? c() : (c ?? SETTINGS.headerClearance);
+      const vTop = Math.max(0, clearance - top);
       const vBottom = Math.min(H, window.innerHeight - top);
       return { vTop, vBottom, height: vBottom - vTop };
     }

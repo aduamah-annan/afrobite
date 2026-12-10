@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  ==================================================================
+  checkout.html – Checkout (cart review) page
+  ------------------------------------------------------------------
+  Same navigation bar and footer as the other pages (site-header
+  component + shared styles.css). Uses the SAME cart as
+  customize-meal.html (CartStore, saved in the browser).
+  Everything inside <main> is rendered by checkout.js into the
+  [data-mount] elements, from data/checkoutPageConfig.js.
+
+  Page sections (top to bottom):
+    SECTION 1 – Navigation bar
+    SECTION 2 – Top band ("Want to add something else?…", "Checkout (N)")
+    SECTION 3 – Cart table + Order summary (aside); empty-cart message
+    SECTION 4 – Footer (shared)
+    Phones: a sticky bar with the total and a Checkout button
+  ==================================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout – A&amp;A Afrobite</title>
+  <meta name="description" content="Review your order and check out at A&amp;A Afrobite.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="components/cart-item/cart-item.css"> <!-- for the shared quantity stepper -->
+  <link rel="stylesheet" href="styles/pages/checkout.css">
+  <!-- data (the cart comes from the browser, or mockCart.js the first time) -->
+  <script src="data/siteConfig.js" defer></script>
+  <script src="data/checkoutPageConfig.js" defer></script>
+  <script src="data/mockCart.js" defer></script>
+  <!-- components -->
+  <script src="components/site-header/site-header.js" defer></script>
+  <script src="components/product-card/product-card.js" defer></script> <!-- for ProductCard.formatPrice -->
+  <script src="components/cart-store/cart-store.js" defer></script>
+  <script src="components/cart-item/cart-item.js" defer></script> <!-- for CartItemCard.createQtyStepper -->
+  <!-- page -->
+  <script src="scripts/pages/checkout.js" defer></script>
+  <!-- shared site behaviour (hamburger menu, footer form) -->
+  <script src="scripts/script.js" defer></script>
+</head>
+<body class="page-checkout">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SECTION 1: NAVIGATION BAR (components/site-header) -->
+  <header data-site-header></header>
+
+  <main id="main" class="checkout-page">
+    <!-- SECTION 2: TOP BAND (.co-band: add a background pattern later via --co-band-pattern) -->
+    <section class="co-band" aria-labelledby="checkout-title">
+      <div class="co-container co-band__inner" data-mount="band"></div>
+    </section>
+
+    <!-- SECTION 3: CART + ORDER SUMMARY -->
+    <div class="co-main">
+      <div class="co-container">
+        <div class="co-layout">
+          <section class="co-cart" aria-label="Your cart" data-mount="table"></section>
+          <aside class="co-summary" data-mount="summary"></aside>
+        </div>
+
+        <div class="co-empty" hidden>
+          <p class="co-empty__message"></p>
+          <a class="co-btn co-empty__btn" href="menu.html"></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phones: sticky total + Checkout (hidden while the summary's button is on screen) -->
+    <div class="co-mbar" data-mount="mobile-bar"></div>
+
+    <!-- Screen-reader announcements -->
+    <p class="visually-hidden" aria-live="polite" data-mount="announcer"></p>
+  </main>
+
+  <!-- ============================================================
+       SECTION 4: FOOTER
+       Three layers: blurred food photo, dark gradient, then content.
+       Desktop: link groups + "Follow" on the left, "Support" on the right.
+       ============================================================ -->
+  <footer class="site-footer" id="footer">
+    <!-- FOOTER BACKGROUND IMAGE: replace src with your own image, e.g. assets/images/footer-bg.jpg -->
+    <img class="site-footer__bg" src="https://picsum.photos/seed/afrobite-footer/1920/800" alt="" aria-hidden="true">
+    <div class="site-footer__overlay" aria-hidden="true"></div>
+
+    <div class="site-footer__inner">
+      <!-- Left: link groups + Follow -->
+      <div class="footer-nav-area">
+        <div class="footer-nav-area__groups">
+          <nav class="footer-group" aria-label="Menu">
+            <h3 class="footer-heading"><a class="footer-heading__link" href="menu.html">Menu</a></h3>
+            <ul class="footer-links">
+              <li><a href="#">Attieke</a></li>
+              <li><a href="#">Banku</a></li>
+            </ul>
+          </nav>
+          <nav class="footer-group" aria-label="Explore">
+            <h3 class="footer-heading"><a class="footer-heading__link" href="about.html">Explore</a></h3>
+            <ul class="footer-links">
+              <li><a href="#">Our mission</a></li>
+              <li><a href="health-benefits.html">Health benefit</a></li>
+            </ul>
+          </nav>
+          <nav class="footer-group" aria-label="Know what is in your meal">
+            <h3 class="footer-heading"><a class="footer-heading__link" href="health-benefits.html">Know what is in your meal</a></h3>
+            <ul class="footer-links">
+              <li><a href="#">Ingredients</a></li>
+              <li><a href="#">Nutritional benefit</a></li>
+            </ul>
+          </nav>
+        </div>
+
+        <div class="footer-follow">
+          <h3 class="footer-heading footer-follow__heading">Follow A&amp;A Afrobite</h3>
+          <!-- ICONS: replace each .icon-placeholder with the matching SVG from assets/icons/ (match by data-icon) -->
+          <ul class="footer-social">
+            <li><a class="footer-social__link" href="#" aria-label="Facebook"><span class="icon-placeholder" data-icon="facebook"></span></a></li>
+            <li><a class="footer-social__link" href="#" aria-label="X"><span class="icon-placeholder" data-icon="x"></span></a></li>
+            <li><a class="footer-social__link" href="#" aria-label="Instagram"><span class="icon-placeholder" data-icon="instagram"></span></a></li>
+            <li><a class="footer-social__link" href="#" aria-label="WhatsApp"><span class="icon-placeholder" data-icon="whatsapp"></span></a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right: Support -->
+      <div class="footer-support">
+        <h3 class="footer-heading footer-support__heading">Support</h3>
+
+        <div class="footer-support__contact">
+          <span class="footer-icon footer-icon--phone"><span class="icon-placeholder" data-icon="phone"></span></span>
+          <a href="#">Contact us</a>
+        </div>
+
+        <form class="footer-support__form" id="footer-form" novalidate>
+          <div class="footer-support__email-row">
+            <span class="footer-icon footer-icon--email"><span class="icon-placeholder" data-icon="email"></span></span>
+            <span>Email Us:</span>
+          </div>
+
+          <label class="footer-support__label" for="footer-email">Email Account</label>
+          <input class="footer-support__field" type="email" id="footer-email" name="email" autocomplete="email">
+
+          <label class="footer-support__label" for="footer-message">Your message</label>
+          <textarea class="footer-support__field footer-support__field--message" id="footer-message" name="message" rows="1"></textarea>
+
+          <!-- Add a visible Send button here later if needed -->
+          <button class="sr-only" type="submit">Send message</button>
+          <p class="footer-support__status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

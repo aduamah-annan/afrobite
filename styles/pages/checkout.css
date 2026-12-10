@@ -1,0 +1,528 @@
+/* ==================================================================
+   checkout.css – Checkout (cart review) page
+   ------------------------------------------------------------------
+   Page-only styles. The nav and footer come from the shared styles.css;
+   the quantity stepper (.qty-stepper) from components/cart-item.
+   Black, white and greys only. Every token is prefixed --co-.
+
+     .co-band          top band (add a pattern later: --co-band-pattern)
+     .co-layout        cart table | order summary
+     .co-table         CSS grid; header bar and rows share its columns (subgrid)
+     .co-row / .co-cell
+     .co-summary       order summary card (<aside>)
+     .co-mbar          phones: sticky total + Checkout
+     .co-empty         empty-cart message
+
+   Breakpoints: desktop > 1024px, tablet 768–1024px, phone < 768px.
+   ================================================================== */
+
+:root {
+  /* Colours */
+  --co-black:        #111111;
+  --co-black-hover:  #2a2a2a;
+  --co-white:        #ffffff;
+  --co-band-bg:      #f2f2f2;
+  --co-band-pattern: url("../../assets/images/checkout_hexa_bg.jpg"); /* grey hexagons */
+  --co-band-veil:    rgb(255 255 255 / 0.6); /* white wash over the hexagons: higher = lighter, text reads more easily */
+  --co-head-bg:      #f0f0f0;   /* table header bar */
+  --co-tile-bg:      #f0f0f0;   /* thumbnail tile */
+  --co-line:         #e6e6e6;
+  --co-text-muted:   #6b6b6b;
+  --co-shadow-btn:   0 4px 12px rgb(0 0 0 / 0.18);
+  --co-shadow-btn-hover: 0 6px 16px rgb(0 0 0 / 0.22);
+  --co-shadow-bar:   0 -6px 20px rgb(0 0 0 / 0.08);
+
+  /* Layout: content lines up with the nav (star logo … cart icon), as on
+     the "Customize your meal" page */
+  --co-cart-inset:   8px;
+  --co-edge-left:    var(--container-pad);
+  --co-edge-right:   calc(var(--container-pad) + var(--co-cart-inset));
+  --co-band-min-h:   160px;
+  --co-main-pad-top: 48px;
+  --co-layout-gap:   9%;
+  --co-sticky-top:   calc(var(--nav-h) + 1px + 24px);
+
+  /* Table columns: remove | product | price | qty | sub total */
+  --co-cols:         50px minmax(0, 3.2fr) minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+  --co-cell-pad-x:   12px;
+  --co-row-min-h:    150px;
+  --co-thumb:        120px;
+
+  /* Radii: every button is fully rounded */
+  --co-radius-pill:  999px;
+  --co-radius-head:  8px;
+  --co-radius-tile:  8px;
+  --co-radius-card:  10px;
+
+  /* Buttons */
+  --co-btn-h:        48px;
+  --co-btn-here-h:   32px;
+
+  /* Type */
+  --co-fs-band:      15px;
+  --co-fs-title:     2.4rem;
+  --co-fs-th:        15px;
+  --co-fs-name:      1.15rem;
+  --co-fs-cell:      16px;
+  --co-fs-addons:    13px;
+  --co-fs-summary-title: 1.35rem;
+  --co-fs-label:     15px;
+  --co-fs-value:     17px;
+}
+
+.checkout-page {
+  background: var(--co-white);
+}
+
+.co-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--nav-max) + 2 * var(--container-pad));
+  margin-inline: auto;
+  padding-left: var(--co-edge-left);
+  padding-right: var(--co-edge-right);
+}
+
+
+/* ===== BUTTONS (fully rounded, black) ===== */
+.co-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--co-radius-pill);
+  background: var(--co-black);
+  box-shadow: var(--co-shadow-btn);
+  color: var(--co-white);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.co-btn:hover {
+  background: var(--co-black-hover);
+  box-shadow: var(--co-shadow-btn-hover);
+}
+.co-btn:focus-visible {
+  outline: 2px solid var(--co-black);
+  outline-offset: 3px;
+}
+.co-btn--block {
+  width: 100%;
+}
+
+
+/* ===== TOP BAND ===== */
+/* Hexagon image fills the band at any width (cropped, never stretched),
+   lightened by a white wash so the text on top reads easily; the grey
+   colour shows while it loads or if it's missing. */
+.co-band {
+  background-color: var(--co-band-bg);
+  background-image: linear-gradient(var(--co-band-veil), var(--co-band-veil)), var(--co-band-pattern);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.co-band__inner {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--co-band-min-h);
+  padding-block: 20px 26px;
+}
+.co-band__line {
+  margin: 0;
+  font-size: var(--co-fs-band);
+  line-height: 2.2; /* room for the inline "Here" button when it wraps */
+}
+.co-band__line strong {
+  font-weight: 700;
+}
+.co-band__here {
+  height: var(--co-btn-here-h);
+  padding: 0 16px;
+  font-size: 14px;
+  vertical-align: middle;
+}
+.co-band__title {
+  margin: auto 0 0;
+  padding-top: 18px;
+  font-size: var(--co-fs-title);
+  font-weight: 500;
+  line-height: 1.1;
+  text-align: center;
+}
+
+
+/* ===== MAIN: cart | summary ===== */
+.co-main {
+  padding-block: var(--co-main-pad-top) clamp(56px, 3rem + 3vw, 96px);
+}
+.co-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 60fr) minmax(280px, 26fr);
+  column-gap: var(--co-layout-gap);
+  align-items: start;
+}
+.co-layout[hidden] { display: none; }
+
+
+/* ===== CART TABLE ===== */
+.co-table {
+  display: grid;
+  grid-template-columns: var(--co-cols);
+}
+.co-table__head,
+.co-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* Header bar: starts at the Product column (the remove column sits outside) */
+.co-table__head::before {
+  content: "";
+  grid-column: 2 / -1;
+  grid-row: 1;
+  border-radius: var(--co-radius-head);
+  background: var(--co-head-bg);
+}
+.co-table__th {
+  position: relative;
+  grid-row: 1;
+  padding: 14px var(--co-cell-pad-x);
+  font-size: var(--co-fs-th);
+  font-weight: 700;
+}
+.co-table__th:nth-child(1) { grid-column: 1; }
+.co-table__th:nth-child(2) { grid-column: 2; }
+.co-table__th:nth-child(3) { grid-column: 3; }
+.co-table__th:nth-child(4) { grid-column: 4; }
+.co-table__th:nth-child(5) { grid-column: 5; }
+
+.co-row {
+  align-items: center;
+  min-height: var(--co-row-min-h);
+  border-bottom: 1px solid var(--co-line);
+}
+.co-cell {
+  min-width: 0;
+  padding: 15px var(--co-cell-pad-x);
+  font-size: var(--co-fs-cell);
+  font-variant-numeric: tabular-nums;
+}
+.co-cell--remove {
+  display: grid;
+  place-items: center;
+  padding-inline: 0;
+}
+
+.co-remove {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--co-black);
+  cursor: pointer;
+}
+.co-remove svg {
+  width: 15px;
+  height: 15px;
+}
+.co-remove:hover {
+  background: var(--co-head-bg);
+}
+.co-remove:focus-visible {
+  outline: 2px solid var(--co-black);
+  outline-offset: 1px;
+}
+
+/* Product: thumbnail tile, name aligned with the top of the thumbnail */
+.co-cell--product {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.co-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: var(--co-thumb);
+  height: var(--co-thumb);
+  border-radius: var(--co-radius-tile);
+  background: var(--co-tile-bg);
+}
+.co-thumb__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.co-product {
+  min-width: 0;
+}
+.co-product__name {
+  margin: 0;
+  font-size: var(--co-fs-name);
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  /* long names: 2 lines, never push the other columns */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.co-product__addons {
+  margin: 6px 0 0;
+  color: var(--co-text-muted);
+  font-size: var(--co-fs-addons);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.co-product__mprice,
+.co-mlabel {
+  display: none; /* phones only */
+}
+
+
+/* ===== ORDER SUMMARY ===== */
+.co-summary {
+  position: sticky;
+  top: var(--co-sticky-top);
+  margin-top: 6px; /* a little lower than the table's header bar */
+  padding: 24px;
+  border: 1px solid var(--co-line);
+  border-radius: var(--co-radius-card);
+  background: var(--co-white);
+}
+.co-summary__title {
+  margin: 0;
+  font-size: var(--co-fs-summary-title);
+  font-weight: 400;
+}
+.co-rule {
+  height: 0;
+  margin: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--co-line);
+}
+.co-summary__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  row-gap: 14px;
+  column-gap: 12px;
+  margin: 0;
+}
+.co-summary__label {
+  color: var(--co-text-muted);
+  font-size: var(--co-fs-label);
+}
+.co-summary__value {
+  margin: 0;
+  font-size: var(--co-fs-value);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.co-summary__checkout {
+  height: var(--co-btn-h);
+  margin-top: 24px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+
+/* ===== EMPTY CART ===== */
+.co-empty {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 48px 0;
+  text-align: center;
+}
+.co-empty[hidden] { display: none; }
+.co-empty__message {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+.co-empty__btn {
+  height: 44px;
+}
+
+
+/* ===== PHONE STICKY BAR (shown by checkout.js) ===== */
+.co-mbar {
+  display: none;
+}
+
+
+/* ===== TABLET (768–1024px) ===== */
+@media (max-width: 1024px) {
+  :root {
+    --co-fs-band:    14px;
+    --co-fs-title:   2rem;
+    --co-thumb:      90px;
+    --co-row-min-h:  120px;
+    --co-fs-name:    1.05rem;
+    --co-fs-cell:    15px;
+    --co-fs-th:      14px;
+    --co-main-pad-top: 36px;
+  }
+  .co-layout {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+  }
+  .co-summary {
+    position: static;
+    justify-self: end;
+    width: 100%;
+    max-width: 420px;
+    margin-top: 0;
+  }
+}
+
+
+/* ===== NAV IN PHONE MODE (≤ 768px): line up with the star and the
+   hamburger's lines, as on the other pages ===== */
+@media (max-width: 768px) {
+  :root {
+    --co-edge-left:  10px;
+    --co-edge-right: 17px;
+  }
+}
+
+
+/* ===== PHONE (< 768px): stacked item cards ===== */
+@media (max-width: 767px) {
+  :root {
+    --co-band-min-h: 0px;
+    --co-fs-band:    13px;
+    --co-fs-title:   1.75rem;
+    --co-thumb:      80px;
+    --co-fs-name:    1rem;
+    --co-fs-cell:    14px;
+    --co-main-pad-top: 20px;
+    --co-btn-here-h: 28px;
+  }
+  .co-band__line {
+    text-align: center;
+  }
+  .co-band__here {
+    padding: 0 13px;
+    font-size: 13px;
+  }
+
+  .co-table {
+    display: block;
+  }
+  .co-table__head {
+    display: none;
+  }
+  .co-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "product product"
+      "qty     subtotal";
+    position: relative;
+    align-items: center;
+    row-gap: 12px;
+    min-height: 0;
+    padding-block: 16px;
+  }
+  .co-cell {
+    padding: 0;
+  }
+  /* "×" pinned to the item's top-right corner */
+  .co-cell--remove   { position: absolute; top: 10px; right: -8px; }
+  .co-cell--product  { grid-area: product; gap: 12px; padding-right: 32px; }
+  .co-cell--price    { display: none; }
+  .co-cell--qty      { grid-area: qty; display: flex; align-items: center; gap: 8px; }
+  .co-cell--subtotal { grid-area: subtotal; display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; }
+  .co-mlabel {
+    display: inline;
+    color: var(--co-text-muted);
+    font-size: 13px;
+  }
+  .co-line-total {
+    font-weight: 600;
+  }
+  .co-product__mprice {
+    display: block;
+    margin: 6px 0 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .co-product__addons {
+    font-size: 12px;
+  }
+
+  .co-summary {
+    justify-self: stretch;
+    max-width: none;
+    padding: 20px;
+  }
+
+  /* sticky total + Checkout at the bottom of the screen */
+  .co-mbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 150;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px var(--co-edge-right) calc(10px + env(safe-area-inset-bottom)) var(--co-edge-left);
+    border-top: 1px solid var(--co-line);
+    background: var(--co-white);
+    box-shadow: var(--co-shadow-bar);
+    visibility: hidden;
+    transform: translateY(100%);
+    transition: transform 200ms ease, visibility 0s linear 200ms;
+  }
+  .co-mbar.is-visible {
+    visibility: visible;
+    transform: none;
+    transition: transform 200ms ease, visibility 0s;
+  }
+  .co-mbar__total {
+    margin: 0;
+    font-size: 15px;
+  }
+  .co-mbar__amount {
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  .co-mbar__checkout {
+    height: 42px;
+    font-size: 15px;
+  }
+  /* keep the footer clear of the bar */
+  body.has-co-mbar {
+    padding-bottom: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .co-btn,
+  .co-mbar,
+  .co-mbar.is-visible {
+    transition: none;
+  }
+}

@@ -18,8 +18,8 @@ window.SITE_CONFIG = {
     },
     links: [
       { id: "menu",    label: "Menu",           href: "menu.html" },
-      { id: "health",  label: "Health benefit", href: "#" },
-      { id: "about",   label: "About",          href: "#" },
+      { id: "health",  label: "Health benefit", href: "health-benefits.html" },
+      { id: "about",   label: "About",          href: "about.html" },
       { id: "contact", label: "Contact",        href: "#footer" },
     ],
     search: {
@@ -29,8 +29,9 @@ window.SITE_CONFIG = {
     // Shown in the bar on phones only (desktop shows the full links).
     mobileLink: { label: "Shop", href: "menu.html" },
     cart: {
-      href: "#",
-      count: 0,                   // replace with the real basket size later
+      href: "customize-meal.html", // the cart page ("Customize your meal")
+      count: 0,                    // shown until a saved cart exists (see storageKey)
+      storageKey: "aa-afrobite-cart", // where the cart is saved in the browser (localStorage)
     },
   },
 };

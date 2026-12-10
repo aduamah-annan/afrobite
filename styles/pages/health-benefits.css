@@ -1,0 +1,287 @@
+/* ==================================================================
+   health-benefits.css – Health Benefits page
+   ------------------------------------------------------------------
+   Page-only styles; nav and footer come from the shared styles.css.
+   Black, white and greys only. Every token is prefixed --hb-.
+
+     .hb-watermark   huge faint "HEALTH BENEFITS" behind the top of the page
+                     (top of the letters tucked under the sticky nav)
+     .hb-intro       headline (<h1>), intro, "Learn more"
+     .hb-hero        hero image (centred, wider than the intro)
+     .hb-articles    benefit articles + disclaimer (narrower column)
+
+   Desktop columns are staggered across the content container:
+     intro    starts 20% in, 58% wide (max 600px)
+     image    70% wide, centred
+     articles centred under the image, 640px wide (460px + 90px each side)
+   Breakpoints: desktop > 1024px, tablet 768–1024px, phone < 768px.
+   ================================================================== */
+
+:root {
+  /* Colours */
+  --hb-black:        #111111;
+  --hb-text:         #3a3a3a;   /* dark grey body text */
+  --hb-text-muted:   #6b6b6b;
+  /* Watermark: a 180deg gradient, clearest at the top of the visible
+     letters and fading out towards the bottom */
+  --hb-watermark-top:    rgb(17 17 17 / 0.112);
+  --hb-watermark-bottom: rgb(17 17 17 / 0.0105);
+  --hb-placeholder:  #ececec;
+
+  /* Layout: content lines up with the nav (star logo … cart icon) */
+  --hb-cart-inset:   8px;
+  --hb-edge-left:    var(--container-pad);
+  --hb-edge-right:   calc(var(--container-pad) + var(--hb-cart-inset));
+  --hb-content-w:    min(calc(100vw - var(--hb-edge-left) - var(--hb-edge-right)), var(--nav-max));
+
+  --hb-intro-start:  20%;
+  --hb-intro-width:  58%;
+  --hb-intro-max:    600px;
+  --hb-hero-width:   70%;
+  --hb-hero-ratio:   1.87 / 1;
+  --hb-articles-width: 45%;
+  --hb-articles-max: 460px;
+  --hb-articles-grow: 90px;     /* extra text width on EACH side of the column */
+
+  --hb-top-gap:      100px;     /* header -> headline (room below the watermark) */
+  --hb-article-gap:  48px;
+  --hb-bottom-pad:   64px;
+
+  /* Watermark: the word spans --hb-wm-fill of the content width.
+     health-benefits.js measures the loaded font and sets the exact size
+     and position; these are the first guess (--hb-wm-em-width = text
+     width in em, roughly 9.1–10 depending on the font). */
+  --hb-wm-fill:      0.96;
+  --hb-wm-em-width:  9.6;
+  --hb-wm-size:      calc(var(--hb-content-w) * var(--hb-wm-fill) / var(--hb-wm-em-width));
+  --hb-wm-tuck:      0.3;       /* share of the letter height hidden under the nav */
+
+  /* Type */
+  --hb-fs-headline:  1.6rem;
+  --hb-fs-intro:     0.85rem;
+  --hb-fs-link:      0.85rem;
+  --hb-fs-title:     1.25rem;
+  --hb-fs-body:      0.8rem;
+  --hb-fs-disclaimer: 0.75rem;
+}
+
+/* Current page link: black, bold and underlined (no orange on this page) */
+.page-health {
+  --clr-highlight: var(--hb-black);
+}
+.page-health .nav__link[aria-current="page"],
+.page-health .nav__link[aria-current="page"]:not(:hover) {
+  text-decoration-color: currentColor;
+}
+
+.health-page {
+  color: var(--hb-black);
+  padding-bottom: var(--hb-bottom-pad);
+}
+
+.hb-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--nav-max) + 2 * var(--container-pad));
+  margin-inline: auto;
+  padding-left: var(--hb-edge-left);
+  padding-right: var(--hb-edge-right);
+}
+
+
+/* ===== WATERMARK ===== */
+.hb-top {
+  position: relative;
+  overflow-x: clip;  /* the huge word can never cause sideways scrolling */
+  padding-top: var(--hb-top-gap);
+}
+.hb-watermark {
+  position: absolute;
+  z-index: 0;
+  /* Inter's capitals sit ~0.14em below the top of a 1-line box and are
+     ~0.73em tall: shift up so --hb-wm-tuck of them is under the nav */
+  top: calc(-1 * var(--hb-wm-size) * (0.14 + 0.73 * var(--hb-wm-tuck)));
+  left: 50%;
+  margin: 0;
+  color: transparent;
+  /* the gradient runs over the part of the letters below the nav:
+     from where they come out (top) to the baseline (bottom) */
+  background-image: linear-gradient(180deg,
+    var(--hb-watermark-top) calc(0.17em + 0.73em * var(--hb-wm-tuck)),
+    var(--hb-watermark-bottom) 0.9em);
+  -webkit-background-clip: text;
+  background-clip: text;
+  font-size: var(--hb-wm-size);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+/* the nav (sticky, white) covers the watermark's top */
+.page-health .nav {
+  z-index: 100;
+}
+
+
+/* ===== INTRO ===== */
+.hb-intro {
+  position: relative;
+  z-index: 1; /* above the watermark */
+  width: var(--hb-intro-width);
+  max-width: var(--hb-intro-max);
+  margin-left: var(--hb-intro-start);
+}
+.hb-headline {
+  margin: 0;
+  font-size: var(--hb-fs-headline);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.hb-headline__line {
+  display: block;
+}
+.hb-intro__text {
+  margin: 8px 0 0;
+  color: var(--hb-text);
+  font-size: var(--hb-fs-intro);
+  line-height: 1.4;
+}
+.hb-learn-more {
+  display: inline-block;
+  margin: 32px 0 0;  /* lines up with the headline's left edge */
+  color: var(--hb-black);
+  font-size: var(--hb-fs-link);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.hb-learn-more:hover,
+.hb-learn-more:focus-visible {
+  text-decoration: underline;
+}
+.hb-learn-more:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--hb-black);
+  outline-offset: 3px;
+}
+
+
+/* ===== HERO IMAGE ===== */
+.hb-hero {
+  width: var(--hb-hero-width);
+  margin: 16px auto 0;
+  aspect-ratio: var(--hb-hero-ratio); /* space reserved: no layout shift */
+  background: var(--hb-placeholder);
+}
+.hb-hero__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+
+/* ===== ARTICLES ===== */
+.hb-articles {
+  /* never wider than the hero image above it */
+  width: min(var(--hb-hero-width), calc(var(--hb-articles-width) + 2 * var(--hb-articles-grow)));
+  max-width: calc(var(--hb-articles-max) + 2 * var(--hb-articles-grow));
+  margin: 32px auto 0;  /* centred under the image */
+}
+.hb-articles[hidden] { display: none; }
+
+.hb-article {
+  scroll-margin-top: calc(var(--nav-h) + 1px + 24px); /* clear of the sticky nav */
+}
+.hb-article + .hb-article {
+  margin-top: var(--hb-article-gap);
+}
+.hb-article:focus {
+  outline: none; /* focused only programmatically by "Learn more" */
+}
+.hb-article__title {
+  margin: 0 0 10px;
+  font-size: var(--hb-fs-title);
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.hb-article__text {
+  margin: 0;
+  color: var(--hb-text);
+  font-size: var(--hb-fs-body);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.hb-article__text + .hb-article__text {
+  margin-top: 10px;
+}
+.hb-article__label {
+  color: var(--hb-black);
+  font-weight: 700;
+}
+.hb-disclaimer {
+  margin: var(--hb-article-gap) 0 0;
+  color: var(--hb-text-muted);
+  font-size: var(--hb-fs-disclaimer);
+  font-style: italic;
+}
+
+
+/* ===== TABLET (768–1024px): one centred column ===== */
+@media (max-width: 1024px) {
+  :root {
+    --hb-intro-width:  80%;
+    --hb-intro-max:    640px;
+    --hb-articles-width: 80%;
+    --hb-articles-max: 640px;
+    --hb-hero-width:   90%;
+    --hb-fs-headline:  1.45rem;
+  }
+  .hb-intro,
+  .hb-articles {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+
+/* ===== NAV IN PHONE MODE (≤ 768px): line up with the star and the
+   hamburger's lines, as on the other pages ===== */
+@media (max-width: 768px) {
+  :root {
+    --hb-edge-left:  10px;
+    --hb-edge-right: 17px;
+  }
+}
+
+
+/* ===== PHONE (< 768px): one full-width column ===== */
+@media (max-width: 767px) {
+  :root {
+    --hb-intro-width:  100%;
+    --hb-intro-max:    none;
+    --hb-articles-width: 100%;
+    --hb-articles-max: none;
+    --hb-hero-width:   100%;
+    --hb-hero-ratio:   2 / 1;
+    --hb-top-gap:      56px;
+    --hb-articles-grow: 0px;  /* already full width */
+    --hb-article-gap:  32px;
+    --hb-wm-tuck:      0.8;   /* only the bottom edge of the letters peeks out */
+    --hb-fs-headline:  1.15rem;
+    --hb-fs-intro:     0.8rem;
+    --hb-fs-title:     1.05rem;
+  }
+  .hb-intro,
+  .hb-articles {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .hb-learn-more {
+    margin: 24px 0 0;
+  }
+}

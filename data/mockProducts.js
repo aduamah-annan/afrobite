@@ -14,19 +14,17 @@
      6. Attiéké & Lamb ...... missing image (placeholder), sold out, XOF
 
    ---------------- SWAPPING IN A REAL API / DATABASE ----------------
-   The demo page reads products through ONE function, loadProducts()
-   in product-card-demo.html. To go live, replace its body with a fetch:
+   The menu page reads products through ONE function, loadMenuData()
+   in scripts/pages/menu-page.js. To go live, fetch them there instead:
 
-     async function loadProducts() {
-       const res = await fetch("/api/products");          // your endpoint
-       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-       return res.json();                                 // Product[]
-     }
+     const res = await fetch("/api/products");            // your endpoint
+     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+     const products = await res.json();                   // Product[]
 
    As long as the API returns objects with the same fields as below
    (id, name, description, price, currency, priceLabel?, imageUrl?,
    imageAlt?, addOns?, isAvailable?), the card needs no changes.
-   Map column names in loadProducts() if your database uses different
+   Map column names in loadMenuData() if your database uses different
    ones (e.g. image_url -> imageUrl, price_cents / 100 -> price).
    Then delete this file and its <script> tag.
    ------------------------------------------------------------------

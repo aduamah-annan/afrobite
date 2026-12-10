@@ -1,0 +1,371 @@
+/* ==================================================================
+   pickup-contact.css – "How can we contact you for Pickup" page
+   (also styles the order-confirmed.html placeholder)
+   ------------------------------------------------------------------
+   Page-only styles; nav and footer come from the shared styles.css.
+   Black, white and greys only. Every token is prefixed --pk-.
+
+     .pk-strip      "Order total" band (add a pattern later: --pk-strip-pattern)
+     .pk-col        the form column (25% in on desktop, 10% on tablet)
+     .pk-group      fieldset: legend + rows
+     .pk-row        label / input / error (+ helper note beside or below)
+     .pk-actions    pickup note, submit button, payment note
+
+   Breakpoints: desktop > 1024px, tablet 768–1024px, phone < 768px.
+   Helper notes move under their inputs whenever the column is too narrow
+   for them to sit beside (container query), not only on phones.
+   ================================================================== */
+
+:root {
+  /* Colours */
+  --pk-black:        #111111;
+  --pk-black-hover:  #2a2a2a;
+  --pk-white:        #ffffff;
+  --pk-text:         #2b2b2b;   /* dark grey: total, pickup note */
+  --pk-text-muted:   #6b6b6b;   /* labels, helper notes */
+  --pk-error:        #111111;   /* errors: black + bold (no colour) */
+  --pk-strip-bg:     #f2f2f2;
+  --pk-strip-pattern: none;     /* e.g. url(../../assets/images/dotted-wave.svg) later */
+  --pk-input-border: #9a9a9a;
+  --pk-focus-ring:   0 0 0 3px rgb(17 17 17 / 0.15);
+  --pk-shadow-btn:   0 4px 12px rgb(0 0 0 / 0.18);
+
+  /* Layout: content lines up with the nav (star logo … cart icon) */
+  --pk-cart-inset:   8px;
+  --pk-edge-left:    var(--container-pad);
+  --pk-edge-right:   calc(var(--container-pad) + var(--pk-cart-inset));
+  --pk-col-start:    25%;       /* form column's left edge, across the container */
+  --pk-col-width:    620px;     /* inputs + helper notes */
+  --pk-strip-h:      28px;
+  --pk-strip-indent: 24px;      /* total text starts this far in from the form's edge */
+  --pk-pad-top:      32px;
+  --pk-pad-bottom:   48px;
+
+  /* Form */
+  --pk-input-w:      240px;
+  --pk-input-h:      34px;
+  --pk-input-radius: 4px;
+  --pk-input-pad-x:  10px;
+  --pk-field-gap:    16px;
+  --pk-help-gap:     24px;
+  --pk-help-max:     360px;
+  --pk-btn-h:        36px;
+  --pk-radius-pill:  999px;     /* every button is fully rounded */
+
+  /* Type */
+  --pk-fs-strip:     0.85rem;
+  --pk-fs-title:     1.6rem;
+  --pk-fs-group:     1.05rem;
+  --pk-fs-label:     12.5px;
+  --pk-fs-input:     14px;
+  --pk-fs-help:      0.8rem;
+  --pk-fs-note:      0.85rem;
+  --pk-fs-error:     12.5px;
+  --pk-fs-btn:       1rem;
+}
+
+.pickup-page {
+  background: var(--pk-white);
+  color: var(--pk-black);
+}
+
+.pk-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--nav-max) + 2 * var(--container-pad));
+  margin-inline: auto;
+  padding-left: var(--pk-edge-left);
+  padding-right: var(--pk-edge-right);
+}
+
+/* The form column: not centred; starts 25% across the container */
+.pk-col {
+  box-sizing: border-box;
+  max-width: var(--pk-col-width);
+  margin-left: var(--pk-col-start);
+  container-type: inline-size;
+  container-name: pk-col;
+}
+
+
+/* ===== ORDER TOTAL STRIP ===== */
+.pk-strip {
+  background-color: var(--pk-strip-bg);
+  background-image: var(--pk-strip-pattern);
+}
+.pk-strip__text {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--pk-strip-h);
+  margin-block: 0;
+  padding-left: var(--pk-strip-indent);
+  color: var(--pk-text);
+  font-size: var(--pk-fs-strip);
+  container-type: normal;
+}
+.pk-strip__amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ===== MAIN ===== */
+.pk-main {
+  padding-block: var(--pk-pad-top) var(--pk-pad-bottom);
+}
+
+.pk-title {
+  margin: 0 0 40px;
+  font-size: var(--pk-fs-title);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.pk-group {
+  min-width: 0;
+  margin: 0 0 32px;
+  padding: 0;
+  border: 0;
+}
+.pk-group__label {
+  margin: 0 0 20px;
+  padding: 0;
+  font-size: var(--pk-fs-group);
+  font-weight: 400;
+}
+.pk-group__label strong {
+  font-weight: 700;
+}
+
+/* One field: label, input, error; helper note in the column beside it */
+.pk-row {
+  display: grid;
+  grid-template-columns: minmax(0, var(--pk-input-w));
+  align-items: start;
+}
+.pk-row + .pk-row {
+  margin-top: var(--pk-field-gap);
+}
+.pk-row--help {
+  grid-template-columns: minmax(0, var(--pk-input-w)) minmax(0, var(--pk-help-max));
+  column-gap: var(--pk-help-gap);
+}
+.pk-label    { grid-column: 1; grid-row: 1; }
+.pk-input    { grid-column: 1; grid-row: 2; }
+.pk-error    { grid-column: 1; grid-row: 3; }
+.pk-help     { grid-column: 2; grid-row: 2 / span 2; }
+
+.pk-label {
+  margin-bottom: 4px;
+  color: var(--pk-text-muted);
+  font-size: var(--pk-fs-label);
+}
+
+.pk-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--pk-input-h);
+  padding: 0 var(--pk-input-pad-x);
+  border: 1px solid var(--pk-input-border);
+  border-radius: var(--pk-input-radius);
+  background: var(--pk-white);
+  color: var(--pk-black);
+  font: inherit;
+  font-size: var(--pk-fs-input);
+  text-overflow: ellipsis; /* long values scroll inside; the box never grows */
+}
+.pk-input::placeholder {
+  color: #9a9a9a;
+}
+.pk-input:focus {
+  outline: none;
+  border-color: var(--pk-black);
+  box-shadow: var(--pk-focus-ring);
+}
+.pk-row.is-invalid .pk-input {
+  border-color: var(--pk-black);
+  border-width: 2px;
+  padding-left: calc(var(--pk-input-pad-x) - 1px);
+}
+
+.pk-error {
+  margin: 0;
+  color: var(--pk-error);
+  font-size: var(--pk-fs-error);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.pk-error:not(:empty) {
+  margin-top: 4px;
+}
+
+.pk-help {
+  margin: 0;
+  color: var(--pk-text-muted);
+  font-size: var(--pk-fs-help);
+  line-height: 1.45;
+}
+
+/* Column too narrow for notes beside the inputs: notes go underneath */
+@container pk-col (max-width: 600px) {
+  .pk-row--help {
+    grid-template-columns: minmax(0, var(--pk-input-w));
+  }
+  .pk-help {
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: 4px;
+  }
+}
+
+
+/* ===== PICKUP NOTE, BUTTON, PAYMENT NOTE ===== */
+.pk-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.pk-pickup-note {
+  max-width: 240px;
+  margin: 0 0 12px 8px;
+  color: var(--pk-text);
+  font-size: var(--pk-fs-note);
+  line-height: 1.4;
+}
+.pk-pickup-note strong,
+.pk-payment-note strong {
+  font-weight: 700;
+}
+
+.pk-submit,
+.pk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--pk-radius-pill);
+  background: var(--pk-black);
+  box-shadow: var(--pk-shadow-btn);
+  color: var(--pk-white);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.pk-submit {
+  width: var(--pk-input-w);
+  max-width: 100%;
+  height: var(--pk-btn-h);
+  font-size: var(--pk-fs-btn);
+}
+.pk-btn {
+  height: 44px;
+  padding: 0 22px;
+  font-weight: 600;
+}
+.pk-submit:hover:not(:disabled),
+.pk-btn:hover {
+  background: var(--pk-black-hover);
+}
+.pk-submit:focus-visible,
+.pk-btn:focus-visible {
+  outline: 2px solid var(--pk-black);
+  outline-offset: 3px;
+}
+.pk-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.pk-payment-note {
+  margin: 14px 0 0;
+  color: var(--pk-text);
+  font-size: var(--pk-fs-note);
+}
+
+
+/* ===== EMPTY CART / ORDER CONFIRMED ===== */
+.pk-empty,
+.pk-confirmed {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 40px 0;
+  text-align: center;
+}
+.pk-empty[hidden] { display: none; }
+.pk-empty__message {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+.pk-confirmed .pk-title {
+  margin: 0;
+}
+.pk-confirmed__message {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--pk-text);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.pk-confirmed .pk-payment-note {
+  margin: 0;
+}
+
+
+/* ===== TABLET (768–1024px): column starts closer to the left ===== */
+@media (max-width: 1024px) {
+  :root {
+    --pk-col-start: 10%;
+  }
+}
+
+
+/* ===== NAV IN PHONE MODE (≤ 768px): line up with the star and the
+   hamburger's lines, as on the other pages ===== */
+@media (max-width: 768px) {
+  :root {
+    --pk-edge-left:  10px;
+    --pk-edge-right: 17px;
+  }
+}
+
+
+/* ===== PHONE (< 768px): one column; notes under inputs; actions centred ===== */
+@media (max-width: 767px) {
+  :root {
+    --pk-col-start:  0px;
+    --pk-strip-indent: 14px; /* + the 10px page edge = 24px from the screen edge */
+    --pk-fs-title:   1.1rem;
+    --pk-fs-group:   0.95rem;
+    --pk-fs-help:    0.72rem;
+    --pk-input-w:    360px;   /* full column width, up to 360px */
+    --pk-pad-top:    24px;
+  }
+  .pk-title {
+    margin-bottom: 28px;
+  }
+  .pk-actions {
+    align-items: center;
+    text-align: center;
+  }
+  .pk-pickup-note {
+    max-width: 260px;
+    margin-left: 0;
+  }
+  .pk-submit {
+    width: 75%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-submit,
+  .pk-btn {
+    transition: none;
+  }
+}
