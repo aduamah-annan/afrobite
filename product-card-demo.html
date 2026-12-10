@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!--
+  ==================================================================
+  product-card-demo.html – ProductCard component demo
+  ------------------------------------------------------------------
+  Renders every product in data/mockProducts.js in a responsive grid
+  so all edge cases are visible at once. Open this file directly in a
+  browser (no build step, works from file://).
+  ==================================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProductCard demo – A&amp;A Afrobite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="components/product-card/product-card.css">
+  <script src="data/mockProducts.js" defer></script>
+  <script src="components/product-card/product-card.js" defer></script>
+  <style>
+    /* Demo page only: not part of the component. */
+    body {
+      margin: 0;
+      padding: 40px 20px 64px;
+      background: #f2f2f2;
+      font-family: var(--pc-font);
+      color: var(--pc-black);
+    }
+    .demo {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .demo__title {
+      margin: 0 0 4px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .demo__intro {
+      margin: 0 0 32px;
+      color: var(--pc-gray-text);
+      font-size: 14px;
+    }
+    .demo__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+      gap: 28px;
+      justify-items: center;
+      align-items: stretch; /* equal-height cards; buttons line up */
+    }
+    .demo__log {
+      margin: 40px auto 0;
+      max-width: 640px;
+      padding: 12px 16px;
+      border: 1px solid var(--pc-gray-line);
+      border-radius: 12px;
+      background: var(--pc-white);
+      font-size: 13px;
+      min-height: 1.4em;
+    }
+  </style>
+</head>
+<body>
+  <main class="demo">
+    <h1 class="demo__title">ProductCard</h1>
+    <p class="demo__intro">Every card below is built from data/mockProducts.js. Toggle the add-ons, then press Buy now.</p>
+    <div class="demo__grid" id="product-grid"></div>
+    <p class="demo__log" id="demo-log" aria-live="polite">Events will appear here.</p>
+  </main>
+
+  <script>
+    // ===== DATA SOURCE =====
+    // The ONLY place the demo gets products from. To use a real backend,
+    // replace the body with a fetch (see the comment in data/mockProducts.js).
+    async function loadProducts() {
+      return window.MOCK_PRODUCTS;
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      const grid = document.getElementById("product-grid");
+      const log = document.getElementById("demo-log");
+
+      const products = await loadProducts();
+      grid.replaceChildren(
+        ...products.map((product) =>
+          ProductCard.create(product, {
+            onBuy(productId, selectedAddOnIds) {
+              log.textContent = `onBuy("${productId}", [${selectedAddOnIds.map((id) => `"${id}"`).join(", ")}])`;
+            },
+            onAddOnToggle(productId, addOnId, isSelected) {
+              log.textContent = `onAddOnToggle("${productId}", "${addOnId}", ${isSelected})`;
+            },
+          })
+        )
+      );
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+/* ==================================================================
+   video-card.css – Reusable 16:9 video card
+   ------------------------------------------------------------------
+   Greys only. Tokens prefixed --vc-.
+   ================================================================== */
+
+:root {
+  --vc-radius:        28px;
+  --vc-ratio:         16 / 9;
+  --vc-bg:            #e9e9e9;   /* placeholder card */
+  --vc-text:          #8a8a8a;   /* placeholder text */
+  --vc-video-bg:      #e9e9e9;   /* behind the video/poster (no black bars) */
+  --vc-font-size:     clamp(14px, 0.8rem + 0.6vw, 20px);
+  --vc-pad:           24px;
+}
+
+.video-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  margin: 0;
+  aspect-ratio: var(--vc-ratio);
+  border-radius: var(--vc-radius);
+  background: var(--vc-video-bg);
+}
+
+.video-card--empty {
+  background: var(--vc-bg);
+}
+
+.video-card__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-card__placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--vc-pad);
+  text-align: center;
+}
+
+.video-card__placeholder-text {
+  margin: 0;
+  color: var(--vc-text);
+  font-size: var(--vc-font-size);
+  font-weight: 500;
+}

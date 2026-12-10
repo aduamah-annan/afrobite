@@ -1,0 +1,484 @@
+/* ==================================================================
+   product-card.css – Reusable ProductCard component
+   ------------------------------------------------------------------
+   Strict black-and-white theme. The food photo is the only colour.
+   Every colour, radius, spacing value and font size lives in the
+   tokens below (prefixed --pc- so they never clash with styles.css).
+   To re-theme the card, edit this block only.
+
+   Class names follow BEM, like the rest of the project:
+     .product-card                 <article> wrapper
+       __media / __image           photo slot (6:5, reserved, no layout shift)
+       __body                      price row, name, description
+       __price-row / __price / __price-label
+       __name                      2-line clamp
+       __desc                      1-line ellipsis
+       __addons / __addon-list / __addon / __addon-icon / __addon-name
+       __scroll-edge / __scroll-btn  add-on scroll buttons (only when overflowing)
+       __buy                       full-width pill button
+     .product-card--sold-out       modifier when isAvailable === false
+   ================================================================== */
+
+
+/* ===== 0. DESIGN TOKENS ===== */
+:root {
+  /* Colours: black, white and greys only */
+  --pc-black:          #111111;  /* text, button, selected states */
+  --pc-black-hover:    #222222;  /* button hover */
+  --pc-white:          #ffffff;  /* card surface, button text */
+  --pc-gray-text:      #8a8a8a;  /* description, price label */
+  --pc-gray-addon:     #4a4a4a;  /* unselected add-on text */
+  --pc-gray-line:      #e6e6e6;  /* add-on row lines and dividers */
+  --pc-gray-media:     #e5e5e5;  /* image slot while loading */
+  --pc-gray-disabled:  #d4d4d4;  /* "Sold out" button */
+  --pc-gray-disabled-text: #7a7a7a;
+  --pc-shadow-card:    0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.08);
+  --pc-shadow-card-hover: 0 1px 2px rgb(0 0 0 / 0.09), 0 8px 24px rgb(0 0 0 / 0.13); /* +5% */
+  --pc-hover-lift:     5px;
+  --pc-shadow-btn:     0 6px 14px rgb(0 0 0 / 0.20);
+  --pc-shadow-btn-hover: 0 10px 20px rgb(0 0 0 / 0.22);
+  --pc-shadow-btn-active: 0 2px 4px rgb(0 0 0 / 0.20);
+  --pc-focus-ring:     0 0 0 2px var(--pc-white), 0 0 0 4px var(--pc-black);
+
+  /* Radii */
+  --pc-radius-card:    16px;
+  --pc-radius-image:   12px;
+  --pc-radius-addon:   8px;
+  --pc-radius-pill:    999px;
+
+  /* Spacing */
+  --pc-card-padding:   12px;
+  --pc-card-max-width: 320px;
+  --pc-gap-xs:         2px;
+  --pc-gap-sm:         4px;
+  --pc-gap-md:         8px;
+  --pc-gap-lg:         14px;
+  --pc-text-inset:     4px;   /* text sits slightly inside the image edge */
+  --pc-btn-height:     46px;
+
+  /* Typography */
+  --pc-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pc-fs-price:       24px;
+  --pc-fs-name:        18px;
+  --pc-fs-desc:        14px;
+  --pc-fs-label:       13px;
+  --pc-fs-addon:       13px;
+  --pc-fs-btn:         15px;
+  --pc-lh-tight:       1.2;
+  --pc-lh-body:        1.4;
+
+  /* Motion */
+  --pc-transition:     150ms ease;
+
+  /* Add-ons scroll buttons */
+  --pc-addon-list-pad-x:      2px;   /* side padding inside the add-ons scroller */
+  --pc-scroll-btn-size:       28px;
+  --pc-scroll-fade:           40px;  /* gradient length beside each button */
+  --pc-scroll-reserve:        calc(var(--pc-scroll-btn-size) + var(--pc-scroll-fade));
+  --pc-scroll-btn-border:     #ececec; /* same in every state */
+  --pc-shadow-scroll-btn:     0 1px 2px rgb(0 0 0 / 0.04);
+  --pc-shadow-scroll-btn-hover: 0 2px 6px rgb(0 0 0 / 0.12), 0 4px 12px rgb(0 0 0 / 0.08);
+  --pc-scroll-btn-rest:       0.35;  /* resting chevron opacity (mouse) */
+  --pc-scroll-btn-rest-touch: 0.6;   /* resting chevron opacity (touch, no hover) */
+  --pc-scroll-fade-duration:  180ms; /* button appear/disappear */
+}
+
+
+/* ===== 1. CARD ===== */
+.product-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--pc-card-max-width);
+  padding: var(--pc-card-padding);
+  background: var(--pc-white);
+  border-radius: var(--pc-radius-card);
+  box-shadow: var(--pc-shadow-card);
+  transition: transform 200ms ease, box-shadow 200ms ease;
+  font-family: var(--pc-font);
+  color: var(--pc-black);
+  -webkit-font-smoothing: antialiased;
+}
+
+.product-card *,
+.product-card *::before,
+.product-card *::after {
+  box-sizing: border-box;
+}
+
+
+/* Hover (mouse only, so taps don't leave a card stuck "lifted"):
+   slightly stronger shadow and a small lift. */
+@media (hover: hover) {
+  .product-card:hover {
+    transform: translateY(calc(-1 * var(--pc-hover-lift)));
+    box-shadow: var(--pc-shadow-card-hover);
+  }
+}
+
+
+/* ===== 2. IMAGE ===== */
+/* The slot reserves the 6:5 shape before the photo arrives (no layout shift). */
+.product-card__media {
+  position: relative;
+  aspect-ratio: 6 / 5;
+  overflow: hidden;
+  border-radius: var(--pc-radius-image);
+  background: var(--pc-gray-media);
+}
+
+.product-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: filter var(--pc-transition), opacity var(--pc-transition);
+}
+
+
+/* ===== 3. PRICE, NAME, DESCRIPTION ===== */
+.product-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pc-gap-sm);
+  margin-top: var(--pc-gap-lg);
+  padding-inline: var(--pc-text-inset);
+  min-width: 0;
+  /* In a stretched grid row, absorb extra height here so the add-ons
+     and button line up along the bottom of every card. */
+  flex: 1 0 auto;
+}
+
+.product-card__price-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pc-gap-sm);
+  margin: 0;
+}
+
+.product-card__price {
+  font-size: var(--pc-fs-price);
+  font-weight: 700;
+  line-height: var(--pc-lh-tight);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-card__price-label {
+  font-size: var(--pc-fs-label);
+  font-weight: 400;
+  color: var(--pc-gray-text);
+}
+
+.product-card__name {
+  margin: var(--pc-gap-xs) 0 0;
+  font-size: var(--pc-fs-name);
+  font-weight: 700;
+  line-height: var(--pc-lh-tight);
+  letter-spacing: -0.01em;
+  color: var(--pc-black);
+  /* clamp to 2 lines */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.product-card__desc {
+  margin: 0;
+  font-size: var(--pc-fs-desc);
+  font-weight: 400;
+  line-height: var(--pc-lh-body);
+  color: var(--pc-gray-text);
+  /* one line, ellipsis; full text is in the title attribute */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+/* ===== 4. ADD-ONS ROW ===== */
+.product-card__addons {
+  position: relative; /* anchors the scroll buttons */
+  margin-top: var(--pc-gap-lg);
+  border-top: 1px solid var(--pc-gray-line);
+  border-bottom: 1px solid var(--pc-gray-line);
+}
+.product-card__addons[hidden] { display: none; }
+
+/* Scrolls sideways when there are too many add-ons; never wraps. */
+.product-card__addon-list {
+  position: relative; /* offset parent for the JS overflow measurement */
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: var(--pc-gap-md) var(--pc-addon-list-pad-x);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;            /* Firefox */
+  -webkit-overflow-scrolling: touch;
+}
+.product-card__addon-list::-webkit-scrollbar { display: none; }
+
+.product-card__addon-item {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+/* thin vertical divider between items */
+.product-card__addon-item + .product-card__addon-item::before {
+  content: "";
+  width: 1px;
+  height: 16px;
+  margin-inline: var(--pc-gap-sm);
+  background: var(--pc-gray-line);
+}
+
+.product-card__addon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--pc-radius-addon);
+  background: transparent;
+  font: inherit;
+  font-size: var(--pc-fs-addon);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--pc-gray-addon);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--pc-transition), box-shadow var(--pc-transition);
+}
+
+.product-card__addon:hover {
+  color: var(--pc-black);
+}
+
+.product-card__addon:focus-visible {
+  outline: 2px solid var(--pc-black);
+  outline-offset: -2px;
+}
+
+.product-card__addon-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transition: background-color var(--pc-transition), border-color var(--pc-transition);
+}
+
+.product-card__addon-icon svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* plus by default, check when selected */
+.product-card__addon .product-card__icon-check { display: none; }
+
+.product-card__addon[aria-pressed="true"] {
+  color: var(--pc-black);
+  box-shadow: inset 0 0 0 1px var(--pc-black);
+}
+.product-card__addon[aria-pressed="true"] .product-card__addon-icon {
+  background: var(--pc-black);
+  border-color: var(--pc-black);
+  color: var(--pc-white);
+}
+.product-card__addon[aria-pressed="true"] .product-card__icon-plus  { display: none; }
+.product-card__addon[aria-pressed="true"] .product-card__icon-check { display: block; }
+
+.product-card__addon:disabled {
+  cursor: not-allowed;
+  color: var(--pc-gray-text);
+}
+
+
+/* ===== 4b. ADD-ONS SCROLL BUTTONS =====
+   Rendered by product-card.js ONLY while the add-ons overflow; the row
+   then gets .is-overflowing. Buttons are absolutely positioned, so
+   adding/removing them never changes the row height or shifts the card. */
+
+/* Snap so every resting position keeps the aligned add-on clear of the
+   buttons: scroll-padding = button + gradient on both sides. */
+.product-card__addons.is-overflowing .product-card__addon-list {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pc-scroll-reserve);
+}
+.product-card__addon-item { scroll-snap-align: start; }
+.product-card__addon-item:last-child { scroll-snap-align: end; }
+
+/* End spacer: the last add-on can scroll fully clear of the left button.
+   (Its width + the list's end padding = exactly one reserve, so the
+   "end" snap of the last item is also the far-right scroll position.) */
+.product-card__addons.is-overflowing .product-card__addon-list::after {
+  content: "";
+  flex: 0 0 calc(var(--pc-scroll-reserve) - var(--pc-addon-list-pad-x));
+  align-self: stretch;
+}
+
+/* Edge = gradient (solid white under the button, then a ~40px fade)
+   + the button. Hidden edges use visibility so they can't be clicked
+   or focused; the visibility switch waits for the fade-out to finish. */
+.product-card__scroll-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: var(--pc-scroll-reserve);
+  pointer-events: none; /* faded add-on text underneath stays clickable */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--pc-scroll-fade-duration) ease,
+              visibility 0s linear var(--pc-scroll-fade-duration);
+}
+.product-card__scroll-edge.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--pc-scroll-fade-duration) ease, visibility 0s;
+}
+.product-card__scroll-edge--start {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(to right, var(--pc-white) var(--pc-scroll-btn-size), transparent);
+}
+.product-card__scroll-edge--end {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to left, var(--pc-white) var(--pc-scroll-btn-size), transparent);
+}
+
+.product-card__scroll-btn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--pc-scroll-btn-size);
+  height: var(--pc-scroll-btn-size);
+  padding: 0;
+  border: 1px solid var(--pc-scroll-btn-border);
+  border-radius: 50%;
+  background: var(--pc-white);
+  box-shadow: var(--pc-shadow-scroll-btn);
+  color: var(--pc-black);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: box-shadow var(--pc-transition);
+}
+
+/* Only the chevron is faint at rest; the border never changes. */
+.product-card__scroll-icon {
+  width: 14px;
+  height: 14px;
+  opacity: var(--pc-scroll-btn-rest);
+  transition: opacity var(--pc-transition);
+}
+
+@media (hover: hover) {
+  /* Hover: soft lifted shadow + full-strength chevron. Border unchanged. */
+  .product-card__scroll-btn:hover {
+    box-shadow: var(--pc-shadow-scroll-btn-hover);
+  }
+  .product-card__scroll-btn:hover .product-card__scroll-icon {
+    opacity: 1;
+  }
+}
+
+/* Touch screens have no hover: keep the buttons clearly visible. */
+@media (hover: none) {
+  .product-card__scroll-icon {
+    opacity: var(--pc-scroll-btn-rest-touch);
+  }
+}
+
+.product-card__scroll-btn:focus-visible .product-card__scroll-icon {
+  opacity: 1;
+}
+.product-card__scroll-btn:focus-visible {
+  outline: 2px solid var(--pc-black);
+  outline-offset: 2px;
+}
+
+
+/* ===== 5. BUY BUTTON ===== */
+.product-card__buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--pc-btn-height);
+  margin-top: var(--pc-gap-lg);
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--pc-radius-pill);
+  background: var(--pc-black);
+  box-shadow: var(--pc-shadow-btn);
+  font: inherit;
+  font-size: var(--pc-fs-btn);
+  font-weight: 700;
+  color: var(--pc-white);
+  cursor: pointer;
+  transition: background-color var(--pc-transition), transform var(--pc-transition), box-shadow var(--pc-transition);
+}
+
+.product-card__buy:hover {
+  background: var(--pc-black-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--pc-shadow-btn-hover);
+}
+
+.product-card__buy:active {
+  transform: translateY(1px);
+  box-shadow: var(--pc-shadow-btn-active);
+}
+
+.product-card__buy:focus-visible {
+  outline: none;
+  box-shadow: var(--pc-shadow-btn), var(--pc-focus-ring);
+}
+
+.product-card__buy:disabled {
+  background: var(--pc-gray-disabled);
+  color: var(--pc-gray-disabled-text);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+
+/* ===== 6. SOLD OUT ===== */
+.product-card--sold-out .product-card__image {
+  filter: grayscale(100%);
+  opacity: 0.6;
+}
+
+
+/* ===== REDUCED MOTION ===== */
+@media (prefers-reduced-motion: reduce) {
+  .product-card__buy,
+  .product-card__addon,
+  .product-card__addon-icon,
+  .product-card__image,
+  .product-card__scroll-btn,
+  .product-card__scroll-icon {
+    transition: none;
+  }
+  .product-card {
+    transition: none;
+  }
+  .product-card:hover,
+  .product-card__buy:hover,
+  .product-card__buy:active {
+    transform: none;
+  }
+}

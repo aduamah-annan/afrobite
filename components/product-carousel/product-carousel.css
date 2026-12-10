@@ -1,0 +1,198 @@
+/* ==================================================================
+   product-carousel.css – Horizontal ProductCard carousel
+   ------------------------------------------------------------------
+   Black, white and greys only. Every value lives in the tokens below
+   (prefixed --pcar-). Cards per view: 3 desktop, 2 tablet, ~1.2 phone
+   (one card + the next one peeking in).
+   ================================================================== */
+
+:root {
+  --pcar-gap:            28px;
+  --pcar-per-view:       3;
+  /* Room inside the scroller for card shadows (and the hover lift), so the
+     shadows never show a hard edge. The outer part of the sideways bleed
+     fades out (mask below), which also keeps the next, hidden card from
+     peeking into it. */
+  --pcar-bleed-x:        40px;
+  --pcar-bleed-y:        44px;
+
+  --pcar-arrow-size:     44px;
+  --pcar-arrow-gap:      31px;  /* clear space between an arrow and the cards */
+  --pcar-arrow-max-out:  100vw; /* cap on how far an arrow may sit outside the cards
+                                   (a page can set this to its side padding) */
+  --pcar-arrow-bg-hover:    #111111;
+  --pcar-arrow-color-hover: #ffffff;
+  --pcar-arrow-bg:       #ffffff;
+  --pcar-arrow-border:   #e0e0e0;
+  --pcar-arrow-color:    #111111;
+  --pcar-arrow-shadow:   0 4px 14px rgb(0 0 0 / 0.10);
+  --pcar-arrow-shadow-hover: 0 6px 18px rgb(0 0 0 / 0.16);
+
+  --pcar-dot-size:       8px;
+  --pcar-dot-active-w:   22px;
+  --pcar-dot-color:      #d4d4d4;
+  --pcar-dot-active:     #111111;
+  --pcar-dots-gap:       4px;   /* between dot buttons (each has its own hit area) */
+  --pcar-dots-margin:    24px;  /* visible gap between cards and dots */
+
+  --pcar-focus:          2px solid #111111;
+  --pcar-duration:       200ms;
+}
+
+/* The cards fill their slot (ProductCard's own max-width is lifted here
+   through its token; the card itself is unchanged). */
+.product-carousel {
+  --pc-card-max-width: none;
+  position: relative;
+}
+
+/* Frame height = card height, so the arrows centre on the cards. */
+.product-carousel__frame {
+  position: relative;
+}
+
+.product-carousel__track {
+  position: relative; /* offset parent for slide positions */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--pcar-per-view) - 1) * var(--pcar-gap)) / var(--pcar-per-view));
+  gap: var(--pcar-gap);
+  /* bleed: the scroller reaches past the container so card shadows aren't clipped */
+  margin: calc(-1 * var(--pcar-bleed-y)) calc(-1 * var(--pcar-bleed-x));
+  padding: var(--pcar-bleed-y) var(--pcar-bleed-x);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pcar-bleed-x);
+  /* Fade the outer edge of the sideways bleed: shadows soften out instead
+     of being cut, and anything further than one gap past the cards (the
+     next card) is fully hidden. */
+  --pcar-fade-start: max(0px, calc(var(--pcar-bleed-x) - var(--pcar-gap)));
+  -webkit-mask-image: linear-gradient(to right,
+    transparent var(--pcar-fade-start), #000 var(--pcar-bleed-x),
+    #000 calc(100% - var(--pcar-bleed-x)), transparent calc(100% - var(--pcar-fade-start)));
+          mask-image: linear-gradient(to right,
+    transparent var(--pcar-fade-start), #000 var(--pcar-bleed-x),
+    #000 calc(100% - var(--pcar-bleed-x)), transparent calc(100% - var(--pcar-fade-start)));
+  scrollbar-width: none;            /* Firefox */
+  -webkit-overflow-scrolling: touch;
+}
+.product-carousel__track::-webkit-scrollbar { display: none; }
+
+.product-carousel__slide {
+  display: flex;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.product-carousel__slide > * {
+  flex: 1 1 auto;
+}
+
+/* ----- arrows ----- */
+.product-carousel__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--pcar-arrow-size);
+  height: var(--pcar-arrow-size);
+  padding: 0;
+  border: 1px solid var(--pcar-arrow-border);
+  border-radius: 50%;
+  background: var(--pcar-arrow-bg);
+  box-shadow: var(--pcar-arrow-shadow);
+  color: var(--pcar-arrow-color);
+  cursor: pointer;
+  translate: 0 -50%;
+  transition: box-shadow var(--pcar-duration) ease, background-color var(--pcar-duration) ease,
+              color var(--pcar-duration) ease, border-color var(--pcar-duration) ease;
+}
+/* Outside the cards with a clear gap, but never further out than the
+   page allows (--pcar-arrow-max-out), so they can't run off-screen. */
+.product-carousel__arrow--prev {
+  left: max(calc(-1 * (var(--pcar-arrow-size) + var(--pcar-arrow-gap))), calc(-1 * var(--pcar-arrow-max-out)));
+}
+.product-carousel__arrow--next {
+  right: max(calc(-1 * (var(--pcar-arrow-size) + var(--pcar-arrow-gap))), calc(-1 * var(--pcar-arrow-max-out)));
+}
+.product-carousel__arrow:hover {
+  border-color: var(--pcar-arrow-bg-hover);
+  background: var(--pcar-arrow-bg-hover);
+  box-shadow: var(--pcar-arrow-shadow-hover);
+  color: var(--pcar-arrow-color-hover);
+}
+.product-carousel__arrow:focus-visible { outline: var(--pcar-focus); outline-offset: 2px; }
+.product-carousel__arrow[hidden] { display: none; }
+
+.product-carousel__arrow-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ----- dots ----- */
+.product-carousel__dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--pcar-dots-gap);
+  /* --pcar-dots-margin = visible gap under the cards (the scroller's
+     bottom bleed is already part of that space) */
+  margin-top: calc(var(--pcar-dots-margin) - var(--pcar-bleed-y));
+}
+.product-carousel__dots[hidden] { display: none; }
+
+/* Each dot is a 20px-tall button (easy to tap) drawing a small pill. */
+.product-carousel__dot {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.product-carousel__dot::before {
+  content: "";
+  width: var(--pcar-dot-size);
+  height: var(--pcar-dot-size);
+  border-radius: 999px;
+  background: var(--pcar-dot-color);
+  transition: width var(--pcar-duration) ease, background-color var(--pcar-duration) ease;
+}
+.product-carousel__dot[aria-current="true"]::before {
+  width: var(--pcar-dot-active-w);
+  background: var(--pcar-dot-active);
+}
+.product-carousel__dot:focus-visible { outline: var(--pcar-focus); outline-offset: 0; }
+
+/* ----- tablet: 2 cards ----- */
+@media (max-width: 1024px) {
+  :root {
+    --pcar-per-view: 2;
+    --pcar-arrow-size: 36px; /* smaller arrows fit the narrower side padding */
+  }
+}
+
+/* ----- phone: 1 card + the next one peeking in; swipe instead of arrows ----- */
+@media (max-width: 767px) {
+  :root {
+    --pcar-per-view: 1.2;
+    --pcar-gap: 16px;
+    --pcar-bleed-x: 16px; /* phones have only ~24px side padding */
+  }
+  /* keep the peeking next card crisp on phones */
+  .product-carousel__track {
+    -webkit-mask-image: none;
+            mask-image: none;
+  }
+}
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .product-carousel__arrow { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-carousel__dot::before,
+  .product-carousel__arrow { transition: none; }
+}

@@ -1,0 +1,576 @@
+/* ==================================================================
+   menu-page.css – Menu page sections (menu.html)
+   ------------------------------------------------------------------
+   Layout/structure pass: black, white and greys only. Every colour,
+   font, spacing value, radius and shadow is a --mp- token below, so the
+   page can be restyled from this one block.
+
+   The nav bar and footer keep their styles from styles.css; the card,
+   carousel and video card have their own CSS files.
+
+   Contents:
+     0. Design tokens
+     1. Page base (container, section spacing, nav overrides)
+     STEP 1 – "What are you craving" heading + carousel
+     STEP 2 – "Let us guide you" featured dishes (zig-zag)
+     STEP 3 – "How to order a meal" label + video
+     STEP 4 – "Steps" timeline
+     Responsive (tablet, mobile)
+   ================================================================== */
+
+
+/* ===== 0. DESIGN TOKENS ===== */
+:root {
+  /* Colours */
+  --mp-black:          #111111;
+  --mp-white:          #ffffff;
+  --mp-bg:             #ffffff;  /* page */
+  --mp-bg-muted:       #f2f2f2;  /* behind the "guide" panel */
+  --mp-panel-frost:    rgb(255 255 255 / 0.7);  /* guide panel: frosted white, meteors show through faintly */
+  --mp-panel-blur:     1px;
+  --mp-text:           #111111;
+  --mp-text-muted:     #6b6b6b;  /* paragraphs */
+  --mp-line:           #dedede;  /* dividers, timeline, label rules */
+  --mp-placeholder:    #e9e9e9;  /* empty media */
+  --mp-placeholder-text: #8a8a8a;
+
+  /* Fonts */
+  --mp-font:         "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Swap in a decorative font later (guide titles, step numbers): */
+  --mp-font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mp-fw-regular:   400;
+  --mp-fw-medium:    500;
+  --mp-fw-bold:      700;
+  --mp-fw-black:     800;
+
+  /* Type scale */
+  --mp-fs-label:      13px;
+  --mp-fs-body:       15px;
+  --mp-fs-heading:    clamp(26px, 1rem + 1.6vw, 40px);  /* "What are you ... for Today!!" */
+  --mp-fs-emphasis:   1.35em;                           /* "craving", relative to the heading */
+  --mp-fs-panel-title: clamp(24px, 1rem + 1.2vw, 36px);
+  --mp-fs-guide-title: clamp(24px, 1rem + 1vw, 34px);
+  --mp-fs-step-number: clamp(56px, 2rem + 4vw, 96px);
+  --mp-fs-step-title:  17px;
+
+  /* Layout */
+  --mp-container:     1200px;                 /* content max width */
+  /* Side padding. Wider than the site default on this page so the carousel
+     arrows fit outside the cards; the nav and footer use it too, so
+     everything stays aligned. (Only this page loads menu-page.css.) */
+  --container-pad:    clamp(24px, 6vw, 80px);
+  --mp-gutter:        var(--container-pad);
+  --mp-section-gap:   clamp(56px, 3rem + 3vw, 104px);
+  --mp-first-section-gap: clamp(16px, 0.5rem + 1.5vw, 32px); /* nav -> first heading */
+  --mp-heading-gap:   clamp(20px, 1rem + 1vw, 36px); /* heading -> content */
+
+  /* Guide section */
+  --mp-panel-pad:     clamp(24px, 1rem + 3vw, 64px);
+  --mp-guide-col-gap: clamp(28px, 1rem + 3vw, 72px);
+  --mp-guide-row-gap: clamp(40px, 2rem + 2vw, 72px);  /* around each divider */
+  --mp-guide-media-ratio: 4 / 3;
+
+  /* Steps timeline */
+  --mp-step-card-w:   clamp(220px, 20vw + 40px, 300px);
+  --mp-step-gap:      clamp(20px, 3vw, 40px);     /* line -> number / card */
+  --mp-step-spacing:  clamp(24px, 3vw, 40px);    /* vertical space between one card's bottom and the next card's top */
+  --mp-step-inset:    clamp(0px, 12vw - 80px, 110px); /* card distance from the outer edge */
+  --mp-steps-indent:  36px;  /* phones: room left of the steps for the line */
+  --mp-marker:        14px;
+
+  /* Radii */
+  --mp-radius-panel:  14px;
+  --mp-radius-media:  20px;
+  --mp-radius-card:   20px;
+  --mp-radius-video:  28px;
+  --mp-radius-pill:   999px;
+
+  /* Shadows */
+  --mp-shadow-card:   0 1px 2px rgb(0 0 0 / 0.04), 0 10px 30px rgb(0 0 0 / 0.08);
+  --mp-shadow-btn:    0 4px 10px rgb(0 0 0 / 0.18);
+
+  /* Buttons */
+  --mp-btn-h:         40px;
+  --mp-btn-pad-x:     22px;
+}
+
+
+/* ===== 1. PAGE BASE ===== */
+.page-menu {
+  /* No orange on this page: the current nav link uses black + weight. */
+  --clr-highlight: var(--mp-black);
+  /* Line the nav content up with the page content. */
+  --nav-max: var(--mp-container);
+}
+
+/* Current page link: bold AND underlined (black). */
+.page-menu .nav__link[aria-current="page"],
+.page-menu .nav__link[aria-current="page"]:not(:hover) {
+  text-decoration-color: currentColor;
+}
+
+.menu-page {
+  font-family: var(--mp-font);
+  color: var(--mp-text);
+  background: var(--mp-bg);
+}
+
+.mp-container {
+  box-sizing: content-box;
+  max-width: var(--mp-container);
+  margin-inline: auto;
+  padding-inline: var(--mp-gutter);
+}
+
+.mp-section {
+  padding-block: var(--mp-section-gap) 0;
+}
+.mp-section:first-of-type {
+  padding-top: var(--mp-first-section-gap);
+}
+.mp-section:last-of-type {
+  padding-bottom: var(--mp-section-gap);
+}
+
+/* Shared black pill button (white text). */
+.mp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--mp-btn-h);
+  padding: 0 var(--mp-btn-pad-x);
+  border: 0;
+  border-radius: var(--mp-radius-pill);
+  background: var(--mp-black);
+  box-shadow: var(--mp-shadow-btn);
+  color: var(--mp-white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--mp-fw-bold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.mp-btn:hover { transform: translateY(-1px); }
+.mp-btn:active { transform: translateY(1px); box-shadow: none; }
+.mp-btn:focus-visible { outline: 2px solid var(--mp-black); outline-offset: 3px; }
+
+/* Secondary pill: white with a black outline ("Learn more"). */
+.mp-btn--outline {
+  border: 1.5px solid var(--mp-black);
+  background: var(--mp-white);
+  box-shadow: none;
+  color: var(--mp-black);
+  transition: transform 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+.mp-btn--outline:hover {
+  background: var(--mp-black);
+  color: var(--mp-white);
+}
+
+
+/* ===== STEP 1: "WHAT ARE YOU CRAVING" ===== */
+.mp-craving__title {
+  /* 20px tighter than the other section headings */
+  margin: 0 0 max(8px, calc(var(--mp-heading-gap) - 20px)); /* never closer than 8px */
+  font-size: var(--mp-fs-heading);
+  font-weight: var(--mp-fw-medium);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+
+/* Carousel arrows may use the side padding, minus a small margin. */
+.mp-craving .product-carousel {
+  --pcar-arrow-max-out: calc(var(--mp-gutter) - 4px);
+}
+
+/* The emphasised word: bigger and bolder, same colour. */
+.mp-craving__emphasis {
+  font-size: var(--mp-fs-emphasis);
+  font-weight: var(--mp-fw-black);
+  letter-spacing: -0.03em;
+}
+
+
+/* ===== STEP 2: "LET US GUIDE YOU" ===== */
+/* Full-width light-grey band with a large white rounded panel inside. */
+.mp-guide {
+  position: relative;   /* hosts the meteor layer */
+  overflow: hidden;
+  margin-top: var(--mp-section-gap);
+  padding-block: var(--mp-section-gap);
+  background: var(--mp-bg-muted);
+}
+
+/* Content sits above the meteors. */
+.mp-guide > .mp-container {
+  position: relative;
+  z-index: 1;
+}
+
+.mp-guide__panel {
+  padding: var(--mp-panel-pad);
+  border-radius: var(--mp-radius-panel);
+  background: var(--mp-panel-frost);
+  -webkit-backdrop-filter: blur(var(--mp-panel-blur));
+  backdrop-filter: blur(var(--mp-panel-blur));
+}
+
+.mp-guide__title {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 calc(var(--mp-heading-gap) * 1.5);
+  font-size: var(--mp-fs-panel-title);
+  font-weight: var(--mp-fw-bold);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.mp-guide__subtitle {
+  font-weight: var(--mp-fw-regular);
+}
+
+.mp-guide__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One row = image + text. Named areas let the SAME markup become the
+   zig-zag on desktop and title -> image -> text -> button on phones. */
+.mp-guide__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "media name"
+    "media body"
+    "media action";
+  column-gap: var(--mp-guide-col-gap);
+  row-gap: 16px;
+  align-items: start;
+}
+/* Every second row: text left, image right. */
+.mp-guide__row--reverse {
+  grid-template-areas:
+    "name   media"
+    "body   media"
+    "action media";
+}
+
+.mp-guide__media {
+  grid-area: media;
+  overflow: hidden;
+  aspect-ratio: var(--mp-guide-media-ratio);
+  border-radius: var(--mp-radius-media);
+  background: var(--mp-placeholder);
+}
+.mp-guide__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mp-guide__name {
+  grid-area: name;
+  margin: 0;
+  font-family: var(--mp-font-display);
+  font-size: var(--mp-fs-guide-title);
+  font-weight: var(--mp-fw-black);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.mp-guide__body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--mp-text-muted);
+  font-size: var(--mp-fs-body);
+  line-height: 1.65;
+}
+
+/* "Order now" sits at the bottom-left of the text block. */
+.mp-guide__action {
+  grid-area: action;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+/* Divider between rows: thin line with a small hollow circle in the middle. */
+.mp-guide__divider {
+  position: relative;
+  height: 1px;
+  margin-block: var(--mp-guide-row-gap);
+  background: var(--mp-line);
+}
+.mp-guide__divider::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--mp-marker);
+  height: var(--mp-marker);
+  border: 1px solid var(--mp-line);
+  border-radius: 50%;
+  background: var(--mp-white);
+  translate: -50% -50%;
+}
+
+
+/* ===== STEP 3: "HOW TO ORDER A MEAL" ===== */
+/* Section label: thin rule across the content width, black pill centred on it. */
+.mp-rule-label {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 0 0 var(--mp-heading-gap);
+}
+.mp-rule-label::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--mp-line);
+}
+.mp-rule-label__pill {
+  position: relative; /* sits on top of the rule */
+  margin: 0;
+  padding: 8px 20px;
+  border-radius: var(--mp-radius-pill);
+  background: var(--mp-black);
+  color: var(--mp-white);
+  font-size: var(--mp-fs-label);
+  font-weight: var(--mp-fw-bold);
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.mp-howto .video-card {
+  --vc-radius: var(--mp-radius-video);
+}
+
+
+/* ===== STEP 4: "STEPS" TIMELINE ===== */
+.mp-steps__label {
+  margin: 0 0 calc(var(--mp-heading-gap) * 1.5);
+  font-size: var(--mp-fs-label);
+  font-weight: var(--mp-fw-black);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The vertical line runs down the centre of the list. */
+.mp-steps__list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mp-steps__list::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--mp-line);
+  translate: -50% 0;
+}
+
+/* One step = two equal halves around the line.
+   Default (01, 03...): card left, number right.
+   --flip  (02, 04...): number left, card right.
+   Mirror layout: the number sits in a box exactly as wide as the card and
+   just as far in from the outside, with the digits centred in it, so the
+   number's centre is the same distance from the line as the card's
+   centre. It is also centred vertically on its card. */
+.mp-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: calc(var(--mp-step-gap) * 2);
+  align-items: start;
+}
+
+/* Stagger: each card starts below the bottom of the previous one (on the
+   other side of the line), with a clear gap between them. */
+.mp-step + .mp-step {
+  margin-top: var(--mp-step-spacing);
+}
+
+.mp-step__number {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  align-self: center;
+  width: var(--mp-step-card-w);
+  margin: 0 var(--mp-step-inset) 0 0;
+  text-align: center;
+  font-family: var(--mp-font-display);
+  font-size: var(--mp-fs-step-number);
+  font-weight: var(--mp-fw-black);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.mp-step__card {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
+  width: var(--mp-step-card-w);
+  margin-inline-start: var(--mp-step-inset);
+  padding: 14px 14px 20px;
+  border-radius: var(--mp-radius-card);
+  background: var(--mp-white);
+  box-shadow: var(--mp-shadow-card);
+}
+
+.mp-step--flip .mp-step__number {
+  grid-column: 1;
+  justify-self: start;
+  margin: 0 0 0 var(--mp-step-inset);
+}
+.mp-step--flip .mp-step__card {
+  grid-column: 2;
+  justify-self: end;
+  margin-inline: 0 var(--mp-step-inset);
+}
+
+/* Hollow circle on the line, level with the number (the card's centre). */
+.mp-step__marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--mp-marker);
+  height: var(--mp-marker);
+  border: 1px solid var(--mp-text-muted);
+  border-radius: 50%;
+  background: var(--mp-white);
+  translate: -50% -50%;
+}
+
+.mp-step__media {
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: calc(var(--mp-radius-card) - 6px);
+  background: var(--mp-placeholder);
+}
+.mp-step__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mp-step__title {
+  margin: 16px 4px 6px;
+  font-size: var(--mp-fs-step-title);
+  font-weight: var(--mp-fw-bold);
+  line-height: 1.25;
+}
+
+.mp-step__text {
+  margin: 0 4px;
+  color: var(--mp-text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+
+
+/* ===== RESPONSIVE ===== */
+
+/* --- Tablet (769–1024px): desktop layouts, tighter spacing.
+       (The carousel switches to 2 cards in product-carousel.css.) --- */
+@media (max-width: 1024px) {
+  :root {
+    --mp-section-gap:   clamp(48px, 2rem + 3vw, 80px);
+    --mp-panel-pad:     clamp(24px, 1rem + 2vw, 44px);
+    --mp-guide-col-gap: clamp(24px, 1rem + 2vw, 44px);
+    --mp-guide-row-gap: clamp(32px, 1.5rem + 2vw, 56px);
+  }
+}
+
+/* --- Mobile (up to 767px; 768px+ is tablet) --- */
+@media (max-width: 767px) {
+  :root {
+    --container-pad:     15px;  /* phones: slim side margins (nav, sections, footer) */
+    --mp-fs-step-number: 52px;
+    --mp-radius-video:   20px;
+  }
+
+  /* Card shadows may spill into the side margin, but no further. */
+  .mp-craving .product-carousel {
+    --pcar-bleed-x: var(--mp-gutter);
+  }
+
+  /* Guide on phones: a card in the grey band, 10px from each side. */
+  .mp-guide > .mp-container {
+    padding-inline: 10px;
+  }
+  .mp-guide__panel {
+    padding-inline: 20px;
+    border-radius: 15px;
+  }
+
+  /* Guide: no zig-zag. Title, full-width image, text, then the button. */
+  .mp-guide__row,
+  .mp-guide__row--reverse {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "name"
+      "media"
+      "body"
+      "action";
+    row-gap: 16px;
+  }
+  .mp-guide__action {
+    align-self: start;
+    padding-top: 0;
+  }
+
+  /* Steps: the line moves to the left edge; each step stacks to its
+     right (number, then card) with the marker on the line. */
+  .mp-steps__list {
+    padding-left: var(--mp-steps-indent);
+  }
+  .mp-steps__list::before {
+    left: calc(var(--mp-marker) / 2);
+  }
+  .mp-step,
+  .mp-step--flip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .mp-step + .mp-step {
+    margin-top: 40px; /* no overlap: steps simply stack */
+  }
+  .mp-step__card,
+  .mp-step--flip .mp-step__card {
+    width: 100%;
+    max-width: 360px;
+    margin: 0;
+  }
+  .mp-step__number,
+  .mp-step--flip .mp-step__number {
+    align-self: flex-start;
+    width: auto;
+    margin: 0;
+    text-align: start;
+  }
+  .mp-step__marker {
+    top: calc(var(--mp-fs-step-number) / 2);
+    left: calc(var(--mp-marker) / 2 - var(--mp-steps-indent));
+  }
+}

@@ -1,0 +1,92 @@
+/* ==================================================================
+   meteor-shower.css – Look of the decorative meteors
+   ------------------------------------------------------------------
+   Black/grey only. Tokens prefixed --meteor-.
+   The host section needs position: relative and overflow: hidden, and
+   its content should sit above the sky (z-index: 1).
+   ================================================================== */
+
+:root {
+  --meteor-rock-light:  #6b6b6b;                /* lit side of a rock */
+  --meteor-rock-dark:   #111111;
+  --meteor-glow:        rgb(17 17 17 / 0.35);
+  --meteor-tail-from:   rgb(17 17 17 / 0.45);   /* right behind the head */
+  --meteor-tail-to:     rgb(17 17 17 / 0);      /* end of the tail */
+  --meteor-tail-width:  0.42;                   /* tail thickness at the head, x rock size */
+  --meteor-flash-size:  84px;
+  --meteor-flash-color: rgb(17 17 17 / 0.35);
+}
+
+.meteor-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* A streak's origin is its HEAD; it is rotated to its direction of travel,
+   so the tail (to the left of the head) trails behind it. */
+.meteor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform, opacity;
+}
+
+/* Tail: a long thin wedge, widest at the rock and tapering to a point. */
+.meteor__tail {
+  position: absolute;
+  top: calc(var(--meteor-head) * var(--meteor-tail-width) / -2);
+  right: 0;
+  width: var(--meteor-tail);
+  height: calc(var(--meteor-head) * var(--meteor-tail-width));
+  background: linear-gradient(to left, var(--meteor-tail-from), var(--meteor-tail-to));
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+
+/* Head: holds the glow (a filter on the clipped rock would be clipped). */
+.meteor__head {
+  position: absolute;
+  top: calc(var(--meteor-head) / -2);
+  left: calc(var(--meteor-head) / -2);
+  width: var(--meteor-head);
+  height: var(--meteor-head);
+  filter: drop-shadow(0 0 3px var(--meteor-glow));
+}
+
+/* The rock: an irregular outline (random clip-path set in JS), shaded,
+   tumbling as it flies. */
+.meteor__rock {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 35% 30%, var(--meteor-rock-light), var(--meteor-rock-dark) 62%);
+  animation: meteor-tumble 1.2s linear infinite;
+}
+
+@keyframes meteor-tumble {
+  to { rotate: 360deg; }
+}
+
+.meteor--piece {
+  --meteor-tail-from: rgb(17 17 17 / 0.35);
+  --meteor-tail-width: 0.5;
+}
+
+.meteor-flash {
+  position: absolute;
+  top: calc(var(--meteor-flash-size) / -2);
+  left: calc(var(--meteor-flash-size) / -2);
+  width: var(--meteor-flash-size);
+  height: var(--meteor-flash-size);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--meteor-flash-color), transparent 70%);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meteor-sky { display: none; }
+}
