@@ -50,6 +50,7 @@
   --clr-star:          hsl(0 0% 7%);        /* filled rating star */
   --clr-star-empty:    hsl(0 0% 80%);       /* empty rating star */
   --clr-on-media:      hsl(0 0% 100%);      /* text placed over images */
+  --clr-highlight:     hsl(38 100% 45%);    /* orange-yellow: current page in the nav (text + underline) */
 
   /* Spacing scale */
   --space-1: 4px;
@@ -388,6 +389,18 @@ textarea {
 .nav__link:hover {
   font-weight: var(--fw-bold);
   text-decoration-color: currentColor;
+}
+
+/* Current page (e.g. "Menu" on menu.html): orange-yellow bold text,
+   no underline (it still gets the normal hover underline) */
+.nav__link[aria-current="page"],
+.nav__text-link[aria-current="page"] {
+  color: var(--clr-highlight);
+  font-weight: var(--fw-bold);
+}
+
+.nav__link[aria-current="page"]:not(:hover) {
+  text-decoration-color: transparent;
 }
 
 /* Right zone: search (shares column 3 with the cart, leaving room for it) */
@@ -2013,6 +2026,20 @@ textarea {
 }
 
 
+/* ===== MENU PAGE (menu.html) ===== */
+/* Clean sheet for now. While the page is short, the content area fills the
+   space so the footer sits at the bottom of the screen, not mid-page. */
+body:has(.menu-page) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.menu-page {
+  flex: 1 0 auto;
+}
+
+
 /* ===== SECTION 4: FOOTER ===== */
 /* ===== FOOTER ===== */
 /* Three stacked layers: blurred photo (0), dark gradient (1), content (2).
@@ -2110,6 +2137,15 @@ textarea {
   font-size: var(--footer-heading-size);
   font-weight: var(--footer-heading-weight);
   line-height: 1.2;
+}
+
+/* Headings that are links (Menu, Explore, Know what is in your meal):
+   look exactly like the plain headings, underline on hover */
+.site-footer .footer-heading__link {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
 }
 
 /* --- Left column --- */
