@@ -540,12 +540,19 @@
 
 
 /* ===== TABLET + PHONE: SLIMMER BUTTONS =====
-   Shorter buttons with smaller text; widths stay the same ("Buy now"
-   still fills the row, the closed "+" keeps its 46px width). */
+   Shorter buttons with smaller text; "Buy now" still fills the row.
+   On tablets the closed "+" keeps its 46px width (a short pill). */
 @media (max-width: 1024px) {
   :root {
     --pc-btn-height: 38px;
     --pc-fs-btn:     13.5px;
+  }
+}
+
+/* Phones: the closed "+" is a true circle (as wide as it is tall). */
+@media (max-width: 767px) {
+  :root {
+    --pc-add-width: var(--pc-btn-height);
   }
 }
 

@@ -37,7 +37,7 @@
     minVisiblePx:   220,           // skip a launch if less of the section is on screen
     fragments:      [4, 7],
     fragmentSpreadDeg: 18,         // max deviation from the meteor's direction
-    fragmentSpeed:  [0.65, 0.95],  // x the meteor's speed
+    fragmentSpeed:  [0.85, 1.05],  // x the meteor's speed: pieces carry straight on, no pause
     edgeMargin:     60,            // px outside the section where meteors start/end
   };
 
@@ -153,16 +153,27 @@
       const k = W < 600 ? 0.8 : 1; // a little smaller on phones
       const meteor = streak("meteor--main", rand([120, 200]) * k, rand(SETTINGS.headPx) * k);
       sky.appendChild(meteor);
-      const flight = meteor.animate(
-        [{ transform: place(x0, y0, deg), opacity: 0.2 },
-         { transform: place(x0 + dx * 60, y0 + dy * 60, deg), opacity: 1, offset: Math.min(0.5, 60 / (length * tBreak)) },
-         { transform: place(bx, by, deg), opacity: 1 }],
-        { duration: flightMs, easing: "cubic-bezier(.35,.0,.75,1)", fill: "forwards" }
-      );
-      flight.onfinish = () => {
-        meteor.remove();
-        if (tBreak < 1) breakApart(bx, by, angle, speed, W, H, k);
-      };
+      // Constant speed (no easing) right through the break: the rock keeps
+      // going a little past the break point while it fades out, and the
+      // pieces carry on from there at about the same speed. Nothing ever
+      // stops, even if the browser runs a frame or two late.
+      const fadeMs = tBreak < 1 ? 140 : 0;
+      const totalMs = flightMs + fadeMs;
+      const past = (speed * fadeMs) / 1000;
+      const frames = [
+        { transform: place(x0, y0, deg), opacity: 0.2 },
+        { transform: place(x0 + dx * 60, y0 + dy * 60, deg), opacity: 1, offset: Math.min(0.5, (60 / speed) * 1000 / totalMs) },
+        { transform: place(bx, by, deg), opacity: 1, offset: flightMs / totalMs },
+      ];
+      if (fadeMs) frames.push({ transform: place(bx + dx * past, by + dy * past, deg), opacity: 0 });
+      const flight = meteor.animate(frames, { duration: totalMs, easing: "linear", fill: "forwards" });
+      if (tBreak < 1) {
+        const breakTime = performance.now() + flightMs;
+        setTimeout(() => {
+          if (!stopped) breakApart(bx, by, angle, speed, W, H, k, Math.max(0, performance.now() - breakTime));
+        }, flightMs);
+      }
+      flight.onfinish = () => meteor.remove();
     }
 
     // distance from (x, y) along angle `a` until it leaves the section
@@ -172,7 +183,9 @@
       return Math.max(0, Math.min((x + m) / Math.cos(r), (H + m - y) / Math.sin(r)));
     }
 
-    function breakApart(x, y, angle, speed, W, H, k) {
+    // lateMs: how late this runs; the pieces start that far along their
+    // path, as if they had left the break point exactly on time
+    function breakApart(x, y, angle, speed, W, H, k, lateMs = 0) {
       // small flash where it shatters
       const flash = el("meteor-flash");
       // `translate` (not `transform`) so the growing `scale` below stays centred on the break point
@@ -195,15 +208,16 @@
         const life = (travel / (speed * rand(SETTINGS.fragmentSpeed))) * 1000;
         const piece = streak("meteor--piece", rand([18, 50]) * k, rand(SETTINGS.pieceHeadPx) * k);
         sky.appendChild(piece);
-        // quick outward burst for the first ~60px, then a steady glide
-        const burst = Math.min(60, travel * 0.2);
-        piece.animate(
+        // steady glide from the break point at (about) the meteor's own
+        // speed, fading out over the last stretch
+        const glide = piece.animate(
           [{ transform: place(x, y, 180 - a), opacity: 1 },
-           { transform: place(x - Math.cos(r) * burst, y + Math.sin(r) * burst, 180 - a), opacity: 1, offset: 0.06 },
            { transform: place(x - Math.cos(r) * travel * 0.8, y + Math.sin(r) * travel * 0.8, 180 - a), opacity: 0.8, offset: 0.8 },
            { transform: place(ex, ey, 180 - a), opacity: 0 }],
           { duration: life, easing: "linear", fill: "forwards" }
-        ).onfinish = () => piece.remove();
+        );
+        glide.currentTime = Math.min(lateMs, life);
+        glide.onfinish = () => piece.remove();
       }
     }
 
