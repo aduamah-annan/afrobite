@@ -15,7 +15,9 @@
        __desc                      1-line ellipsis
        __addons / __addon-list / __addon / __addon-icon / __addon-name
        __scroll-edge / __scroll-btn  add-on scroll buttons (only when overflowing)
-       __buy                       full-width pill button
+       __actions                   row: "Buy now" + round "+"
+       __buy                       pill button, fills the row beside the "+"
+       __add / __add-icon / __add-label  round "+" that opens into "+ Add to cart"
      .product-card--sold-out       modifier when isAvailable === false
    ================================================================== */
 
@@ -34,7 +36,6 @@
   --pc-gray-disabled-text: #7a7a7a;
   --pc-shadow-card:    0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.08);
   --pc-shadow-card-hover: 0 1px 2px rgb(0 0 0 / 0.09), 0 8px 24px rgb(0 0 0 / 0.13); /* +5% */
-  --pc-hover-lift:     5px;
   --pc-shadow-btn:     0 6px 14px rgb(0 0 0 / 0.20);
   --pc-shadow-btn-hover: 0 10px 20px rgb(0 0 0 / 0.22);
   --pc-shadow-btn-active: 0 2px 4px rgb(0 0 0 / 0.20);
@@ -55,6 +56,8 @@
   --pc-gap-lg:         14px;
   --pc-text-inset:     4px;   /* text sits slightly inside the image edge */
   --pc-btn-height:     46px;
+  --pc-add-width:      46px;  /* the "+" when closed (a circle at 46px tall) */
+  --pc-actions-gap:    10px;  /* between "Buy now" and the "+" (also when it's open) */
 
   /* Typography */
   --pc-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -69,6 +72,7 @@
 
   /* Motion */
   --pc-transition:     150ms ease;
+  --pc-add-transition: 380ms cubic-bezier(.2, .7, .2, 1); /* "+" opening/closing */
 
   /* Add-ons scroll buttons */
   --pc-addon-list-pad-x:      2px;   /* side padding inside the add-ons scroller */
@@ -108,11 +112,10 @@
 }
 
 
-/* Hover (mouse only, so taps don't leave a card stuck "lifted"):
-   slightly stronger shadow and a small lift. */
+/* Hover (mouse only): the card stays put; a slightly stronger shadow
+   alone makes it look raised. */
 @media (hover: hover) {
   .product-card:hover {
-    transform: translateY(calc(-1 * var(--pc-hover-lift)));
     box-shadow: var(--pc-shadow-card-hover);
   }
 }
@@ -410,15 +413,25 @@
 }
 
 
-/* ===== 5. BUY BUTTON ===== */
-.product-card__buy {
+/* ===== 5. ACTIONS: BUY BUTTON + "+" ===== */
+/* "Buy now" takes all the room the "+" leaves; when the "+" opens into
+   "+ Add to cart" it grows to the left and "Buy now" shrinks. */
+.product-card__actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: var(--pc-btn-height);
+  gap: var(--pc-actions-gap);
   margin-top: var(--pc-gap-lg);
-  padding: 0 20px;
+}
+
+.product-card__buy {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: var(--pc-btn-height);
+  padding: 0 16px;
+  white-space: nowrap;
   border: 0;
   border-radius: var(--pc-radius-pill);
   background: var(--pc-black);
@@ -456,6 +469,69 @@
 }
 
 
+/* Round "+": white, thin black ring, black icon. Collapsed it's a circle;
+   open it's a pill showing "+ Add to cart". */
+.product-card__add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: var(--pc-add-width);
+  height: var(--pc-btn-height);
+  padding: 0 calc((var(--pc-add-width) - 3px - 16px) / 2); /* centres the 16px icon when closed */
+  overflow: hidden;
+  border: 1.5px solid var(--pc-black);
+  border-radius: var(--pc-radius-pill);
+  background: var(--pc-white);
+  color: var(--pc-black);
+  font: inherit;
+  font-size: var(--pc-fs-btn);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: width var(--pc-add-transition), box-shadow var(--pc-transition);
+}
+.product-card__add.is-open {
+  width: var(--pc-add-open-width, 150px);
+}
+.product-card__add:hover {
+  box-shadow: var(--pc-shadow-scroll-btn-hover);
+}
+.product-card__add:focus-visible {
+  outline: none;
+  box-shadow: var(--pc-focus-ring);
+}
+.product-card__add:disabled {
+  border-color: var(--pc-gray-disabled);
+  color: var(--pc-gray-disabled-text);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.product-card__add-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.product-card__add-plus {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
+}
+
+.product-card__add-label {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.product-card__add.is-open .product-card__add-label {
+  opacity: 1;
+  transition-delay: 120ms; /* text appears once there's room for it */
+}
+
+
 /* ===== 6. SOLD OUT ===== */
 .product-card--sold-out .product-card__image {
   filter: grayscale(100%);
@@ -463,9 +539,22 @@
 }
 
 
+/* ===== TABLET + PHONE: SLIMMER BUTTONS =====
+   Shorter buttons with smaller text; widths stay the same ("Buy now"
+   still fills the row, the closed "+" keeps its 46px width). */
+@media (max-width: 1024px) {
+  :root {
+    --pc-btn-height: 38px;
+    --pc-fs-btn:     13.5px;
+  }
+}
+
+
 /* ===== REDUCED MOTION ===== */
 @media (prefers-reduced-motion: reduce) {
   .product-card__buy,
+  .product-card__add,
+  .product-card__add-label,
   .product-card__addon,
   .product-card__addon-icon,
   .product-card__image,

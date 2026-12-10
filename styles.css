@@ -583,6 +583,12 @@ textarea {
 
 /* --- Nav: mobile --- */
 @media (max-width: 768px) {
+  /* Every page: logo and menu button sit 10px from the screen edges.
+     The slide-down menu panel uses the same value, so it lines up. */
+  .nav {
+    --container-pad: 10px;
+  }
+
   .nav__inner {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: var(--nav-h) auto;
@@ -638,11 +644,30 @@ textarea {
     text-decoration: none;
   }
 
-  /* Smaller hamburger so it sits comfortably inside the bar */
+  /* Smaller hamburger so it sits comfortably inside the bar.
+     No background in any state: a plain black icon, with a visible ring
+     for keyboard focus. */
   .nav__toggle {
     display: inline-flex;
     width: var(--icon-btn-sm);
     height: var(--icon-btn-sm);
+    margin-inline-start: -9px; /* the icon sits 9px inside its button: pull it in so the
+                                  gap cart -> hamburger looks the same as text -> cart */
+    margin-inline-end: -5px;   /* nudged 5px toward the screen edge */
+    color: var(--clr-text);
+    background: transparent;
+  }
+
+  .nav__toggle:hover,
+  .nav__toggle:active,
+  .nav__toggle:focus-visible,
+  .nav__toggle[aria-expanded="true"] {
+    background: transparent;
+  }
+
+  .nav__toggle:focus-visible {
+    outline: 2px solid var(--clr-text);
+    outline-offset: 2px;
   }
 }
 

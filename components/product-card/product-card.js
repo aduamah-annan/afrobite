@@ -10,6 +10,7 @@
        onBuy(productId, selectedAddOnIds) { ... },
        onAddOnToggle(productId, addOnId, isSelected, selectedAddOnIds) { ... }, // optional
        buttonLabel: "Buy now",                                     // optional
+       onAddToCart(productId, selectedAddOnIds) { ... },           // optional ("+" button)
      });
      grid.appendChild(card);
 
@@ -47,6 +48,8 @@
  * @property {(productId: string, selectedAddOnIds: string[]) => void} [onBuy]
  * @property {(productId: string, addOnId: string, isSelected: boolean, selectedAddOnIds: string[]) => void} [onAddOnToggle]
  * @property {string} [buttonLabel]     Defaults to "Buy now".
+ * @property {(productId: string, selectedAddOnIds: string[]) => void} [onAddToCart]  The round "+" button. Not wired up yet.
+ * @property {string} [addToCartLabel]  Defaults to "Add to cart".
  * @property {string} [soldOutLabel]    Defaults to "Sold out".
  * @property {string} [placeholderSrc]  Fallback image, relative to the page.
  * @property {string} [locale]          For price formatting. Defaults to the browser's locale.
@@ -58,6 +61,7 @@
 
   const DEFAULTS = {
     buttonLabel: "Buy now",
+    addToCartLabel: "Add to cart",
     soldOutLabel: "Sold out",
     placeholderSrc: "assets/images/placeholder-dish.svg",
     headingLevel: "h3",
@@ -409,16 +413,136 @@
     renderAddOns(addOns);
     addOnRenderers.set(card, renderAddOns);
 
-    // --- f) Buy button ---
+    // --- f) Actions: "Buy now" + the round "+" (add to cart) ---
+    const actions = el("div", "product-card__actions");
     const buy = el("button", "product-card__buy", isAvailable ? opts.buttonLabel : opts.soldOutLabel);
     buy.type = "button";
     buy.disabled = !isAvailable;
     buy.addEventListener("click", () => {
       if (typeof opts.onBuy === "function") opts.onBuy(product.id, [...selected]);
     });
-    card.appendChild(buy);
+
+    const add = el("button", "product-card__add");
+    add.type = "button";
+    add.disabled = !isAvailable;
+    add.setAttribute("aria-label", `${opts.addToCartLabel}: ${product.name}`);
+    const addIcon = el("span", "product-card__add-icon");
+    addIcon.appendChild(icon("M6 1.5v9M1.5 6h9", "product-card__add-plus"));
+    const addLabel = el("span", "product-card__add-label", opts.addToCartLabel);
+    addLabel.setAttribute("aria-hidden", "true"); // the aria-label already says it
+    add.append(addIcon, addLabel);
+    add.addEventListener("click", () => {
+      // TODO: add-to-cart behaviour comes later; the hook is here for it
+      if (typeof opts.onAddToCart === "function") opts.onAddToCart(product.id, [...selected]);
+    });
+
+    actions.append(buy, add);
+    card.appendChild(actions);
+    if (isAvailable) createAddReveal(card, add);
 
     return card;
+  }
+
+  // ===== "+" BUTTON: REVEALING "+ Add to cart" =====
+  // The round "+" grows to the left into "+ Add to cart" (the Buy button
+  // shrinks to make room), so customers learn what it does.
+  //
+  // - Page load: 1 s after the page has loaded, every card opens at the
+  //   same time: 3 s with a mouse (desktop), 10 s on touch screens
+  //   (phones/tablets). Then it closes and stays closed...
+  // - ...except when a card leaves the screen and comes back into view:
+  //   it opens again, 3 s with a mouse, 5 s on touch screens. (A card that
+  //   was off screen at load, e.g. further along the carousel, opens the
+  //   first time it scrolls into view.)
+  // - Mouse only: hovering always opens it, straight away, every time, and
+  //   it stays open while the pointer is on it. If it's already open
+  //   (page load / back in view), hovering keeps it open until the pointer
+  //   leaves.
+  const REVEAL = {
+    loadDelayMs:   1000,          // after the page has loaded
+    loadOpenMs:    { mouse: 3000, touch: 10000 },
+    reenterOpenMs: { mouse: 3000, touch: 5000 },
+    inViewRatio:   0.6,           // how much of the card must be on screen
+  };
+  const hasMouse = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const device = () => (hasMouse.matches ? "mouse" : "touch");
+
+  // One shared page-load moment, so all cards open together.
+  const revealers = new Set();
+  let loadRevealDone = false;
+  function loadReveal() {
+    loadRevealDone = true;
+    revealers.forEach((r) => r.open("load", REVEAL.loadOpenMs[device()]));
+  }
+  function whenLoaded() {
+    setTimeout(loadReveal, REVEAL.loadDelayMs);
+  }
+  if (document.readyState === "complete") whenLoaded();
+  else window.addEventListener("load", whenLoaded, { once: true });
+
+  function createAddReveal(card, add) {
+    const state = { open: false, by: null, hovering: false, inView: undefined };
+    let closeTimer = 0;
+
+    // width it needs when open, so the size change animates smoothly
+    function measure() {
+      const cs = getComputedStyle(add);
+      const px = (v) => parseFloat(v) || 0;
+      const label = add.querySelector(".product-card__add-label");
+      const iconBox = add.querySelector(".product-card__add-icon");
+      const w = px(cs.borderLeftWidth) + px(cs.paddingLeft) + iconBox.offsetWidth + px(cs.columnGap)
+        + label.scrollWidth + px(cs.paddingRight) + px(cs.borderRightWidth);
+      if (w > 0) add.style.setProperty("--pc-add-open-width", `${Math.ceil(w)}px`);
+    }
+    measure();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+
+    function open(by, ms) {
+      clearTimeout(closeTimer);
+      measure();
+      state.open = true;
+      state.by = by;
+      add.classList.add("is-open");
+      if (ms) closeTimer = setTimeout(close, ms);
+    }
+
+    function close() {
+      clearTimeout(closeTimer);
+      if (!state.open) return;
+      if (state.hovering) return; // never close under the pointer
+      state.open = false;
+      state.by = null;
+      add.classList.remove("is-open");
+    }
+
+    // --- hover (mouse only): always opens, no limit, no delay ---
+    add.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      state.hovering = true;
+      open("hover"); // also cancels a pending timed close
+    });
+    add.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      state.hovering = false;
+      close();
+    });
+
+    // --- back into view: open again ---
+    function onView(inView) {
+      const cameBack = inView && state.inView === false;
+      state.inView = inView;
+      // before the page-load reveal, that reveal covers it
+      if (cameBack && loadRevealDone && !state.hovering) open("view", REVEAL.reenterOpenMs[device()]);
+    }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => onView(entry.isIntersecting && entry.intersectionRatio >= REVEAL.inViewRatio), {
+        threshold: [0, REVEAL.inViewRatio],
+      }).observe(card);
+    }
+
+    const api = { open };
+    revealers.add(api);
+    if (loadRevealDone) open("load", REVEAL.loadOpenMs[device()]); // card added after the page-load moment
   }
 
   window.ProductCard = { create: createProductCard, updateAddOns, formatPrice };
