@@ -92,8 +92,12 @@
     const list = el("dl", "ab-stats__list");
     stats.forEach((stat) => {
       const item = el("div", "ab-stat");
+      // "Dishes on the menu" is counted from the catalog, so it always matches the menu.
+      const value = stat.fromCatalog === "dishCount" && window.Catalog
+        ? String(window.Catalog.products().length)
+        : stat.value;
       // label first in the DOM so screen readers read "Years of cooking: 10+"
-      item.append(el("dt", "ab-stat__label", stat.label), el("dd", "ab-stat__value", stat.value));
+      item.append(el("dt", "ab-stat__label", stat.label), el("dd", "ab-stat__value", value));
       list.appendChild(item);
     });
     mount("stats").replaceChildren(list);

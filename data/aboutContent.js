@@ -12,7 +12,9 @@
    }} AboutHero
    @typedef {{ heading: string, paragraphs: string[], image: AboutImage }} AboutStory
    @typedef {{ id: string, title: string, text: string }} AboutValue
-   @typedef {{ id: string, value: string, label: string }} AboutStat
+   @typedef {{ id: string, value: string, label: string, fromCatalog?: "dishCount" }} AboutStat
+     fromCatalog: "dishCount" = the value is the number of dishes in
+     data/catalog.js (value is only the fallback if the catalog isn't loaded)
    @typedef {{ id: string, name: string, role: string, image: AboutImage }} AboutMember
    @typedef {{
      hero: AboutHero,
@@ -85,7 +87,7 @@ window.ABOUT_CONTENT = {
 
   stats: [
     { id: "years",     value: "10+",   label: "Years of cooking" },
-    { id: "dishes",    value: "25",    label: "Dishes on the menu" },
+    { id: "dishes",    value: "6",     label: "Dishes on the menu", fromCatalog: "dishCount" }, // counted from data/catalog.js
     { id: "customers", value: "5,000+", label: "Happy customers" },
   ],
 
