@@ -61,9 +61,12 @@
     dialog = el("dialog", "dd");
     dialog.setAttribute("aria-labelledby", "dd-title");
 
+    // showModal() focuses the [autofocus] element: the pop-up itself, so
+    // the close button does not light up red on open (Tab reaches it next)
     const inner = el("div", "dd__inner");
+    inner.tabIndex = -1;
+    inner.setAttribute("autofocus", "");
 
-    // first in the DOM, so showModal() puts keyboard focus on it
     const close = el("button", "dd__close");
     close.type = "button";
     close.appendChild(closeIcon());

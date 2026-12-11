@@ -114,6 +114,8 @@
   --addon-info-w: clamp(160px, 13vw, 220px); /* add-on description panel width */
   --review-w: 340px;                        /* review card width */
   --avatar-size: 44px;
+  --review-more-fs: 13px;   /* "See all" / "See less" (phones: 11px) */
+  --shadow-review-open: 0 14px 32px hsl(0 0% 0% / 0.16), 0 4px 10px hsl(0 0% 0% / 0.08); /* raised review card */
 
   /* Buttons */
   --btn-pad-y: 10px;
@@ -1663,6 +1665,7 @@ textarea {
 }
 
 .reviews {
+  position: relative; /* the open (raised) review card is placed in here */
   flex: 1 1 0;
   min-width: 0;
   margin-left: var(--extras-gap);
@@ -1844,11 +1847,48 @@ textarea {
   border-radius: var(--radius-lg);
 }
 
-/* Avatar | name + stars */
+/* Avatar | name + stars | "See all" (right, only when the text is cut) */
 .review-card__head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+.review-card__who {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.review-card__more {
+  flex: none;
+  align-self: flex-start;
+  margin-left: auto;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--review-more-fs);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  color: var(--clr-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.review-card__more:hover {
+  text-decoration-thickness: 2px;
+}
+
+.review-card__more:focus-visible {
+  outline: 2px solid var(--clr-text);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.review-card__more[hidden] {
+  display: none;
 }
 
 .review-card__avatar {
@@ -1875,11 +1915,13 @@ textarea {
   color: var(--clr-star-empty);
 }
 
+/* Cut with "…" after --review-lines lines: a fixed number (menu pop-up: 3)
+   or, on the home page, as many as fit in the card (set by script.js). */
 .review-card__text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
+  -webkit-line-clamp: var(--review-lines, 5);
+  line-clamp: var(--review-lines, 5);
   overflow: hidden;
   font-size: var(--fs-base);
   line-height: 1.6;
@@ -1889,6 +1931,64 @@ textarea {
   margin-top: auto; /* pinned to the bottom of the card */
   font-size: var(--fs-xs);
   color: var(--clr-text-muted);
+}
+
+/* Menu pop-up (fixed line limit): every card is as tall as a card with
+   the full 3 lines, even when the review is one line, so the row is even */
+.reviews__list--lines .review-card__text {
+  min-height: calc(var(--review-lines, 3) * 1lh);
+}
+
+/* Home: the card keeps its height; the text takes the space left over */
+.reviews__list--fill .review-card__text {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* Open card ("See all"): raised above the row with a deeper shadow,
+   same width, taller (up to 10 lines; more scrolls, no scrollbar), no date. */
+.review-card--open {
+  position: absolute;
+  z-index: 10; /* above the row and the "Show / Hide reviews" button */
+  margin: 0;
+  box-shadow: none;
+  transition: height var(--duration) ease, translate var(--duration) ease, box-shadow var(--duration) ease;
+}
+
+/* the reviews panel slides (its own layer): lift the whole panel while a
+   card is open, so the card also covers the "Hide reviews" button */
+.reviews:has(.review-card--open) {
+  z-index: 2;
+}
+
+.review-card--open.is-raised {
+  translate: 0 var(--review-raise, -6px);
+  box-shadow: var(--shadow-review-open);
+}
+
+.review-card--open .review-card__text {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.review-card--open .review-card__text::-webkit-scrollbar {
+  display: none;
+}
+
+.review-card--open .review-card__date {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-card--open {
+    transition: none;
+  }
 }
 
 /* --- Menu / dish cards: mobile --- */
@@ -2201,6 +2301,10 @@ textarea {
   .review-card__text {
     font-size: var(--fs-xs);
     line-height: 1.5;
+  }
+
+  .review-card__more {
+    --review-more-fs: 11px;
   }
 
   .review-card__date {

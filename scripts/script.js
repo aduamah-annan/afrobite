@@ -1031,7 +1031,22 @@ function buildAddOnsSection(product, addOns) {
   return section;
 }
 
-function buildReviewsSection(product, reviews) {
+// Review cards: the text is cut with "…" when it doesn't fit, and those
+// cards get a "See all" button (top right, beside the name).
+//   options.maxLines  fixed line limit (menu page pop-up: 3)
+//   no maxLines       the card keeps its height (home: as tall as an add-on
+//                     card) and the text fills as many lines as fit
+// "See all" raises the card above the row and grows it to fit up to
+// REVIEW_EXPAND.maxLines lines (more scrolls inside, no scrollbar). See
+// initReviewExpand below.
+const REVIEW_EXPAND = {
+  more: "See all",
+  less: "See less",
+  maxLines: 10,      // open card: at most this many lines of text, then it scrolls
+  raisePx: 6,        // open card lifts this far
+};
+
+function buildReviewsSection(product, reviews, options = {}) {
   const section = createEl("section", "reviews");
   section.id = `${product.id}-reviews`;
   section.setAttribute("aria-labelledby", `${product.id}-reviews-title`);
@@ -1040,11 +1055,17 @@ function buildReviewsSection(product, reviews) {
   const list = createEl("ul", "reviews__list");
   list.tabIndex = 0;
   list.setAttribute("aria-label", `${product.name} customer reviews`);
+  if (options.maxLines) {
+    list.classList.add("reviews__list--lines");
+    list.style.setProperty("--review-lines", String(options.maxLines));
+  } else {
+    list.classList.add("reviews__list--fill");
+  }
 
   reviews.forEach((review) => {
     const li = createEl("li", "review-card");
     const head = createEl("div", "review-card__head");
-    const who = createEl("div");
+    const who = createEl("div", "review-card__who");
     const stars = createEl("p", "review-card__stars");
     stars.setAttribute("role", "img");
     stars.setAttribute("aria-label", `Rated ${review.rating} out of 5`);
@@ -1059,7 +1080,13 @@ function buildReviewsSection(product, reviews) {
       stars.append(star);
     }
     who.append(textEl("p", "review-card__name", review.authorName), stars);
-    head.append(mediaSlot("div", "review-card__avatar", `${review.id}-avatar`, review.avatarUrl, "", 44, 44), who);
+
+    const more = textEl("button", "review-card__more", REVIEW_EXPAND.more);
+    more.type = "button";
+    more.hidden = true; // shown only when the text is cut off
+    more.setAttribute("aria-expanded", "false");
+    more.setAttribute("aria-label", `${REVIEW_EXPAND.more}: review by ${review.authorName}`);
+    head.append(mediaSlot("div", "review-card__avatar", `${review.id}-avatar`, review.avatarUrl, "", 44, 44), who, more);
 
     const date = createEl("p", "review-card__date");
     const time = textEl("time", null, window.Catalog.relativeDate(review.date));
@@ -1070,7 +1097,135 @@ function buildReviewsSection(product, reviews) {
     list.append(li);
   });
   section.append(heading, list);
+  initReviewExpand(section, list);
   return section;
+}
+
+// Line limits, the "See all" buttons and the raised open card.
+// The row scrolls sideways, which clips anything taller than it, so the open
+// card is a copy laid on top of the section at the same spot (the original
+// stays in place, invisible, so the row doesn't move).
+function initReviewExpand(section, list) {
+  const fill = list.classList.contains("reviews__list--fill");
+  const reduced = () => REDUCED_MOTION_QUERY.matches;
+  let open = null; // { card, overlay, cleanup }
+
+  // --- cut text + show "See all" where needed ---
+  function refresh() {
+    list.querySelectorAll(".review-card").forEach((card) => {
+      const text = card.querySelector(".review-card__text");
+      const more = card.querySelector(".review-card__more");
+      if (!text || !more) return;
+      if (fill) {
+        // as many whole lines as fit in the space the card leaves for text;
+        // the box is then cut to exactly those lines (no half line under "…")
+        text.style.maxHeight = "";
+        const lh = parseFloat(getComputedStyle(text).lineHeight) || 20;
+        const lines = Math.max(1, Math.floor((text.clientHeight + 1) / lh));
+        text.style.setProperty("--review-lines", String(lines));
+        text.style.maxHeight = `${lines * lh}px`;
+      }
+      more.hidden = text.scrollHeight <= text.clientHeight + 2;
+    });
+  }
+
+  // --- open ---
+  function expand(card) {
+    collapse(false);
+    const sectionRect = section.getBoundingClientRect();
+    const rect = card.getBoundingClientRect();
+    const overlay = card.cloneNode(true);
+    overlay.classList.add("review-card--open");
+    overlay.setAttribute("role", "group");
+    overlay.setAttribute("aria-label", `Review by ${card.querySelector(".review-card__name")?.textContent || ""}`);
+    Object.assign(overlay.style, {
+      left: `${rect.left - sectionRect.left}px`,
+      top: `${rect.top - sectionRect.top}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+    });
+    const text = overlay.querySelector(".review-card__text");
+    text.style.removeProperty("--review-lines");
+    text.style.maxHeight = "";
+    const less = overlay.querySelector(".review-card__more");
+    less.textContent = REVIEW_EXPAND.less;
+    less.setAttribute("aria-expanded", "true");
+    less.setAttribute("aria-label", `${REVIEW_EXPAND.less}: review by ${card.querySelector(".review-card__name")?.textContent || ""}`);
+    section.append(overlay);
+
+    // height: everything up to REVIEW_EXPAND.maxLines lines, never shorter than the card
+    const cs = getComputedStyle(overlay);
+    const lh = parseFloat(getComputedStyle(text).lineHeight) || 20;
+    const chrome = text.offsetTop - overlay.clientTop + parseFloat(cs.paddingBottom);
+    const maxH = Math.ceil(chrome + REVIEW_EXPAND.maxLines * lh);
+    overlay.style.height = "auto";
+    const natural = Math.ceil(overlay.getBoundingClientRect().height);
+    const target = Math.max(rect.height, Math.min(natural, maxH));
+    overlay.style.height = `${rect.height}px`;
+
+    card.style.visibility = "hidden";
+    card.querySelector(".review-card__more").setAttribute("aria-expanded", "true");
+    void overlay.offsetHeight; // start the transition from the card's own size
+    overlay.style.height = `${target}px`;
+    overlay.style.setProperty("--review-raise", `${-REVIEW_EXPAND.raisePx}px`);
+    overlay.classList.add("is-raised");
+    less.focus({ preventScroll: true });
+
+    less.addEventListener("click", () => collapse(true));
+    const onPointer = (e) => { if (!overlay.contains(e.target)) collapse(false); };
+    const onKey = (e) => { if (e.key === "Escape" && open) { e.stopPropagation(); e.preventDefault(); collapse(true); } };
+    const onScroll = () => collapse(false);
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onKey, true);
+    list.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    open = {
+      card, overlay,
+      cleanup() {
+        document.removeEventListener("pointerdown", onPointer, true);
+        document.removeEventListener("keydown", onKey, true);
+        list.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
+      },
+    };
+  }
+
+  // --- close (refocus: put keyboard focus back on "See all") ---
+  function collapse(refocus) {
+    if (!open) return;
+    const { card, overlay, cleanup } = open;
+    open = null;
+    cleanup();
+    const hadFocus = overlay.contains(document.activeElement);
+    const button = card.querySelector(".review-card__more");
+    button.setAttribute("aria-expanded", "false");
+    const finish = () => {
+      overlay.remove();
+      card.style.visibility = "";
+      if ((refocus || hadFocus) && button.isConnected) button.focus({ preventScroll: true });
+    };
+    if (reduced() || !overlay.isConnected) { finish(); return; }
+    overlay.classList.remove("is-raised");
+    overlay.style.height = `${card.getBoundingClientRect().height}px`;
+    let done = false;
+    const end = () => { if (!done) { done = true; finish(); } };
+    overlay.addEventListener("transitionend", (e) => { if (e.propertyName === "height") end(); });
+    setTimeout(end, 400); // in case no transition runs
+  }
+
+  list.addEventListener("click", (e) => {
+    const button = e.target.closest(".review-card__more");
+    if (button) expand(button.closest(".review-card"));
+  });
+
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(() => refresh());
+    ro.observe(list);
+    list.querySelectorAll(".review-card").forEach((card) => ro.observe(card));
+  } else {
+    window.addEventListener("resize", refresh);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
 }
 
 // "Buy now" on a home dish card: adds the dish (no add-ons) to the shared

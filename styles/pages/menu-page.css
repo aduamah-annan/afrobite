@@ -184,6 +184,7 @@
 
 /* The emphasised word: bigger and bolder, same colour. */
 .mp-craving__emphasis {
+  color: var(--clr-brand, hsla(29, 82%, 54%, 1)); /* the nav cart-icon orange */
   font-size: var(--mp-fs-emphasis);
   font-weight: var(--mp-fw-black);
   letter-spacing: -0.03em;

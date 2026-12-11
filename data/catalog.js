@@ -94,6 +94,8 @@ window.CATALOG = {
   //   jollof-rice ........ typical dish, 7 photos
   //   waakye-special ..... very long name, no photos (placeholder)
   //   kelewele ........... no add-ons, no priceLabel, 1 photo, no reviews
+  //   attieke-lamb ....... longest description (guide section cuts it at 15 lines)
+  //   reviews ............ short, medium (> 3 lines) and very long (> 10 lines) texts
   // ================================================================
   products: [
     {
@@ -103,7 +105,12 @@ window.CATALOG = {
       description: "Light, fluffy attiéké, the slightly tangy fermented cassava couscous of Côte d'Ivoire, served with tender lamb grilled with garlic, onion and West African spices, and finished with a fresh tomato, onion and chilli relish.",
       longDescription: [
         "Light, fluffy attiéké, the Ivorian cassava couscous, alongside lamb grilled until it is tender and full of spice.",
-        "A sharp onion, tomato and chilli relish cuts through the richness for a perfectly balanced plate.",
+        "Attiéké starts as fresh cassava that is peeled, grated and left to ferment gently for a day or two. It is then pressed, dried and steamed until every grain is separate and soft, with a mild, pleasant tang that makes it the perfect partner for rich, smoky meat.",
+        "Our lamb is cut from the shoulder and marinated overnight in garlic, ginger, onion, black pepper and a blend of West African spices. It is grilled over charcoal until the outside is caramelised and the inside stays juicy, then rested and sliced so every piece carries the marinade.",
+        "On the side you get a sharp onion, tomato and chilli relish, chopped fresh every morning and dressed with lime and a little oil. It cuts through the richness of the lamb and wakes up the attiéké with every forkful.",
+        "This is the dish you find at the maquis of Abidjan late into the evening: simple, generous and made to be shared. Many of our customers add fried plantain or an avocado salad to make it a full feast.",
+        "Spice level: medium. Ask for extra hot pepper sauce if you like real heat, or leave the relish on the side for children and anyone who prefers it mild.",
+        "Allergens: none of the major allergens are used in the base dish. The kitchen also handles fish, eggs and peanuts, so please tell us about any allergy when you order.",
       ],
       price: 1850,
       priceLabel: "per plate",
@@ -131,7 +138,9 @@ window.CATALOG = {
       description: "Soft, smooth banku, a lightly fermented corn and cassava dough from Ghana, served with a whole tilapia grilled over charcoal with ginger, garlic and spices, plus a fresh pepper and tomato sauce and sliced onions on the side. The fish is cleaned, scored and marinated overnight so the spices reach the bone, then grilled slowly until the skin is crisp and the flesh is moist, the way it is done at the roadside grills of Accra.",
       longDescription: [
         "Soft, slightly tangy banku meets a whole tilapia grilled over charcoal until the skin crackles.",
-        "A fiery fresh pepper sauce ties it all together: tear, dip and repeat.",
+        "Banku is made from corn and cassava dough that is fermented for a few days, then cooked and stirred by hand until it is smooth and stretchy. It has a gentle sourness that balances the heat of the pepper sauce.",
+        "The tilapia is cleaned, scored and marinated overnight in ginger, garlic, onion and spices, so the flavour reaches all the way to the bone. It is then grilled slowly until the skin is crisp and the flesh is moist and flaky.",
+        "A fiery fresh pepper sauce, ground with tomato and onion, ties it all together: tear off a piece of banku, dip it in the pepper, take some fish and repeat. Mind the bones.",
       ],
       price: 1650,
       priceLabel: "per plate",
@@ -161,7 +170,9 @@ window.CATALOG = {
       description: "Pillowy fufu, pounded from cassava and plantain until smooth and stretchy, served in a light, peppery tomato soup slow-cooked with goat meat, garden eggs, ginger and onion. A comforting Ghanaian classic.",
       longDescription: [
         "Smooth, stretchy fufu served in a light, peppery tomato soup with tender goat meat.",
-        "It's warming, filling and best eaten with your hands, just like home.",
+        "Our fufu is pounded from cassava and plantain until it is soft and pillowy. The light soup is simmered for hours with goat meat, garden eggs, ginger, onion and fresh pepper, then strained so it stays clear and light.",
+        "It is warming, filling and best eaten with your hands: pinch off a piece of fufu, dip it in the soup and swallow, the traditional way.",
+        "Add smoked fish for a deeper flavour, or wele for a soft, chewy bite. Currently sold out: check back soon.",
       ],
       price: 1550,
       priceLabel: "per bowl",
@@ -189,7 +200,10 @@ window.CATALOG = {
       description: "Smoky, party-style jollof rice cooked slowly in a rich tomato, pepper and onion stew until every grain is full of flavour, served with charcoal-grilled chicken, fried plantain and a fresh coleslaw on the side.",
       longDescription: [
         "Our jollof is cooked low and slow until every grain soaks up the smoky tomato and pepper base, the way it's done at the best parties.",
-        "Paired with sweet fried plantain and juicy grilled chicken, it's the plate that settles every jollof debate.",
+        "The base is a slow-cooked stew of fresh tomatoes, red bell pepper, scotch bonnet and onion, fried down until it is deep red and sweet. The rice is steamed in that stew with thyme, bay leaf and curry powder, and we let the bottom catch a little for that famous smoky party flavour.",
+        "The chicken is marinated in ginger, garlic and spices, then grilled over charcoal until the skin is crisp and charred at the edges.",
+        "Paired with sweet fried plantain and a fresh, crunchy coleslaw, it's the plate that settles every jollof debate.",
+        "Spice level: medium-hot. Add shito or beef suya on the side if you want to turn it into a proper celebration.",
       ],
       price: 1499,
       priceLabel: "per plate",
@@ -218,7 +232,9 @@ window.CATALOG = {
       description: "Waakye is breakfast, lunch and comfort food in one bowl: rice and beans tinted deep red with sorghum leaves, loaded with gari, spaghetti, a boiled egg, wele and fried fish for the full street-side experience.",
       longDescription: [
         "Rice and beans tinted deep red with sorghum leaves: breakfast, lunch and comfort food in one bowl.",
-        "Loaded with gari, spaghetti, egg, wele and fried fish for the full street-side experience.",
+        "Waakye is cooked by boiling black-eyed beans with dried sorghum leaves until they release their colour, then adding the rice so every grain turns a deep reddish brown with an earthy flavour.",
+        "Loaded with gari, spaghetti, a boiled egg, wele and fried fish, and finished with a spoon of shito and a little stew, it is the full street-side experience you queue for in the morning.",
+        "Add avocado for a cool, creamy contrast to the spicy shito.",
       ],
       price: 1200,
       priceLabel: "per plate",
@@ -237,7 +253,11 @@ window.CATALOG = {
       name: "Kelewele",
       shortDescription: "Spicy ginger-and-pepper fried ripe plantain cubes.",
       description: "Ripe plantain cubes tossed in ginger, chilli and spice, then fried until caramelised at the edges. The perfect snack on its own or the side that steals the show.",
-      longDescription: [],
+      longDescription: [
+        "Ripe plantain cubes tossed in ginger, chilli and spice, then fried until caramelised at the edges.",
+        "We use plantains that are fully ripe, with black spots on the skin, so they are sweet inside. The spice paste of fresh ginger, chilli, onion and a pinch of salt clings to every cube as it fries.",
+        "Eat it hot as a snack on its own, or as the side that steals the show from any main dish.",
+      ],
       price: 599,
       photos: [
         { url: "assets/images/placeholder-dish.svg", alt: "Golden cubes of spiced fried plantain" },
@@ -292,21 +312,30 @@ window.CATALOG = {
     { id: "rev-attieke-04", productId: "attieke-lamb", authorName: "Grace M.",  avatarUrl: "", rating: 4, date: "2026-11-06", text: "Lovely flavours and well packaged. I added the fried plantain and it was a great combination." },
     { id: "rev-attieke-05", productId: "attieke-lamb", authorName: "Yaw B.",    avatarUrl: "", rating: 5, date: "2026-10-12", text: "Ordered for the whole family and everyone loved it. The pepper sauce is properly hot, in a good way." },
     { id: "rev-attieke-06", productId: "attieke-lamb", authorName: "Efua T.",   avatarUrl: "", rating: 3, date: "2026-10-03", text: "Fresh, tasty and arrived on time. The lamb could have been a little more tender, but I will order again." },
+    { id: "rev-attieke-07", productId: "attieke-lamb", authorName: "Marie-Claire D.", avatarUrl: "", rating: 5, date: "2026-12-09", text: "I ordered this for a family lunch and honestly did not expect it to travel so well. The attiéké was still fluffy when it arrived, not dry or clumpy at all, and the grains were separate the way they should be. The lamb was the star: tender, smoky, properly seasoned all the way through, and there was plenty of it. The relish was fresh and sharp and cut through the richness perfectly. My mother, who is from Abidjan and very hard to impress, said it was the closest she has tasted to the maquis back home. The only small thing is that I would have liked a little more relish, because we finished it before the attiéké. We also added fried plantain and an avocado salad, and both were great. Delivery was on time, the packaging was neat and nothing leaked. We will definitely be ordering this again for the next family gathering." },
+    { id: "rev-attieke-08", productId: "attieke-lamb", authorName: "Samuel E.", avatarUrl: "", rating: 4, date: "2026-12-02", text: "Really enjoyed this. The lamb had a lovely smoky char and the attiéké was light and slightly tangy. I asked for the relish on the side so my kids could eat it too, and the kitchen remembered. It took a little longer than expected to arrive, but it was worth the wait and still warm." },
 
     { id: "rev-banku-01", productId: "banku-tilapia", authorName: "Kwame D.",  avatarUrl: "", rating: 5, date: "2026-12-04", text: "The tilapia was perfectly grilled and the banku was smooth with just the right sourness. Exactly like the roadside spots in Accra." },
     { id: "rev-banku-02", productId: "banku-tilapia", authorName: "Abena S.",  avatarUrl: "", rating: 5, date: "2026-11-20", text: "Generous fish, crispy skin and the fresh pepper had real heat. I ordered it twice in one week." },
     { id: "rev-banku-03", productId: "banku-tilapia", authorName: "Michael T.", avatarUrl: "", rating: 4, date: "2026-11-08", text: "Very tasty and well packed. The banku was slightly cool when it arrived, but the fish made up for it." },
     { id: "rev-banku-04", productId: "banku-tilapia", authorName: "Akosua F.", avatarUrl: "", rating: 5, date: "2026-11-02", text: "I added shito and kelewele and it was a feast. Great value for the portion size." },
+    { id: "rev-banku-05", productId: "banku-tilapia", authorName: "Nana Y.", avatarUrl: "", rating: 5, date: "2026-12-08", text: "I have been looking for proper banku and tilapia since I moved here and this is it. The fish was whole, nicely scored and grilled until the skin was crisp, and the flesh came away from the bones easily. The banku was smooth with the right amount of sourness, and the pepper sauce was fresh and very hot. I added shito and an extra ball of banku because one was not enough for me. Packaging kept everything warm and the pepper did not spill. Ten out of ten, I will be a regular customer from now on." },
+    { id: "rev-banku-06", productId: "banku-tilapia", authorName: "Esi P.", avatarUrl: "", rating: 4, date: "2026-11-29", text: "Tasty fish and generous portion. The pepper was a bit too hot for me, so next time I will ask for it on the side, but the banku itself was perfect and the tilapia was very fresh." },
 
     { id: "rev-fufu-01", productId: "fufu-light-soup", authorName: "Yaa O.",    avatarUrl: "", rating: 5, date: "2026-12-06", text: "The soup was light but full of flavour, and the goat meat was so tender. The fufu was smooth with no lumps." },
     { id: "rev-fufu-02", productId: "fufu-light-soup", authorName: "Joseph K.", avatarUrl: "", rating: 5, date: "2026-11-26", text: "Tastes like my grandmother's. The pepper level is just right and the portion is big." },
     { id: "rev-fufu-03", productId: "fufu-light-soup", authorName: "Linda M.",  avatarUrl: "", rating: 4, date: "2026-11-18", text: "Lovely and comforting. The soup arrived hot and the fufu was soft. I would add more garden eggs." },
+    { id: "rev-fufu-04", productId: "fufu-light-soup", authorName: "Kwabena O.", avatarUrl: "", rating: 5, date: "2026-12-01", text: "This is proper Sunday light soup. The goat meat was tender and there was a lot of it, the soup was clear, light and peppery, and the fufu was smooth and stretchy with no lumps at all. I usually only get fufu this good when I visit my aunt in Kumasi. It arrived hot, the soup was packed separately so the fufu did not go soggy, and the portion was big enough for two meals. Please bring it back soon, I keep checking if it is available again." },
 
     { id: "rev-jollof-01", productId: "jollof-rice", authorName: "Efe O.",    avatarUrl: "", rating: 5, date: "2026-12-07", text: "Proper smoky party jollof, the kind you only get at weddings. The chicken was juicy with a lovely char." },
     { id: "rev-jollof-02", productId: "jollof-rice", authorName: "Kojo M.",   avatarUrl: "", rating: 5, date: "2026-11-27", text: "Every grain was full of flavour and not soggy at all. The plantain was perfectly sweet." },
     { id: "rev-jollof-03", productId: "jollof-rice", authorName: "Chioma N.", avatarUrl: "", rating: 4, date: "2026-11-17", text: "Really good jollof with a nice kick. I would have liked a little more chicken for the price." },
     { id: "rev-jollof-04", productId: "jollof-rice", authorName: "Afia D.",   avatarUrl: "", rating: 5, date: "2026-11-05", text: "Added beef suya and it was the best combo. Arrived hot and well packed." },
+    { id: "rev-jollof-05", productId: "jollof-rice", authorName: "Tunde A.", avatarUrl: "", rating: 5, date: "2026-12-10", text: "As a Nigerian I came here ready to complain, but I have to admit this jollof is excellent. It has that smoky bottom-of-the-pot party flavour, the rice is soft but every grain is separate, and the pepper level is just right. The chicken was juicy with a proper char, the plantain was sweet and caramelised, and the coleslaw was fresh. I added beef suya on the side and it took the whole meal to another level. My Ghanaian colleagues and I have agreed to call it a draw." },
+    { id: "rev-jollof-06", productId: "jollof-rice", authorName: "Adwoa K.", avatarUrl: "", rating: 4, date: "2026-11-30", text: "Lovely smoky jollof and the chicken was well seasoned. I took one star off only because the plantain was a little soft by the time it arrived, but the flavour was great and I will order again." },
 
     { id: "rev-waakye-01", productId: "waakye-special", authorName: "Selorm K.", avatarUrl: "", rating: 4, date: "2026-10-20", text: "A proper street-style waakye with all the extras. Worth every cent." },
+    { id: "rev-waakye-02", productId: "waakye-special", authorName: "Kofi B.", avatarUrl: "", rating: 5, date: "2026-12-05", text: "This is exactly the waakye I queue for back home. The rice and beans had that deep colour and earthy taste from the sorghum leaves, and it came with everything: gari, spaghetti, egg, wele, fried fish and plenty of shito. The shito was smoky and hot without being too oily. I added avocado and it was perfect with the spice. Big portion for the price, I could not finish it in one go." },
+    { id: "rev-waakye-03", productId: "waakye-special", authorName: "Abla M.", avatarUrl: "", rating: 4, date: "2026-11-24", text: "Very filling and tasty. The wele was soft and well cooked. I would like a little more stew, but otherwise great value." },
   ],
 };

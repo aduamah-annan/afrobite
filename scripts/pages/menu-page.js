@@ -130,7 +130,7 @@
           X.initCarousel(section.querySelector(".addons__list"), section, "add-on");
         }
         if (reviews.length) {
-          const section = X.buildReviewsSection(entry, reviews);
+          const section = X.buildReviewsSection(entry, reviews, { maxLines: 3 }); // 3 lines, then "Full review"
           container.appendChild(section);
           X.initCarousel(section.querySelector(".reviews__list"), section, "review");
         }
