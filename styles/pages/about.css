@@ -52,15 +52,6 @@
   --ab-fs-quote:    clamp(1.25rem, 1rem + 1.2vw, 1.9rem);
 }
 
-/* Current page link: black, bold and underlined (no orange) */
-.page-about {
-  --clr-highlight: var(--ab-black);
-}
-.page-about .nav__link[aria-current="page"],
-.page-about .nav__link[aria-current="page"]:not(:hover) {
-  text-decoration-color: currentColor;
-}
-
 .about-page {
   color: var(--ab-black);
 }
@@ -309,15 +300,16 @@
   margin-top: 8px;
   padding: 0 28px;
   border-radius: var(--ab-radius-pill);
-  background: var(--ab-black);
+  background: var(--clr-accent);
   box-shadow: var(--ab-shadow-btn);
-  color: var(--ab-white);
+  color: var(--clr-on-accent);
   font-weight: 600;
   text-decoration: none;
   transition: background-color 150ms ease;
 }
 .ab-btn:hover {
-  background: var(--ab-black-hover);
+  background: var(--clr-accent-hover);
+  box-shadow: var(--shadow-btn-hover, 0 0 0 3px hsl(86 100% 63% / 0.3), 0 4px 14px hsl(0 0% 0% / 0.1));
 }
 .ab-btn:focus-visible {
   outline: 2px solid var(--ab-black);

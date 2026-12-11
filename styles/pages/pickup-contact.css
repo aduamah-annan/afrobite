@@ -247,9 +247,9 @@
   box-sizing: border-box;
   border: 0;
   border-radius: var(--pk-radius-pill);
-  background: var(--pk-black);
+  background: var(--clr-accent);
   box-shadow: var(--pk-shadow-btn);
-  color: var(--pk-white);
+  color: var(--clr-on-accent);
   font: inherit;
   font-weight: 500;
   text-decoration: none;
@@ -269,7 +269,8 @@
 }
 .pk-submit:hover:not(:disabled),
 .pk-btn:hover {
-  background: var(--pk-black-hover);
+  background: var(--clr-accent-hover);
+  box-shadow: var(--shadow-btn-hover, 0 0 0 3px hsl(86 100% 63% / 0.3), 0 4px 14px hsl(0 0% 0% / 0.1));
 }
 .pk-submit:focus-visible,
 .pk-btn:focus-visible {

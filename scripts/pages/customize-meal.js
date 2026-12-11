@@ -3,7 +3,8 @@
    ------------------------------------------------------------------
    Classic script (works from file://). Reads:
      window.CUSTOMIZE_PAGE_CONFIG  text, labels, routes  (data/customizePageConfig.js)
-     window.MOCK_CART              cart lines            (data/mockCart.js)
+     the saved cart (CartStore.loadSaved), else window.MOCK_CART (data/mockCart.js)
+     window.Catalog                names, prices, photos, add-ons (components/catalog-store)
    Uses:
      CartStore      components/cart-store  (quantities, add-ons, subtotal)
      CartItemCard   components/cart-item   (one card per cart line)
@@ -30,19 +31,19 @@
   // with no add-ons). ?cart=reset puts the mock cart back.
   const cartMode = new URLSearchParams(location.search).get("cart");
 
+  // Cart lines only hold { id, productId, quantity, selectedAddOnIds };
+  // CartStore.hydrate fills in names and prices from data/catalog.js.
   async function loadCart() {
     if (cartMode === "reset") window.CartStore.clearSaved();
-    const saved = cartMode === "empty" || cartMode === "edge" ? null : window.CartStore.loadSaved();
-    if (saved) return saved;
-    const items = (window.MOCK_CART || []).slice();
     if (cartMode === "empty") return [];
+    const saved = cartMode === "edge" ? null : window.CartStore.loadSaved();
+    if (saved) return saved;
+    const lines = (window.MOCK_CART || []).slice();
     if (cartMode === "edge") {
-      items.push({
-        id: "line-edge", productId: "kelewele", name: "Kelewele", imageUrl: "",
-        unitPrice: 6, currency: items[0] ? items[0].currency : "USD", quantity: 20, addOns: [],
-      });
+      // a dish with no add-ons, at the maximum quantity
+      lines.push({ id: "line-edge", productId: "kelewele", quantity: 20, selectedAddOnIds: [] });
     }
-    return items;
+    return window.CartStore.hydrate(lines);
   }
 
   // ===== HELPERS =====

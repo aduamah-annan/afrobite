@@ -24,6 +24,17 @@
    (and the header badge shows its count on every page).
      CartStore.loadSaved()   // -> CartItem[] or null if nothing saved
      CartStore.clearSaved()
+     CartStore.hydrate(lines)               // saved lines -> full CartItems (via Catalog)
+     CartStore.addProduct(productId, addOnIds, quantity)  // "Buy now": adds to the saved cart
+
+   WHAT IS SAVED: only { id, productId, quantity, selectedAddOnIds } per
+   line (components/catalog-store toSavedLine). Names, prices and photos
+   are looked up in the catalog every time the cart is loaded, so a price
+   change in data/catalog.js can never leave an old price in a cart.
+   Dishes that were removed or sold out drop out of the cart on load.
+
+   MONEY: totals are added up in whole cents, then turned into dollars,
+   so there are no rounding errors like 0.1 + 0.2 = 0.30000000000000004.
    ================================================================== */
 
 (function () {
@@ -37,7 +48,17 @@
   const storageKey = () =>
     (window.SITE_CONFIG && window.SITE_CONFIG.header && window.SITE_CONFIG.header.cart.storageKey) || "aa-afrobite-cart";
 
-  function loadSaved() {
+  const catalog = () => window.Catalog || null;
+
+  // Saved lines (or older full lines) -> full CartItems. Without the catalog
+  // helper on the page, lines are returned as they were saved.
+  function hydrate(lines) {
+    if (!Array.isArray(lines)) return [];
+    if (!catalog()) return lines.slice();
+    return lines.map((line) => catalog().toCartItem(line)).filter(Boolean);
+  }
+
+  function readRaw() {
     try {
       const items = JSON.parse(localStorage.getItem(storageKey()) || "null");
       return Array.isArray(items) ? items : null;
@@ -45,8 +66,37 @@
       return null;
     }
   }
+  function writeRaw(lines) {
+    try { localStorage.setItem(storageKey(), JSON.stringify(lines)); } catch (err) { /* storage off */ }
+  }
+
+  function loadSaved() {
+    const raw = readRaw();
+    return raw ? hydrate(raw) : null;
+  }
   function clearSaved() {
     try { localStorage.removeItem(storageKey()); } catch (err) { /* storage off: nothing saved */ }
+  }
+
+  // Adds a dish to the saved cart (used by "Buy now" / "Order now").
+  // The same dish with the same add-ons adds to that line's quantity.
+  // Returns the new total number of dishes in the cart.
+  function addProduct(productId, addOnIds = [], quantity = 1, max = 20) {
+    const key = (ids) => [...ids].sort().join("|");
+    // Saved lines in the small shape (older saves listed add-ons as { id, selected }).
+    const lines = (readRaw() || []).map((line) => ({
+      id: line.id,
+      productId: line.productId,
+      quantity: Number(line.quantity) || 1,
+      selectedAddOnIds: Array.isArray(line.selectedAddOnIds)
+        ? line.selectedAddOnIds
+        : (line.addOns || []).filter((a) => a.selected).map((a) => a.id),
+    }));
+    const match = lines.find((line) => line.productId === productId && key(line.selectedAddOnIds || []) === key(addOnIds));
+    if (match) match.quantity = Math.min(max, (Number(match.quantity) || 0) + quantity);
+    else lines.push({ id: `line-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, productId, quantity, selectedAddOnIds: [...addOnIds] });
+    writeRaw(lines);
+    return lines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
   }
 
   function create(initialItems, limits = {}) {
@@ -70,8 +120,11 @@
       if (changed) emit({ lineId });
     }
 
-    const lineTotal = (item) =>
-      (item.unitPrice + item.addOns.reduce((sum, addOn) => sum + (addOn.selected ? addOn.price || 0 : 0), 0)) * item.quantity;
+    // Worked out in whole cents, returned in dollars.
+    const cents = (amount) => Math.round((Number(amount) || 0) * 100);
+    const lineCents = (item) =>
+      (cents(item.unitPrice) + item.addOns.reduce((sum, addOn) => sum + (addOn.selected ? cents(addOn.price) : 0), 0)) * item.quantity;
+    const lineTotal = (item) => lineCents(item) / 100;
 
     const api = {
       min,
@@ -121,7 +174,7 @@
       },
 
       lineTotal,
-      subtotal: () => Math.round(items.reduce((sum, item) => sum + lineTotal(item), 0) * 100) / 100,
+      subtotal: () => items.reduce((sum, item) => sum + lineCents(item), 0) / 100,
       count: () => items.reduce((sum, item) => sum + item.quantity, 0),
 
       subscribe(fn) {
@@ -131,14 +184,12 @@
     };
 
     if (limits.persist) {
-      const save = () => {
-        try { localStorage.setItem(storageKey(), JSON.stringify(items)); } catch (err) { /* storage off */ }
-      };
+      const save = () => writeRaw(catalog() ? items.map(catalog().toSavedLine) : items);
       listeners.add(save);
       save();
     }
     return api;
   }
 
-  window.CartStore = { create, loadSaved, clearSaved };
+  window.CartStore = { create, loadSaved, clearSaved, hydrate, addProduct };
 })();

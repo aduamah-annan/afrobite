@@ -68,11 +68,16 @@
 
   const cartLabel = (n) => `Cart, ${n} ${n === 1 ? "item" : "items"}`;
 
-  // Number of dishes in the cart saved by the cart pages (null if none saved)
+  // Number of dishes in the cart saved by the cart pages (null if none saved).
+  // With the catalog on the page, dishes that were removed or sold out don't count
+  // (the cart pages drop them too).
   function savedCartCount(key) {
     try {
-      const items = JSON.parse(localStorage.getItem(key) || "null");
-      return Array.isArray(items) ? items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : null;
+      let items = JSON.parse(localStorage.getItem(key) || "null");
+      if (!Array.isArray(items)) return null;
+      const catalog = window.Catalog;
+      if (catalog) items = items.filter((item) => catalog.toCartItem(item));
+      return items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
     } catch (err) {
       return null;
     }

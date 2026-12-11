@@ -322,8 +322,9 @@
   transition: opacity 150ms ease, background-color 150ms ease;
 }
 .cart-addon__btn--add {
-  background: var(--ci-black);
-  color: var(--ci-white);
+  border-color: var(--clr-accent, hsla(86, 100%, 63%, 1));
+  background: var(--clr-accent, hsla(86, 100%, 63%, 1));
+  color: var(--clr-on-accent, hsl(0 0% 7%));
 }
 .cart-addon__btn--remove {
   border-color: var(--ci-outline);

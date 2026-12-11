@@ -29,7 +29,7 @@
   --co-line:         #e6e6e6;
   --co-text-muted:   #6b6b6b;
   --co-shadow-btn:   0 4px 12px rgb(0 0 0 / 0.18);
-  --co-shadow-btn-hover: 0 6px 16px rgb(0 0 0 / 0.22);
+  --co-shadow-btn-hover: var(--shadow-btn-hover, 0 0 0 3px hsl(86 100% 63% / 0.3), 0 4px 14px hsl(0 0% 0% / 0.1));
   --co-shadow-bar:   0 -6px 20px rgb(0 0 0 / 0.08);
 
   /* Layout: content lines up with the nav (star logo … cart icon), as on
@@ -93,9 +93,9 @@
   padding: 0 22px;
   border: 0;
   border-radius: var(--co-radius-pill);
-  background: var(--co-black);
+  background: var(--clr-accent);
   box-shadow: var(--co-shadow-btn);
-  color: var(--co-white);
+  color: var(--clr-on-accent);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -104,7 +104,7 @@
   transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 .co-btn:hover {
-  background: var(--co-black-hover);
+  background: var(--clr-accent-hover);
   box-shadow: var(--co-shadow-btn-hover);
 }
 .co-btn:focus-visible {

@@ -5,6 +5,9 @@
    Loaded from <head> with `defer`, and started on DOMContentLoaded.
 
    Features (each in its own named function):
+     renderHomeDishes    – builds the dish cards from data/catalog.js (window.Catalog)
+     initHomeBuy         – "Buy now" on a dish card adds it to the shared cart
+     initFooterMenuLinks – footer "Menu" links from the catalog (every page)
      initImageFallbacks  – grey labelled slot when an image/video fails
      initHero            – renders the announcement board (+ slider)
      initMenuRanking     – shows the top 3 most-ordered dishes (algorithms.js) + "More dishes" card
@@ -57,6 +60,8 @@ const announcements = [
 const HERO_AUTOPLAY_MS = 6000;
 const SWIPE_THRESHOLD_PX = 40;
 const GALLERY_MAX_DOTS = 5;
+const GALLERY_AUTOPLAY_MS = 6000;   // home page dish photos: time on each photo before the next slides in
+const GALLERY_STAGGER_MS = 700;     // extra delay per card on the first change, so the cards don't all flip together
 const GALLERY_IDLE_JIGGLE_MS = [5000, 10000]; // random wait between "still alive" jiggles
 const MOBILE_QUERY = window.matchMedia("(max-width: 768px)");
 const REDUCED_MOTION_QUERY = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -64,6 +69,9 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 // ===== START-UP =====
 document.addEventListener("DOMContentLoaded", () => {
+  renderHomeDishes(); // first: everything below works on the rendered cards
+  initHomeBuy();
+  initFooterMenuLinks();
   initImageFallbacks();
   initHero();
   initMenuRanking(); // first: carousels below set up on the final order
@@ -352,8 +360,8 @@ function createHeroArrow(direction, label, path) {
 // Adds the indicator (max 5 dots + "3 / 10" counter) and prev/next arrows under every dish gallery,
 // plus the random hover motion on each photo frame.
 function initDishGalleries() {
-  document.querySelectorAll(".dish-gallery").forEach((gallery) => {
-    initDishGallery(gallery);
+  document.querySelectorAll(".dish-gallery").forEach((gallery, i) => {
+    initDishGallery(gallery, i);
     const track = gallery.querySelector(".dish-gallery__track");
     if (track) initGalleryHoverMotion(track);
   });
@@ -465,12 +473,28 @@ function initGalleryHoverMotion(track) {
 }
 
 // One gallery: a scroll-snap track of photos plus a controls row built here.
-function initDishGallery(gallery) {
+// Loops: after the last photo, photo 1 slides in from the right (a copy of
+// photo 1 sits after the last one; once it is in view the track jumps back to
+// the real photo 1 without animation). The arrows loop the same way.
+// Autoplay: a new photo every GALLERY_AUTOPLAY_MS, paused while the mouse is
+// over the gallery (the hover wiggle still plays), while a keyboard user is in
+// it, while it is off screen, while the tab is hidden, or with reduced motion.
+// `order` staggers the first change between cards.
+function initDishGallery(gallery, order = 0) {
   const track = gallery.querySelector(".dish-gallery__track");
   if (!track) return;
   const slides = [...track.children];
   const total = slides.length;
   if (total < 2) return; // a single photo needs no controls
+
+  // Copy of photo 1 after the last photo: hidden from screen readers and keyboard.
+  const loopClone = slides[0].cloneNode(true);
+  loopClone.setAttribute("aria-hidden", "true");
+  loopClone.inert = true;
+  loopClone.removeAttribute("data-slot");
+  loopClone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  loopClone.querySelectorAll("img").forEach((img) => { img.alt = ""; });
+  track.append(loopClone);
 
   const dotCount = Math.min(total, GALLERY_MAX_DOTS);
   const controls = createEl("div", "dish-gallery__controls");
@@ -491,8 +515,10 @@ function initDishGallery(gallery) {
   gallery.append(controls);
 
   let current = -1;
+  const smooth = () => (REDUCED_MOTION_QUERY.matches ? "instant" : "smooth");
+  const slideWidth = () => track.clientWidth;
 
-  // Updates dots (sliding window of up to 5), counter and arrow states.
+  // Updates dots (sliding window of up to 5) and the counter.
   const render = (index) => {
     if (index === current) return;
     current = index;
@@ -505,36 +531,103 @@ function initDishGallery(gallery) {
       dot.classList.toggle("is-edge", hasMoreBefore || hasMoreAfter);
     });
     counter.textContent = `${index + 1} / ${total}`;
-
-    // Keep keyboard focus on a usable arrow when one end is reached.
-    const focused = document.activeElement;
-    prevBtn.disabled = index === 0;
-    nextBtn.disabled = index === total - 1;
-    if (focused === prevBtn && prevBtn.disabled) nextBtn.focus();
-    if (focused === nextBtn && nextBtn.disabled) prevBtn.focus();
   };
 
-  const goTo = (index) => {
-    const target = Math.min(Math.max(index, 0), total - 1);
-    track.scrollTo({
-      left: target * track.clientWidth,
-      behavior: REDUCED_MOTION_QUERY.matches ? "auto" : "smooth",
-    });
-    render(target);
+  // Moves one photo forward or back, looping at both ends.
+  // `announce`: read the new counter to screen readers (manual moves only).
+  const step = (direction, announce) => {
+    counter.setAttribute("aria-live", announce ? "polite" : "off");
+    const position = Math.round(track.scrollLeft / slideWidth());
+    if (direction > 0) {
+      // From the last photo this scrolls onto the copy of photo 1 (seamless).
+      track.scrollTo({ left: (position + 1) * slideWidth(), behavior: smooth() });
+      render((position + 1) % total);
+    } else {
+      // From photo 1: jump to the copy (looks identical), then slide back to the last photo.
+      const from = position <= 0 ? total : position;
+      if (position <= 0) track.scrollTo({ left: total * slideWidth(), behavior: "instant" });
+      track.scrollTo({ left: (from - 1) * slideWidth(), behavior: smooth() });
+      render(from - 1);
+    }
   };
 
-  prevBtn.addEventListener("click", () => goTo(current - 1));
-  nextBtn.addEventListener("click", () => goTo(current + 1));
+  // --- Autoplay ---
+  let timer = null;
+  let isHovered = false;
+  let hasFocus = false;
+  let isOnScreen = false;
+  let firstRun = true;
 
-  // Swipes, trackpad scrolls and arrow keys on the focused track all scroll it; follow along.
+  const canAutoplay = () =>
+    !REDUCED_MOTION_QUERY.matches && !isHovered && !hasFocus && isOnScreen && !document.hidden;
+
+  function restartAutoplay() {
+    window.clearTimeout(timer);
+    timer = null;
+    if (!canAutoplay()) return;
+    const delay = GALLERY_AUTOPLAY_MS + (firstRun ? order * GALLERY_STAGGER_MS : 0);
+    timer = window.setTimeout(() => {
+      firstRun = false;
+      step(1, false);
+      restartAutoplay();
+    }, delay);
+  }
+
+  // Hover pauses (mouse only, so a tap on a phone doesn't stop it for good).
+  gallery.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse") { isHovered = true; restartAutoplay(); }
+  });
+  gallery.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "mouse") { isHovered = false; restartAutoplay(); }
+  });
+  // Keyboard users in the gallery: pause until they leave it.
+  gallery.addEventListener("focusin", (e) => {
+    hasFocus = e.target.matches(":focus-visible");
+    restartAutoplay();
+  });
+  gallery.addEventListener("focusout", (e) => {
+    if (!gallery.contains(e.relatedTarget)) { hasFocus = false; restartAutoplay(); }
+  });
+  // Only plays while the card is (mostly) on screen.
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      isOnScreen = entry.isIntersecting;
+      restartAutoplay();
+    }, { threshold: 0.5 }).observe(track);
+  } else {
+    isOnScreen = true;
+  }
+  document.addEventListener("visibilitychange", restartAutoplay);
+  REDUCED_MOTION_QUERY.addEventListener("change", restartAutoplay);
+
+  // A manual move (arrow, swipe, trackpad, keys) gives the chosen photo the full GALLERY_AUTOPLAY_MS.
+  prevBtn.addEventListener("click", () => { step(-1, true); restartAutoplay(); });
+  nextBtn.addEventListener("click", () => { step(1, true); restartAutoplay(); });
+  ["pointerdown", "wheel", "keydown"].forEach((type) => {
+    track.addEventListener(type, () => {
+      counter.setAttribute("aria-live", "polite");
+      restartAutoplay();
+    }, { passive: true });
+  });
+
+  // Follow every scroll; once the copy of photo 1 has settled in view,
+  // jump back to the real photo 1 (identical, so nothing visibly changes).
+  let settleTimer = null;
   track.addEventListener("scroll", () => {
-    render(Math.round(track.scrollLeft / track.clientWidth));
+    const position = Math.round(track.scrollLeft / slideWidth());
+    render(position % total);
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      if (Math.round(track.scrollLeft / slideWidth()) >= total) {
+        track.scrollTo({ left: 0, behavior: "instant" });
+      }
+    }, 150);
   }, { passive: true });
 
   // Left / right arrow keys while an arrow button has focus.
   buttons.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1); }
-    if (e.key === "ArrowRight") { e.preventDefault(); goTo(current + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); step(-1, true); restartAutoplay(); }
+    if (e.key === "ArrowRight") { e.preventDefault(); step(1, true); restartAutoplay(); }
   });
 
   render(0);
@@ -794,9 +887,227 @@ function initSearchGrow(form) {
 }
 
 
+/* ===== HOME DISHES (rendered from data/catalog.js) ===== */
+
+// Every dish card on the home page is built here from window.Catalog
+// (components/catalog-store), in the same markup the styles and the
+// gallery / add-on / review scripts expect. Nothing dish-specific is in
+// index.html. initMenuRanking then shows the top 3 and hides the rest.
+const HOME_TEXT = {
+  priceLabel: "Price",
+  buy: "Buy now",
+  soldOut: "Sold out",
+  learnMore: "Learn more",
+  learnMoreHref: "menu.html",
+  addOnsTitle: "Add-ons",
+  reviewsTitle: "Customer reviews",
+  empty: "No dishes are available right now. Please check back soon.",
+  added: (name) => `${name} added to your cart.`,
+};
+const PLACEHOLDER_IMG = "assets/images/placeholder-dish.svg";
+const STAR_PATH = "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z";
+
+// Element with a class and plain text (never HTML).
+function textEl(tag, className, text) {
+  const el = createEl(tag, className);
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+// A media slot (<div>, or <li> in a gallery) with an <img>; no url = the grey slot only.
+function mediaSlot(tag, className, slotName, url, alt, width, height) {
+  const slot = createEl(tag, `media-slot ${className}`);
+  slot.dataset.slot = slotName;
+  if (url) {
+    const img = createEl("img");
+    Object.assign(img, { src: url, alt: alt || "", width, height, loading: "lazy", decoding: "async" });
+    slot.append(img);
+  }
+  return slot;
+}
+
+function renderHomeDishes() {
+  const list = document.querySelector(".menu__list[data-home-limit]");
+  if (!list || !window.Catalog) return;
+  const products = window.Catalog.products();
+  if (products.length === 0) {
+    list.replaceChildren(textEl("p", "menu__empty", HOME_TEXT.empty));
+    return;
+  }
+  list.replaceChildren(...products.map(buildDishBlock));
+}
+
+function buildDishBlock(product) {
+  const C = window.Catalog;
+  const block = createEl("article", "dish-block");
+  block.dataset.dishId = product.id;
+  block.setAttribute("aria-labelledby", `${product.id}-title`);
+
+  // A) Dish card: photo gallery + text and buttons
+  const card = createEl("div", "dish-card");
+
+  const gallery = createEl("div", "dish-gallery dish-card__media");
+  const track = createEl("ul", "dish-gallery__track");
+  track.tabIndex = 0;
+  track.setAttribute("aria-label", `${product.name} photos`);
+  const photos = product.photos && product.photos.length
+    ? product.photos
+    : [{ url: PLACEHOLDER_IMG, alt: product.name }]; // no photos: one placeholder
+  photos.forEach((photo, i) => {
+    track.append(mediaSlot("li", "dish-gallery__slide", `${product.id}-photo-${i + 1}`, photo.url, photo.alt, 1000, 800));
+  });
+  gallery.append(track);
+
+  const body = createEl("div", "dish-card__body");
+  const title = textEl("h3", "dish-card__title", product.name);
+  title.id = `${product.id}-title`;
+  const price = createEl("p", "dish-card__price");
+  price.append(
+    textEl("span", "dish-card__price-label", HOME_TEXT.priceLabel),
+    textEl("span", "dish-card__price-amount", C.formatCents(product.price))
+  );
+  if (product.priceLabel) price.append(textEl("span", "dish-card__price-label", product.priceLabel));
+
+  const actions = createEl("div", "dish-card__actions");
+  const details = createEl("a", "btn btn--icon btn--ghost dish-card__icon-btn");
+  details.href = HOME_TEXT.learnMoreHref;
+  details.setAttribute("aria-label", `${product.name}: ${HOME_TEXT.learnMore}`);
+  details.append(createIcon(["M5 12h14M13 6l6 6-6 6"]));
+
+  const isAvailable = product.isAvailable !== false;
+  const buy = textEl("button", "btn btn--block btn--glow dish-card__primary", isAvailable ? HOME_TEXT.buy : HOME_TEXT.soldOut);
+  buy.type = "button";
+  buy.dataset.productId = product.id;
+  buy.disabled = !isAvailable;
+  if (isAvailable) buy.setAttribute("aria-label", `${HOME_TEXT.buy}: ${product.name}`);
+
+  const learn = createEl("a", "btn btn--ghost dish-card__secondary");
+  learn.href = HOME_TEXT.learnMoreHref;
+  learn.append(document.createTextNode(`${HOME_TEXT.learnMore} `), createIcon(["M7 17 17 7M8 7h9v9"]));
+  learn.setAttribute("aria-label", `${HOME_TEXT.learnMore}: ${product.name}`);
+
+  actions.append(details, buy, learn);
+  body.append(title, textEl("p", "dish-card__desc", product.description), price, actions);
+  card.append(gallery, body);
+  block.append(card);
+
+  // B) Add-ons + reviews (left out when the dish has neither)
+  const addOns = C.getAddOns(product);
+  const reviews = C.getReviews(product.id);
+  if (addOns.length || reviews.length) {
+    const extras = createEl("div", "dish-extras");
+    if (addOns.length) extras.append(buildAddOnsSection(product, addOns));
+    if (reviews.length) extras.append(buildReviewsSection(product, reviews));
+    block.append(extras);
+  }
+  return block;
+}
+
+function buildAddOnsSection(product, addOns) {
+  const section = createEl("section", "addons");
+  section.setAttribute("aria-labelledby", `${product.id}-addons-title`);
+  const heading = textEl("h4", "dish-extras__title", HOME_TEXT.addOnsTitle);
+  heading.id = `${product.id}-addons-title`;
+  const list = createEl("ul", "addons__list");
+  list.tabIndex = 0;
+  list.setAttribute("aria-label", `${product.name} add-ons`);
+  addOns.forEach((addOn) => {
+    const li = createEl("li", "addon-card");
+    const photo = addOn.photo || { url: PLACEHOLDER_IMG, alt: addOn.name };
+    const info = createEl("div", "addon-card__body");
+    info.append(textEl("h5", "addon-card__name", addOn.name));
+    if (addOn.description) info.append(textEl("p", "addon-card__desc", addOn.description));
+    info.append(textEl("p", "addon-card__price", `+ ${window.Catalog.formatCents(addOn.price)}`));
+    li.append(mediaSlot("div", "addon-card__media", `${product.id}-addon-${addOn.id}`, photo.url, photo.alt, 400, 525), info);
+    list.append(li);
+  });
+  section.append(heading, list);
+  return section;
+}
+
+function buildReviewsSection(product, reviews) {
+  const section = createEl("section", "reviews");
+  section.id = `${product.id}-reviews`;
+  section.setAttribute("aria-labelledby", `${product.id}-reviews-title`);
+  const heading = textEl("h4", "dish-extras__title", HOME_TEXT.reviewsTitle);
+  heading.id = `${product.id}-reviews-title`;
+  const list = createEl("ul", "reviews__list");
+  list.tabIndex = 0;
+  list.setAttribute("aria-label", `${product.name} customer reviews`);
+
+  reviews.forEach((review) => {
+    const li = createEl("li", "review-card");
+    const head = createEl("div", "review-card__head");
+    const who = createEl("div");
+    const stars = createEl("p", "review-card__stars");
+    stars.setAttribute("role", "img");
+    stars.setAttribute("aria-label", `Rated ${review.rating} out of 5`);
+    for (let i = 1; i <= 5; i += 1) {
+      const star = document.createElementNS(SVG_NS, "svg");
+      Object.entries({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true", focusable: "false" })
+        .forEach(([k, v]) => star.setAttribute(k, v));
+      if (i > review.rating) star.setAttribute("class", "is-empty");
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", STAR_PATH);
+      star.append(path);
+      stars.append(star);
+    }
+    who.append(textEl("p", "review-card__name", review.authorName), stars);
+    head.append(mediaSlot("div", "review-card__avatar", `${review.id}-avatar`, review.avatarUrl, "", 44, 44), who);
+
+    const date = createEl("p", "review-card__date");
+    const time = textEl("time", null, window.Catalog.relativeDate(review.date));
+    time.dateTime = review.date;
+    date.append(time);
+
+    li.append(head, textEl("p", "review-card__text", review.text), date);
+    list.append(li);
+  });
+  section.append(heading, list);
+  return section;
+}
+
+// "Buy now" on a home dish card: adds the dish (no add-ons) to the shared
+// cart saved in the browser, updates the header badge and announces it.
+function initHomeBuy() {
+  const list = document.querySelector(".menu__list[data-home-limit]");
+  if (!list || !window.CartStore || !window.Catalog) return;
+  const announcer = createEl("p", "visually-hidden");
+  announcer.setAttribute("aria-live", "polite");
+  document.body.append(announcer);
+
+  list.addEventListener("click", (event) => {
+    const button = event.target.closest(".dish-card__primary[data-product-id]");
+    if (!button || button.disabled) return;
+    const product = window.Catalog.getProduct(button.dataset.productId);
+    if (!product || product.isAvailable === false) return;
+    const count = window.CartStore.addProduct(product.id, []);
+    if (window.SiteHeader) window.SiteHeader.setCartCount(count);
+    announcer.textContent = HOME_TEXT.added(product.name);
+  });
+}
+
+// Footer "Menu" group: links to the first dishes (by sortOrder) on every
+// page that loads the catalog. Without it, the links in the HTML stay.
+const FOOTER_MENU_LINKS = 2;
+function initFooterMenuLinks() {
+  if (!window.Catalog) return;
+  const list = document.querySelector('.footer-group[aria-label="Menu"] .footer-links');
+  const dishes = window.Catalog.products().filter((p) => p.isAvailable !== false).slice(0, FOOTER_MENU_LINKS);
+  if (!list || dishes.length === 0) return;
+  list.replaceChildren(...dishes.map((dish) => {
+    const li = createEl("li");
+    const a = textEl("a", null, dish.name);
+    a.href = "menu.html";
+    li.append(a);
+    return li;
+  }));
+}
+
+
 /* ===== MENU RANKING ===== */
 
-// Reads each dish from the page, asks algorithms.js (DishRanking) for the
+// Reads each rendered dish, asks algorithms.js (DishRanking) for the
 // most-ordered ones, re-orders the list, and keeps only the top N visible.
 // When some are hidden, the "More dishes" card under the list is shown.
 function initMenuRanking() {
@@ -808,15 +1119,21 @@ function initMenuRanking() {
   const blocks = [...list.querySelectorAll(":scope > .dish-block[data-dish-id]")];
   if (blocks.length === 0) return;
 
+  // Order counts, availability and ratings come from the catalog.
   const dishes = blocks.map((block, index) => {
-    const ratings = [...block.querySelectorAll(".review-card__stars[aria-label]")]
-      .map((el) => Number((el.getAttribute("aria-label").match(/Rated ([\d.]+)/) || [])[1]))
-      .filter((n) => !Number.isNaN(n));
-    const rating = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
-    return { id: block.dataset.dishId, rating, reviewCount: ratings.length, index, block };
+    const id = block.dataset.dishId;
+    const product = window.Catalog ? window.Catalog.getProduct(id) : null;
+    const { average, count } = window.Catalog ? window.Catalog.getRating(id) : { average: 0, count: 0 };
+    return {
+      id, index, block,
+      orderCount: product ? product.orderCount : 0,
+      isAvailable: product ? product.isAvailable !== false : true,
+      rating: average,
+      reviewCount: count,
+    };
   });
 
-  const { top, rest } = window.DishRanking.getTopDishes(dishes, undefined, limit);
+  const { top, rest } = window.DishRanking.getTopDishes(dishes, limit);
   [...top, ...rest].forEach((dish) => list.append(dish.block));
   if (rest.length === 0) return; // everything fits: show all, no "More dishes" card
 

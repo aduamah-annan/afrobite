@@ -2,7 +2,7 @@
    menuPageConfig.js – Fixed text and media for menu.html
    ------------------------------------------------------------------
    Exposes one global: window.MENU_PAGE_CONFIG. Read by menu-page.js.
-   Products come from data/mockProducts.js and steps from
+   Products come from data/catalog.js (via window.Catalog) and steps from
    data/mockSteps.js; this file only holds section copy and settings.
    ================================================================== */
 

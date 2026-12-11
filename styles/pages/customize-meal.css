@@ -17,7 +17,7 @@
   --cm-text-muted:   #5f5f5f;
   --cm-line:         #e6e6e6;
   --cm-shadow-btn:   0 4px 12px rgb(0 0 0 / 0.18);
-  --cm-shadow-btn-hover: 0 6px 16px rgb(0 0 0 / 0.22);
+  --cm-shadow-btn-hover: var(--shadow-btn-hover, 0 0 0 3px hsl(86 100% 63% / 0.3), 0 4px 14px hsl(0 0% 0% / 0.1));
 
   /* Instruction sentences: light blue (the one non-grey colour, by request;
      the lightest blue that still reads clearly on the grey background) */
@@ -99,9 +99,9 @@
   padding: 0 var(--cm-btn-pad-x);
   border: 0;
   border-radius: var(--cm-btn-radius);
-  background: var(--cm-black);
+  background: var(--clr-accent);
   box-shadow: var(--cm-shadow-btn);
-  color: var(--cm-white);
+  color: var(--clr-on-accent);
   font: inherit;
   font-size: var(--cm-fs-btn);
   font-weight: 600;
@@ -111,7 +111,7 @@
   transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 .cm-btn:hover {
-  background: var(--cm-black-hover);
+  background: var(--clr-accent-hover);
   box-shadow: var(--cm-shadow-btn-hover);
 }
 .cm-btn:focus-visible {

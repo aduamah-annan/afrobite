@@ -50,7 +50,11 @@
   --clr-star:          hsl(0 0% 7%);        /* filled rating star */
   --clr-star-empty:    hsl(0 0% 80%);       /* empty rating star */
   --clr-on-media:      hsl(0 0% 100%);      /* text placed over images */
-  --clr-highlight:     hsl(38 100% 45%);    /* orange-yellow: current page in the nav (text + underline) */
+  --clr-brand:         hsla(29, 82%, 54%, 1); /* orange: nav cart icon + logo star */
+  --clr-highlight:     var(--clr-brand);     /* current page link in the nav */
+  --clr-accent:        hsla(86, 100%, 63%, 1); /* lime: every filled (solid) button */
+  --clr-accent-hover:  hsla(86, 100%, 55%, 1);
+  --clr-on-accent:     hsl(0 0% 7%);         /* text/icons on lime buttons (white is unreadable on lime) */
 
   /* Spacing scale */
   --space-1: 4px;
@@ -124,7 +128,8 @@
 
   /* Effects */
   --shadow-card: 0 1px 4px var(--clr-shadow);
-  --shadow-glow: 0 0 0 3px var(--clr-focus-faint), 0 2px 10px var(--clr-btn-glow);
+  --shadow-btn-hover: 0 0 0 3px hsl(86 100% 63% / 0.3), 0 4px 14px hsl(0 0% 0% / 0.1); /* light hover shadow for every filled button */
+  --shadow-glow: var(--shadow-btn-hover); /* search arrow + "Buy now" hover */
   --shadow-lift: 0 18px 36px -14px var(--clr-btn-glow); /* faint shadow under a lifted photo frame */
   --focus-ring: 2px solid var(--clr-text);
   --focus-offset: 2px;
@@ -255,8 +260,8 @@ textarea {
   font-size: var(--fs-base);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-tight);
-  color: var(--clr-btn-text);
-  background: var(--clr-btn-bg);
+  color: var(--clr-on-accent);
+  background: var(--clr-accent);
   border: 0;
   border-radius: var(--radius-pill);
   text-decoration: none;
@@ -267,7 +272,7 @@ textarea {
 
 .btn:hover,
 .btn:focus-visible {
-  background: var(--clr-btn-bg-hover);
+  background: var(--clr-accent-hover);
 }
 
 /* Square, icon-only button */
@@ -314,7 +319,12 @@ textarea {
 
 
 /* ===== SECTION 1: NAVIGATION BAR ===== */
+/* The nav's width and side padding match menu.html on every page, so the
+   logo, search box and cart sit in the same spot everywhere. Set on .nav
+   only: page content keeps its own --nav-max / --container-pad. */
 .nav {
+  --nav-max: 1200px;                        /* = menu-page.css --mp-container */
+  --container-pad: clamp(24px, 6vw, 80px);  /* = menu-page.css --container-pad */
   position: sticky;
   top: 0;
   z-index: 100;
@@ -364,6 +374,7 @@ textarea {
   flex: none;
   width: 16px;
   height: 16px;
+  color: var(--clr-brand);
 }
 
 /* On desktop the menu wrapper is "transparent" so its links and
@@ -412,16 +423,15 @@ textarea {
   text-decoration-color: currentColor;
 }
 
-/* Current page (e.g. "Menu" on menu.html): orange-yellow bold text,
-   no underline (it still gets the normal hover underline) */
+/* Current page (e.g. "Menu" on menu.html): orange bold text, never
+   underlined, and hovering it changes nothing. */
 .nav__link[aria-current="page"],
-.nav__text-link[aria-current="page"] {
+.nav__link[aria-current="page"]:hover,
+.nav__text-link[aria-current="page"],
+.nav__text-link[aria-current="page"]:hover {
   color: var(--clr-highlight);
   font-weight: var(--fw-bold);
-}
-
-.nav__link[aria-current="page"]:not(:hover) {
-  text-decoration-color: transparent;
+  text-decoration: none;
 }
 
 /* Right zone: search (shares column 3 with the cart, leaving room for it) */
@@ -503,8 +513,8 @@ textarea {
   width: var(--search-btn);
   height: var(--search-btn);
   padding: 0;
-  color: var(--clr-btn-text);
-  background: linear-gradient(135deg, var(--clr-btn-bg-hover), var(--clr-btn-bg));
+  color: var(--clr-on-accent);
+  background: linear-gradient(135deg, var(--clr-accent), var(--clr-accent-hover));
   border: 0;
   border-radius: var(--radius-pill);
   cursor: pointer;
@@ -530,7 +540,7 @@ textarea {
 }
 
 .nav__search-btn:focus-visible {
-  outline-color: var(--clr-btn-text);
+  outline-color: var(--clr-on-accent);
   outline-offset: -4px;
 }
 
@@ -563,6 +573,7 @@ textarea {
   place-items: center;
   width: var(--cart-size);
   height: var(--cart-size);
+  color: var(--clr-brand); /* the badge sets its own colours, so it is unchanged */
   border-radius: var(--radius-sm);
 }
 
@@ -781,23 +792,58 @@ textarea {
   background: linear-gradient(to top, var(--clr-overlay), transparent);
 }
 
-/* Caption pill overlaid near the bottom center of the media */
+/* Caption overlaid near the bottom center of the media.
+   Same look as the "Click here to discover more dishes" glow card (dark
+   card, warm-to-cool gradient border, orange/blue light leaking out),
+   but smaller, see-through so the photo shows beneath it, and without
+   the blinking cursor or the arrow icon. */
 .hero__caption {
+  --cap-surface:    hsl(230 15% 5% / 0.55); /* lower alpha = more see-through */
+  --cap-text:       hsl(220 30% 93%);
+  --cap-warm-glow:  hsl(14 100% 55% / 0.55);
+  --cap-cool-glow:  hsl(228 100% 58% / 0.55);
+  --cap-border:     1.5px;
+  --cap-radius:     18px;
+
   position: absolute;
   bottom: var(--space-6);
   left: 50%;
   z-index: 2;
   translate: -50% 0;
   max-width: calc(100% - 2 * var(--container-pad));
-  padding: 6px var(--space-4);
-  font-size: var(--fs-sm);
+  padding: 10px 22px;
+  font-size: var(--fs-base);
+  font-weight: 500;
   line-height: var(--lh-base);
-  color: var(--clr-text);
-  background: var(--clr-pill);
-  border-radius: var(--radius-pill);
+  letter-spacing: 0.01em;
+  color: var(--cap-text);
+  background: var(--cap-surface);
+  border-radius: var(--cap-radius);
+  /* Light leaking out around the card: warm lower-left, cool upper-right.
+     (Outer shadows never paint under the card, so it stays see-through.) */
+  box-shadow:
+    -6px 6px 18px -4px var(--cap-warm-glow),
+    6px -6px 18px -4px var(--cap-cool-glow);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Gradient border (same colours as the glow card's border), drawn as a
+   ring only so the see-through middle is not tinted. */
+.hero__caption::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--cap-border);
+  border-radius: inherit;
+  background: conic-gradient(from 225deg,
+    hsl(14 95% 62%), hsl(330 80% 65%), hsl(270 80% 68%), hsl(225 95% 65%),
+    hsl(270 80% 68%), hsl(330 80% 65%), hsl(14 95% 62%));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
 /* With a slider, lift the caption to make room for the dots below it */
@@ -877,6 +923,7 @@ textarea {
   .hero__caption {
     bottom: var(--space-5);
     width: max-content;
+    padding: 8px 16px;
     font-size: var(--fs-xs);
     white-space: normal;
     text-align: center;
@@ -1374,7 +1421,7 @@ textarea {
 .dish-gallery__btn:disabled {
   opacity: 0.3;
   cursor: default;
-  background: var(--clr-btn-bg);
+  background: var(--clr-accent);
 }
 
 /* Content: vertically centered, left-aligned, stacked */
@@ -1453,19 +1500,36 @@ textarea {
 
 /* --- Glow button: same look and motion as the search submit button --- */
 .btn--glow {
-  background: linear-gradient(135deg, var(--clr-btn-bg-hover), var(--clr-btn-bg));
+  background: linear-gradient(135deg, var(--clr-accent), var(--clr-accent-hover));
   transition: box-shadow var(--duration) ease, scale var(--duration) ease;
 }
 
 .btn--glow:hover,
 .btn--glow:focus-visible {
-  background: linear-gradient(135deg, var(--clr-btn-bg-hover), var(--clr-btn-bg));
+  background: linear-gradient(135deg, var(--clr-accent), var(--clr-accent-hover));
   scale: var(--hover-scale);
   box-shadow: var(--shadow-glow);
 }
 
 .btn--glow:active {
   scale: var(--press-scale);
+}
+
+/* Sold-out dish: "Sold out" can't be pressed and doesn't react to hover */
+.btn--glow:disabled,
+.btn--glow:disabled:hover,
+.btn--glow:disabled:active {
+  opacity: 0.45;
+  scale: none;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Shown instead of the dish cards when the catalog has no dishes */
+.menu__empty {
+  padding: var(--space-6) 0;
+  color: var(--clr-text-muted);
+  text-align: center;
 }
 
 /* --- Ghost button: no fill, rounded border, faint grey tint on hover --- */
@@ -1522,9 +1586,9 @@ textarea {
     scale: var(--tap-scale);
   }
 
-  /* "Show reviews" stays solid black after a tap (no leftover hover grey) */
+  /* "Show reviews" stays solid lime after a tap (no leftover hover shade) */
   .dish-extras__toggle:not([aria-expanded="true"]):hover {
-    background: var(--clr-btn-bg);
+    background: var(--clr-accent);
   }
 }
 
@@ -1602,6 +1666,7 @@ textarea {
 }
 
 .dish-extras__toggle[aria-expanded="true"] {
+  color: var(--clr-btn-text); /* red button keeps its white text */
   background: var(--clr-danger);
 }
 
@@ -2103,7 +2168,8 @@ body:has(.menu-page) {
   --footer-input-border:     hsl(0 0% 72% / 0.75);   /* at rest: 20% dimmer than 90% */
   --footer-input-border-focus: hsl(0 0% 100% / 0.85); /* clicked in: ~10% brighter than before (white can't go lighter, so more opaque) */
   --footer-input-bg:         hsl(0 0% 0% / 0.15);
-  --footer-icon-placeholder: hsl(0 0% 100% / 0.85);
+  --footer-icon:             hsl(0 0% 100%);  /* white social / phone / email icons */
+  --footer-icon-glyph:       hsl(0 0% 4%);    /* handset cut out of the white phone circle */
   --footer-focus:            hsl(0 0% 100%);
   --footer-error:            hsl(0 90% 78%);
 
@@ -2118,7 +2184,7 @@ body:has(.menu-page) {
   --footer-follow-min-gap: 40px;
   --footer-heading-gap: 12px;  /* heading -> its first link */
   --footer-link-gap: 10px;     /* between links in a group */
-  --footer-icon: 28px;         /* social + phone icons */
+  --footer-icon-size: 28px;    /* social + phone icons */
 
   position: relative;
   overflow: hidden;
@@ -2246,7 +2312,7 @@ body:has(.menu-page) {
   margin-bottom: var(--footer-heading-gap);
 }
 
-/* ICONS: replace each .icon-placeholder with the matching SVG from assets/icons/ (match by data-icon) */
+/* Social icons: inline SVGs, white, icon only (no text) */
 .footer-social {
   display: flex;
   gap: 12px;
@@ -2255,39 +2321,40 @@ body:has(.menu-page) {
   list-style: none;
 }
 
-/* Icon sizes live on the wrappers, so an <svg> can replace the placeholder */
+/* Icon sizes live on the wrappers; the SVGs fill them */
 .footer-social__link,
 .footer-icon {
   display: inline-flex;
   flex-shrink: 0;
+  color: var(--footer-icon);
 }
 
 .footer-social__link,
 .footer-icon--phone {
-  width: var(--footer-icon);
-  height: var(--footer-icon);
+  width: var(--footer-icon-size);
+  height: var(--footer-icon-size);
 }
 
 .footer-icon--email {
-  width: 34px;
+  width: var(--footer-icon-size);
   height: 24px;
 }
 
 .footer-social__link {
   border-radius: 8px;
+  transition: opacity var(--duration) ease, translate var(--duration) ease;
 }
 
-.icon-placeholder {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--footer-icon-placeholder);
-  border-radius: 8px;
+/* Icon links: no underline, a small lift on hover */
+.site-footer .footer-social__link:hover,
+.site-footer .footer-social__link:focus-visible {
+  color: var(--footer-icon);
+  opacity: 0.8;
+  translate: 0 -2px;
 }
 
-.icon-placeholder[data-icon="email"] {
-  border-radius: 4px;
+.footer-icon__glyph {
+  fill: var(--footer-icon-glyph);
 }
 
 /* --- Right column: Support --- */
@@ -2365,6 +2432,18 @@ body:has(.menu-page) {
 
 .footer-support__field[aria-invalid="true"] {
   border-color: var(--footer-error);
+}
+
+/* Submit: the site's shared lime pill button (.btn) */
+.footer-support__submit {
+  align-self: flex-start;
+  margin-top: 16px;
+  font-family: inherit;
+}
+
+.footer-support__submit:focus-visible {
+  outline: 2px solid var(--footer-focus);
+  outline-offset: 3px;
 }
 
 .footer-support__status {

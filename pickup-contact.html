@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="styles/pages/pickup-contact.css">
   <!-- data (the cart comes from the browser, or mockCart.js the first time) -->
   <script src="data/siteConfig.js" defer></script>
+  <script src="data/catalog.js" defer></script>
+  <script src="components/catalog-store/catalog-store.js" defer></script>
   <script src="data/pickupContactConfig.js" defer></script>
   <script src="data/mockCart.js" defer></script>
   <!-- components -->
@@ -105,12 +107,13 @@
 
         <div class="footer-follow">
           <h3 class="footer-heading footer-follow__heading">Follow A&amp;A Afrobite</h3>
-          <!-- ICONS: replace each .icon-placeholder with the matching SVG from assets/icons/ (match by data-icon) -->
+          <!-- Social icons: inline SVGs (white, icon only). Swap href="#" for the real profile links. -->
           <ul class="footer-social">
-            <li><a class="footer-social__link" href="#" aria-label="Facebook"><span class="icon-placeholder" data-icon="facebook"></span></a></li>
-            <li><a class="footer-social__link" href="#" aria-label="X"><span class="icon-placeholder" data-icon="x"></span></a></li>
-            <li><a class="footer-social__link" href="#" aria-label="Instagram"><span class="icon-placeholder" data-icon="instagram"></span></a></li>
-            <li><a class="footer-social__link" href="#" aria-label="WhatsApp"><span class="icon-placeholder" data-icon="whatsapp"></span></a></li>
+            <li><a class="footer-social__link" href="#" aria-label="Facebook"><svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10v4h3v7h4v-7h3l1-4h-4V8a1 1 0 0 1 1-1h3V3h-3a5 5 0 0 0-5 5v2z"/></svg></a></li>
+            <li><a class="footer-social__link" href="#" aria-label="Instagram"><svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/><path d="M16.5 7.5v.01"/></svg></a></li>
+            <li><a class="footer-social__link" href="#" aria-label="WhatsApp"><svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9z"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg></a></li>
+            <li><a class="footer-social__link" href="#" aria-label="X"><svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4l11.733 16H20L8.267 4z"/><path d="M4 20l6.768-6.768m2.46-2.46L20 4"/></svg></a></li>
+            <li><a class="footer-social__link" href="#" aria-label="TikTok"><svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 7.917v4.034A9.948 9.948 0 0 1 16 10v4.5a6.5 6.5 0 1 1-8-6.326V12.5a2.5 2.5 0 1 0 4 2V3h4.083A6.005 6.005 0 0 0 21 7.917z"/></svg></a></li>
           </ul>
         </div>
       </div>
@@ -120,13 +123,13 @@
         <h3 class="footer-heading footer-support__heading">Support</h3>
 
         <div class="footer-support__contact">
-          <span class="footer-icon footer-icon--phone"><span class="icon-placeholder" data-icon="phone"></span></span>
+          <span class="footer-icon footer-icon--phone"><svg width="100%" height="100%" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="currentColor"/><path class="footer-icon__glyph" d="M8.5 6.5h2.2l1.1 2.8-1.4.8a6 6 0 0 0 2.8 2.8l.8-1.4 2.8 1.1v2.2a1.1 1.1 0 0 1-1.1 1.1A8.8 8.8 0 0 1 7.4 7.6a1.1 1.1 0 0 1 1.1-1.1z"/></svg></span>
           <a href="#">Contact us</a>
         </div>
 
         <form class="footer-support__form" id="footer-form" novalidate>
           <div class="footer-support__email-row">
-            <span class="footer-icon footer-icon--email"><span class="icon-placeholder" data-icon="email"></span></span>
+            <span class="footer-icon footer-icon--email"><svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
             <span>Email Us:</span>
           </div>
 
@@ -136,8 +139,7 @@
           <label class="footer-support__label" for="footer-message">Your message</label>
           <textarea class="footer-support__field footer-support__field--message" id="footer-message" name="message" rows="1"></textarea>
 
-          <!-- Add a visible Send button here later if needed -->
-          <button class="sr-only" type="submit">Send message</button>
+          <button class="btn footer-support__submit" type="submit">Submit</button>
           <p class="footer-support__status" aria-live="polite"></p>
         </form>
       </div>

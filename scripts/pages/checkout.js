@@ -4,7 +4,8 @@
    Classic script (works from file://). Reads:
      window.CHECKOUT_PAGE_CONFIG  text, labels, shipping, routes (data/checkoutPageConfig.js)
      the SAME cart as customize-meal.html: CartStore.loadSaved(), falling
-       back to window.MOCK_CART (data/mockCart.js) the first time
+       back to window.MOCK_CART (data/mockCart.js) the first time; names,
+       prices and photos come from data/catalog.js (via CartStore.hydrate)
    Uses:
      CartStore                   components/cart-store (quantities, removal, totals; saves itself)
      CartItemCard.createQtyStepper  components/cart-item ("−" | n | "+" pill)
@@ -30,19 +31,17 @@
     window.ProductCard ? window.ProductCard.formatPrice(amount, currency) : `${amount.toFixed(2)} ${currency}`;
 
   // ===== DATA =====
-  // Dev-only test switches (not saved): ?cart=empty, ?cart=long (adds a dish
-  // with a long name and no image). ?cart=reset puts the mock cart back.
+  // Dev-only test switches: ?cart=empty, ?cart=long (adds the dish with the
+  // long name and no photo). ?cart=reset puts the mock cart back.
   const cartMode = new URLSearchParams(location.search).get("cart");
 
   async function loadCart() {
     if (cartMode === "reset") window.CartStore.clearSaved();
     if (cartMode === "empty") return [];
-    const items = (window.CartStore.loadSaved() || window.MOCK_CART || []).slice();
-    if (cartMode === "long") {
-      items.push({
-        id: "line-long", productId: "red-red", name: "Red-Red: Black-Eyed Bean Stew with Fried Ripe Plantain and Gari",
-        imageUrl: "", unitPrice: 12.4, currency: items[0] ? items[0].currency : "USD", quantity: 2, addOns: [],
-      });
+    const items = (window.CartStore.loadSaved() || window.CartStore.hydrate(window.MOCK_CART || [])).slice();
+    if (cartMode === "long" && !items.some((item) => item.id === "line-long")) {
+      const line = window.CartStore.hydrate([{ id: "line-long", productId: "waakye-special", quantity: 2, selectedAddOnIds: [] }])[0];
+      if (line) items.push(line);
     }
     return items;
   }

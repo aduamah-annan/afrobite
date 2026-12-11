@@ -11,25 +11,20 @@
 (function () {
   "use strict";
 
-  // ===== ORDER DATA =====
-  // Number of orders per dish, keyed by the dish's data-dish-id in index.html.
-  // SAMPLE NUMBERS for now: replace with real totals from the backend later
-  // (same shape: { "dish-id": count }). Nothing else needs to change.
-  // A dish that is missing here counts as 0 orders.
-  const ORDER_STATS = {
-    "jollof-rice": 412,
-    "banku-tilapia": 380,
-    "attieke-lamb": 295,
-    "fufu-light-soup": 240,
-  };
+  // ===== RANKING =====
+  // Order counts come from each dish's orderCount in data/catalog.js
+  // (passed in by script.js). A missing count counts as 0.
 
-  // Ranks dishes, most ordered first. Returns a NEW array (input untouched).
-  // dishes: [{ id, rating, reviewCount, index }]
-  // Ties are broken by: higher average rating, then more reviews,
-  // then original page order (so the result is always stable).
-  function rankDishes(dishes, stats = ORDER_STATS) {
-    const orders = (dish) => Number(stats[dish.id]) || 0;
+  // Ranks dishes, best first. Returns a NEW array (input untouched).
+  // dishes: [{ id, orderCount, isAvailable, rating, reviewCount, index }]
+  // Order: dishes you can buy before sold-out ones, then most ordered,
+  // then higher average rating, then more reviews, then original order
+  // (so the result is always stable).
+  function rankDishes(dishes) {
+    const orders = (dish) => Number(dish.orderCount) || 0;
+    const available = (dish) => (dish.isAvailable === false ? 0 : 1);
     return [...dishes].sort((a, b) =>
+      available(b) - available(a) ||
       orders(b) - orders(a) ||
       (b.rating || 0) - (a.rating || 0) ||
       (b.reviewCount || 0) - (a.reviewCount || 0) ||
@@ -38,10 +33,10 @@
   }
 
   // Splits the ranked list into the top `limit` dishes and the rest.
-  function getTopDishes(dishes, stats = ORDER_STATS, limit = 3) {
-    const ranked = rankDishes(dishes, stats);
+  function getTopDishes(dishes, limit = 3) {
+    const ranked = rankDishes(dishes);
     return { top: ranked.slice(0, limit), rest: ranked.slice(limit) };
   }
 
-  window.DishRanking = { ORDER_STATS, rankDishes, getTopDishes };
+  window.DishRanking = { rankDishes, getTopDishes };
 })();

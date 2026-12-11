@@ -9,8 +9,9 @@
      renderHowTo     STEP 3  section label + VideoCard
      renderSteps     STEP 4  alternating, staggered timeline
 
-   All content comes from loadMenuData() (mock data for now) and
-   window.MENU_PAGE_CONFIG. Nothing product-specific is written here.
+   All content comes from loadMenuData() and window.MENU_PAGE_CONFIG.
+   Products come from data/catalog.js through window.Catalog
+   (components/catalog-store). Nothing product-specific is written here.
    ================================================================== */
 
 (function () {
@@ -18,20 +19,14 @@
 
   // ===== DATA SOURCE =====
   // The ONLY place this page reads products and steps from.
-  // To connect a database/API, replace the body, e.g.:
-  //
-  //   async function loadMenuData() {
-  //     const [products, steps] = await Promise.all([
-  //       fetch("/api/products").then((r) => r.json()),   // Product[]
-  //       fetch("/api/order-steps").then((r) => r.json()), // Step[]
-  //     ]);
-  //     return { products, steps };
-  //   }
-  //
-  // Field names expected: see data/mockProducts.js and data/mockSteps.js.
+  // Products: data/catalog.js via window.Catalog, turned into the shape
+  // ProductCard expects (Catalog.toCardProduct: prices in dollars, the
+  // first photo, the dish's available add-ons). Sold-out dishes are kept
+  // (the card shows "Sold out"). To use an API, change Catalog, not this.
   async function loadMenuData() {
+    const products = window.Catalog ? window.Catalog.products().map(window.Catalog.toCardProduct) : [];
     return {
-      products: window.MOCK_PRODUCTS || [],
+      products,
       steps: window.MOCK_STEPS || [],
     };
   }
@@ -65,15 +60,18 @@
 
   // ===== BUY / ORDER =====
   // Shared by every "Buy now" (ProductCard) and "Order now" (guide) button.
-  // For now it bumps the cart badge and announces it; replace with a real
-  // add-to-cart API call later.
-  let cartCount = (window.SITE_CONFIG && window.SITE_CONFIG.header.cart.count) || 0;
+  // Adds the dish (and the add-ons ticked on its card) to the shared cart
+  // saved in the browser, updates the header badge and announces it.
+  // Later: also send it to the API (e.g. POST /api/cart).
   let productsById = new Map();
 
   function handleBuy(productId, selectedAddOnIds = []) {
-    cartCount += 1;
-    if (window.SiteHeader) window.SiteHeader.setCartCount(cartCount);
     const product = productsById.get(productId);
+    if (!product || product.isAvailable === false) return;
+    if (window.CartStore) {
+      const count = window.CartStore.addProduct(productId, selectedAddOnIds);
+      if (window.SiteHeader) window.SiteHeader.setCartCount(count);
+    }
     const announcer = mount("announcer");
     if (announcer && product) {
       const extras = selectedAddOnIds.length ? ` with ${selectedAddOnIds.length} add-on${selectedAddOnIds.length > 1 ? "s" : ""}` : "";

@@ -166,7 +166,7 @@
 
   // ===== START-UP =====
   function init() {
-    const saved = cartMode === "empty" ? [] : (window.CartStore.loadSaved() || window.MOCK_CART || []);
+    const saved = cartMode === "empty" ? [] : (window.CartStore.loadSaved() || window.CartStore.hydrate(window.MOCK_CART || []));
     const store = window.CartStore.create(saved, { persist: cartMode !== "empty" });
     const currency = store.currency();
     const total = store.subtotal(); // pickup: no shipping
