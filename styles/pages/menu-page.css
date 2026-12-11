@@ -223,6 +223,10 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
+/* "Not sure what to get today?": the orange of the nav cart icon */
+.mp-guide__title-main {
+  color: var(--clr-brand, hsla(29, 82%, 54%, 1));
+}
 .mp-guide__subtitle {
   font-weight: var(--mp-fw-regular);
 }
@@ -247,6 +251,52 @@
   row-gap: 16px;
   align-items: start;
 }
+
+/* Landing spot for the home page's "Learn more" (menu.html#guide-<id>):
+   stops below the sticky nav, then a short outline pulse shows which
+   dish it is (added/removed by menu-page.js). */
+.mp-guide__row {
+  scroll-margin-top: calc(var(--nav-total) + 24px);
+  border-radius: var(--mp-radius-media);
+}
+.mp-guide__row:focus { outline: none; } /* focused by script, not by the user */
+.mp-guide__row.is-target {
+  animation: mp-guide-target 2.2s ease-out both;
+}
+@keyframes mp-guide-target {
+  0%, 55% { box-shadow: 0 0 0 12px var(--mp-white), 0 0 0 14px var(--mp-black); }
+  100%    { box-shadow: 0 0 0 12px transparent, 0 0 0 14px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-guide__row.is-target {
+    animation: none;
+    box-shadow: 0 0 0 12px var(--mp-white), 0 0 0 14px var(--mp-black);
+  }
+}
+
+/* Footer dish links (menu.html#dish-<id>): the page stops with the
+   "What are you craving" section below the sticky nav, and that dish's
+   card gets a short outline. Drawn inside the card (negative offset) so
+   the carousel's scroller can't clip it. */
+.mp-craving {
+  scroll-margin-top: var(--nav-total);
+}
+.mp-craving .product-card:focus { outline: none; } /* focused by script, not by the user */
+.mp-craving .product-card.is-target {
+  animation: mp-card-target 2.2s ease-out both;
+}
+@keyframes mp-card-target {
+  0%, 55% { outline: 3px solid var(--mp-black); outline-offset: -3px; }
+  100%    { outline: 3px solid transparent; outline-offset: -3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-craving .product-card.is-target {
+    animation: none;
+    outline: 3px solid var(--mp-black);
+    outline-offset: -3px;
+  }
+}
+
 /* Every second row: text left, image right. */
 .mp-guide__row--reverse {
   grid-template-areas:
@@ -278,15 +328,22 @@
   letter-spacing: -0.02em;
 }
 
+/* At most --mp-guide-max-lines lines, then "…" ("Learn more" shows it all).
+   -webkit-box line clamping counts lines across all the paragraphs. */
 .mp-guide__body {
+  --mp-guide-max-lines: 15;
   grid-area: body;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--mp-guide-max-lines);
+  line-clamp: var(--mp-guide-max-lines);
+  overflow: hidden;
   color: var(--mp-text-muted);
   font-size: var(--mp-fs-body);
   line-height: 1.65;
 }
+.mp-guide__body p { margin: 0; }
+.mp-guide__body p + p { margin-top: 12px; }
 
 /* "Order now" sits at the bottom-left of the text block. */
 .mp-guide__action {
@@ -517,6 +574,10 @@
   :root {
     --container-pad:     15px;  /* phones: slim side margins (nav, sections, footer) */
     --mp-fs-step-number: 52px;
+    /* "Order now" / "Learn more": the shared phone button size
+       (--btn-mobile-* in styles.css, same as every "Buy now") */
+    --mp-btn-h:          var(--btn-mobile-h, 40px);
+    --mp-btn-fs:         var(--btn-mobile-fs, 14px);
     --mp-radius-video:   20px;
   }
 

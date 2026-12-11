@@ -80,6 +80,8 @@
   --pc-scroll-fade:           40px;  /* gradient length beside each button */
   --pc-scroll-reserve:        calc(var(--pc-scroll-btn-size) + var(--pc-scroll-fade));
   --pc-scroll-btn-border:     #ececec; /* same in every state */
+  --pc-scroll-btn-bg:         var(--clr-arrow-bg, hsl(0 0% 95%));       /* same as every arrow button */
+  --pc-scroll-btn-bg-hover:   var(--clr-arrow-bg-hover, hsl(0 0% 91%));
   --pc-shadow-scroll-btn:     0 1px 2px rgb(0 0 0 / 0.04);
   --pc-shadow-scroll-btn-hover: 0 2px 6px rgb(0 0 0 / 0.12), 0 4px 12px rgb(0 0 0 / 0.08);
   --pc-scroll-btn-rest:       0.35;  /* resting chevron opacity (mouse) */
@@ -371,12 +373,12 @@
   padding: 0;
   border: 1px solid var(--pc-scroll-btn-border);
   border-radius: 50%;
-  background: var(--pc-white);
+  background: var(--pc-scroll-btn-bg);
   box-shadow: var(--pc-shadow-scroll-btn);
   color: var(--pc-black);
   cursor: pointer;
   pointer-events: auto;
-  transition: box-shadow var(--pc-transition);
+  transition: box-shadow var(--pc-transition), background-color var(--pc-transition);
 }
 
 /* Only the chevron is faint at rest; the border never changes. */
@@ -390,6 +392,7 @@
 @media (hover: hover) {
   /* Hover: soft lifted shadow + full-strength chevron. Border unchanged. */
   .product-card__scroll-btn:hover {
+    background: var(--pc-scroll-btn-bg-hover);
     box-shadow: var(--pc-shadow-scroll-btn-hover);
   }
   .product-card__scroll-btn:hover .product-card__scroll-icon {
@@ -408,6 +411,7 @@
   opacity: 1;
 }
 .product-card__scroll-btn:focus-visible {
+  background: var(--pc-scroll-btn-bg-hover);
   outline: 2px solid var(--pc-black);
   outline-offset: 2px;
 }
@@ -522,6 +526,12 @@
   stroke-width: 1.6;
 }
 
+/* After a successful add: the "+" turns into a check and the pill reads
+   "Added" for a moment (product-card.js). */
+.product-card__add-check { display: none; width: 16px; height: 16px; stroke-width: 1.8; }
+.product-card__add.is-added .product-card__add-plus  { display: none; }
+.product-card__add.is-added .product-card__add-check { display: block; }
+
 .product-card__add-label {
   opacity: 0;
   transition: opacity 200ms ease;
@@ -549,9 +559,13 @@
   }
 }
 
-/* Phones: the closed "+" is a true circle (as wide as it is tall). */
+/* Phones: "Buy now" takes the shared phone button size (--btn-mobile-*
+   in styles.css, same on every page); the closed "+" is a true circle
+   (as wide as it is tall). */
 @media (max-width: 767px) {
   :root {
+    --pc-btn-height: var(--btn-mobile-h, 40px);
+    --pc-fs-btn:     var(--btn-mobile-fs, 14px);
     --pc-add-width: var(--pc-btn-height);
   }
 }

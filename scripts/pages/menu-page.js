@@ -5,7 +5,7 @@
    every section from data into the [data-mount] elements in menu.html:
 
      renderCraving   STEP 1  heading + ProductCarousel of ProductCards
-     renderGuide     STEP 2  featured products, zig-zag rows
+     renderGuide     STEP 2  every dish, zig-zag rows (#guide-<id> targets)
      renderHowTo     STEP 3  section label + VideoCard
      renderSteps     STEP 4  alternating, staggered timeline
 
@@ -58,33 +58,84 @@
     return img;
   }
 
-  // ===== BUY / ORDER =====
-  // Shared by every "Buy now" (ProductCard) and "Order now" (guide) button.
-  // Adds the dish (and the add-ons ticked on its card) to the shared cart
-  // saved in the browser, updates the header badge and announces it.
-  // Later: also send it to the API (e.g. POST /api/cart).
+  // ===== CART =====
+  // Every button that puts a dish in the cart goes through addToCart():
+  // the dish (and the add-ons ticked on its card) is added to the shared
+  // cart saved in the browser (CartStore). The same dish with the same
+  // add-ons already in the cart just goes up by one. Later: also send it
+  // to the API (e.g. POST /api/cart).
+  //   "+" (product card)                      -> handleAddToCart: stay here
+  //   "Buy now" / "Order now" / pop-up order  -> handleBuy: then go to the
+  //                                              "Customize your meal" page
   let productsById = new Map();
+  const cartPageHref = () => window.SITE_CONFIG?.header?.cart?.href || "customize-meal.html";
 
-  function handleBuy(productId, selectedAddOnIds = []) {
+  // Returns true when the dish was added.
+  function addToCart(productId, selectedAddOnIds = []) {
     const product = productsById.get(productId);
-    if (!product || product.isAvailable === false) return;
-    if (window.CartStore) {
-      const count = window.CartStore.addProduct(productId, selectedAddOnIds);
-      if (window.SiteHeader) window.SiteHeader.setCartCount(count);
-    }
+    if (!product || product.isAvailable === false || !window.CartStore) return false;
+    const count = window.CartStore.addProduct(productId, selectedAddOnIds);
+    if (window.SiteHeader) window.SiteHeader.setCartCount(count);
     const announcer = mount("announcer");
-    if (announcer && product) {
+    if (announcer) {
       const extras = selectedAddOnIds.length ? ` with ${selectedAddOnIds.length} add-on${selectedAddOnIds.length > 1 ? "s" : ""}` : "";
       announcer.textContent = `${product.name}${extras} added to cart.`;
     }
+    return true;
   }
 
-  // ===== LEARN MORE =====
-  // "Learn more" buttons in the guide section. Not wired up yet: this is
-  // the one place to add the behaviour later (e.g. open a product page or
-  // a details dialog for productId).
-  function handleLearnMore(productId) {
-    // TODO: implement "Learn more" for productId
+  function handleAddToCart(productId, selectedAddOnIds = []) {
+    return addToCart(productId, selectedAddOnIds); // true -> the card shows "✓ Added"
+  }
+
+  function handleBuy(productId, selectedAddOnIds = []) {
+    if (addToCart(productId, selectedAddOnIds)) window.location.href = cartPageHref();
+  }
+
+  // Full description: the long paragraphs, or the short one if there are none.
+  function paragraphsOf(product) {
+    return product.longDescription && product.longDescription.length ? product.longDescription : [product.description];
+  }
+
+  // ===== LEARN MORE: DISH DETAILS POP-UP =====
+  // Photo, name, full description, then the add-ons and reviews rows (the
+  // same builders as the home page: window.DishExtras in scripts/script.js),
+  // and a "$18.50 · Order now" bar. See components/dish-details.
+  function handleLearnMore(productId, opener) {
+    const product = productsById.get(productId);
+    if (!product || !window.DishDetails) return;
+    const config = (window.MENU_PAGE_CONFIG && window.MENU_PAGE_CONFIG.guide) || {};
+    const C = window.Catalog;
+    const entry = C ? C.getProduct(productId) : null; // catalog shape: add-ons with photos, reviews
+
+    window.DishDetails.open({
+      id: product.id,
+      name: product.name,
+      imageUrl: product.imageUrl,
+      imageAlt: product.imageAlt || product.name,
+      paragraphs: paragraphsOf(product),
+      priceText: window.ProductCard ? window.ProductCard.formatPrice(product.price, product.currency) : "",
+      isAvailable: product.isAvailable !== false,
+      labels: { order: config.orderLabel || "Order now", close: "Close dish details" },
+      opener,
+      onOrder: (id) => handleBuy(id, []),
+      renderExtras(container) {
+        const X = window.DishExtras;
+        if (!X || !entry) return;
+        const addOns = C.getAddOns(entry);
+        const reviews = C.getReviews(entry.id);
+        if (addOns.length) {
+          const section = X.buildAddOnsSection(entry, addOns);
+          container.appendChild(section);
+          X.initCarousel(section.querySelector(".addons__list"), section, "add-on");
+        }
+        if (reviews.length) {
+          const section = X.buildReviewsSection(entry, reviews);
+          container.appendChild(section);
+          X.initCarousel(section.querySelector(".reviews__list"), section, "review");
+        }
+      },
+    });
   }
 
   // ===== STEP 1: "WHAT ARE YOU CRAVING" + CAROUSEL =====
@@ -100,18 +151,20 @@
     const carousel = window.ProductCarousel.create({
       items: products,
       label: config.carouselLabel,
-      renderItem: (product) => window.ProductCard.create(product, { onBuy: handleBuy }),
+      renderItem: (product) => window.ProductCard.create(product, { onBuy: handleBuy, onAddToCart: handleAddToCart }),
       itemLabel: (product, i) => `Go to product ${i + 1}`,
     });
 
     target.replaceChildren(title, carousel);
   }
 
-  // ===== STEP 2: "LET US GUIDE YOU" (FEATURED, ZIG-ZAG) =====
+  // ===== STEP 2: "LET US GUIDE YOU" (EVERY DISH, ZIG-ZAG) =====
+  // Every dish gets a row with id "guide-<productId>", so the home page's
+  // "Learn more" links (menu.html#guide-<productId>) can land on it.
   function renderGuide(target, config, products) {
-    const featured = products.filter((p) => p.isFeatured);
+    const dishes = products;
     const section = target.closest("section");
-    if (!featured.length) {
+    if (!dishes.length) {
       if (section) section.hidden = true;
       return;
     }
@@ -123,7 +176,7 @@
     panel.appendChild(title);
 
     const list = el("ol", "mp-guide__list");
-    featured.forEach((product, i) => {
+    dishes.forEach((product, i) => {
       const item = el("li", "mp-guide__item");
       if (i > 0) {
         const divider = el("div", "mp-guide__divider");
@@ -133,7 +186,8 @@
 
       // even rows: image left / text right; odd rows: reversed
       const row = el("article", `mp-guide__row${i % 2 ? " mp-guide__row--reverse" : ""}`);
-      const nameId = `guide-${product.id}`;
+      row.id = `guide-${product.id}`;
+      const nameId = `guide-${product.id}-name`;
       row.setAttribute("aria-labelledby", nameId);
 
       const media = el("div", "mp-guide__media");
@@ -143,7 +197,7 @@
       name.id = nameId;
 
       const body = el("div", "mp-guide__body");
-      (product.longDescription || [product.description]).forEach((text) => body.appendChild(el("p", null, text)));
+      paragraphsOf(product).forEach((text) => body.appendChild(el("p", null, text))); // max 15 lines (CSS)
 
       const action = el("div", "mp-guide__action");
       const order = el("button", "mp-btn", config.orderLabel);
@@ -158,7 +212,8 @@
         learn.type = "button";
         learn.dataset.productId = product.id;
         learn.setAttribute("aria-label", `${config.learnMoreLabel}: ${product.name}`);
-        learn.addEventListener("click", () => handleLearnMore(product.id));
+        learn.setAttribute("aria-haspopup", "dialog");
+        learn.addEventListener("click", () => handleLearnMore(product.id, learn));
         action.appendChild(learn);
       }
 
@@ -222,6 +277,65 @@
     target.replaceChildren(label, list);
   }
 
+  // ===== JUMP TO A DISH =====
+  //   menu.html#guide-<productId>  -> that dish's row in "Let us guide you"
+  //                                   (home page "Learn more" + arrow)
+  //   menu.html#dish-<productId>   -> that dish's card in the "What are you
+  //                                   craving" carousel (footer dish links)
+  // Both are built by JavaScript after the page loads, so the browser's own
+  // jump finds nothing: this does it instead. The target stops below the
+  // sticky nav (scroll-margin-top in menu-page.css), gets keyboard focus and
+  // a short highlight (.is-target).
+  const HIGHLIGHT_MS = 2200;
+  let highlightTimer = 0;
+  let highlighted = null;
+
+  function highlight(node) {
+    if (highlighted) highlighted.classList.remove("is-target");
+    void node.offsetWidth; // restart the animation if it is the same one again
+    node.classList.add("is-target");
+    highlighted = node;
+    clearTimeout(highlightTimer);
+    highlightTimer = setTimeout(() => node.classList.remove("is-target"), HIGHLIGHT_MS);
+  }
+
+  function scrollToHashDish() {
+    let id = "";
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (err) { return; }
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
+    if (id.startsWith("guide-")) {
+      const row = document.getElementById(id);
+      if (!row || !row.classList.contains("mp-guide__row")) return;
+      row.tabIndex = -1;
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: "start", behavior });
+      highlight(row);
+      return;
+    }
+
+    if (id.startsWith("dish-")) {
+      const productId = id.slice("dish-".length);
+      const craving = mount("craving");
+      const card = craving && [...craving.querySelectorAll(".product-card")]
+        .find((c) => c.dataset.productId === productId);
+      if (!card) return;
+      // 1) the page: down to the carousel section (top of the menu page)
+      const section = craving.closest("section") || craving;
+      section.scrollIntoView({ block: "start", behavior });
+      // 2) the carousel: across to that card
+      const slide = card.closest(".product-carousel__slide");
+      const track = slide && slide.parentElement;
+      if (track && track.firstElementChild) {
+        const left = slide.offsetLeft - track.firstElementChild.offsetLeft;
+        track.scrollTo({ left: Math.min(left, track.scrollWidth - track.clientWidth), behavior });
+      }
+      card.tabIndex = -1;
+      card.focus({ preventScroll: true });
+      highlight(card);
+    }
+  }
+
   // ===== START-UP =====
   async function init() {
     const config = window.MENU_PAGE_CONFIG || {};
@@ -232,6 +346,10 @@
     if (mount("guide") && config.guide) renderGuide(mount("guide"), config.guide, products);
     if (mount("howto") && config.howToOrder) renderHowTo(mount("howto"), config.howToOrder);
     if (mount("steps") && config.steps) renderSteps(mount("steps"), config.steps, steps);
+
+    // after every section is built, so the page no longer grows above the row
+    requestAnimationFrame(scrollToHashDish);
+    window.addEventListener("hashchange", scrollToHashDish);
   }
 
   init();

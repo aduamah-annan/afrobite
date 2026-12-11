@@ -18,12 +18,12 @@ window.MENU_PAGE_CONFIG = {
   },
 
   // STEP 2: "Not sure what to get today? Let us guide you."
-  // Lists every product with isFeatured === true.
+  // Lists every dish; each row has id "guide-<productId>" (home page "Learn more" jumps there).
   guide: {
     title: "Not sure what to get today?",
     subtitle: "Let us guide you.",
     orderLabel: "Order now",
-    learnMoreLabel: "Learn more",   // not wired up yet: see handleLearnMore() in menu-page.js
+    learnMoreLabel: "Learn more",   // opens the dish details pop-up (handleLearnMore() in menu-page.js)
     meteors: true,                  // decorative falling meteors behind the panel
   },
 

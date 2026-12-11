@@ -107,6 +107,7 @@
   --hero-extra: 70px;  /* extra height added on top of the ratio */
   --dish-media-max: 778px;   /* widest the dish photo gallery gets */
   --gallery-dot: 8px;
+  --gallery-dot-sm: 6px;     /* add-ons / reviews dots: smaller than the photo dots */
   --dish-photo-inset: 6px;   /* phones: gap between the product photo and the screen edge */
   --dish-photo-top: 8px;     /* phones: gap between the card's top line and the photo */
   --addon-w: clamp(175px, 14.5vw, 250px); /* add-on image width (height = 21/16 of it) */
@@ -119,6 +120,16 @@
   --btn-pad-x: 20px;
   --icon-btn: 40px;
   --icon-btn-sm: 36px;
+  --icon-btn-xs: 28px;   /* add-ons / reviews arrows: smaller than the photo arrows */
+  --clr-arrow-bg:       hsl(0 0% 95%);   /* every left / right arrow button */
+  --clr-arrow-bg-hover: hsl(0 0% 91%);
+  --toggle-h:  30px;     /* "Show reviews" / "Hide reviews" button */
+  --toggle-fs: 12px;
+  --toggle-pad-x: 12px;
+  /* Phones (below 768px): EVERY "Buy now", "Order now" and "Learn more"
+     button, on every page (product-card.css and menu-page.css read these) */
+  --btn-mobile-h:  40px;
+  --btn-mobile-fs: 14px;
   --btn-lg-pad-y: 14px;
   --btn-lg-pad-x: 28px;
   --more-card-w: 420px;     /* "More dishes" glow card width */
@@ -1418,10 +1429,28 @@ textarea {
   border-radius: var(--radius-pill);
 }
 
-.dish-gallery__btn:disabled {
+/* Every left / right arrow button (hero slider, dish photos, add-ons,
+   reviews): light grey, one shade darker on hover / keyboard focus.
+   The menu page carousel and the product-card add-on arrows use the
+   same two colours (product-carousel.css, product-card.css). */
+.hero__arrow,
+.dish-gallery__btn {
+  color: var(--clr-text);
+  background: var(--clr-arrow-bg);
+}
+
+.hero__arrow:hover,
+.hero__arrow:focus-visible,
+.dish-gallery__btn:hover,
+.dish-gallery__btn:focus-visible {
+  background: var(--clr-arrow-bg-hover);
+}
+
+.dish-gallery__btn:disabled,
+.dish-gallery__btn:disabled:hover {
   opacity: 0.3;
   cursor: default;
-  background: var(--clr-accent);
+  background: var(--clr-arrow-bg);
 }
 
 /* Content: vertically centered, left-aligned, stacked */
@@ -1586,9 +1615,10 @@ textarea {
     scale: var(--tap-scale);
   }
 
-  /* "Show reviews" stays solid lime after a tap (no leftover hover shade) */
+  /* "Show reviews" stays unfilled after a tap (no leftover hover shade) */
   .dish-extras__toggle:not([aria-expanded="true"]):hover {
-    background: var(--clr-accent);
+    background: transparent;
+    border-color: var(--clr-border-strong);
   }
 }
 
@@ -1659,15 +1689,31 @@ textarea {
   position: absolute;
   right: 0;
   bottom: 0;
-  height: var(--icon-btn-sm);
-  padding: 0 var(--space-4);
-  font-size: var(--fs-sm);
+  height: var(--toggle-h);
+  padding: 0 var(--toggle-pad-x);
+  font-size: var(--toggle-fs);
+  border: 1px solid transparent; /* same size in both states */
   border-radius: var(--radius-pill);
+}
+
+/* "Show reviews": no fill, thin border, dark text */
+.dish-extras__toggle:not([aria-expanded="true"]) {
+  color: var(--clr-text);
+  background: transparent;
+  border-color: var(--clr-border-strong);
+  transition: background-color var(--duration) ease, border-color var(--duration) ease;
+}
+
+.dish-extras__toggle:not([aria-expanded="true"]):hover,
+.dish-extras__toggle:not([aria-expanded="true"]):focus-visible {
+  background: var(--clr-ghost-hover);
+  border-color: var(--clr-text);
 }
 
 .dish-extras__toggle[aria-expanded="true"] {
   color: var(--clr-btn-text); /* red button keeps its white text */
   background: var(--clr-danger);
+  border-color: var(--clr-danger);
 }
 
 
@@ -1749,6 +1795,22 @@ textarea {
 .carousel-controls__buttons {
   display: flex;
   gap: var(--space-2);
+}
+
+/* Hierarchy: add-ons / reviews controls are smaller than the dish photo
+   gallery controls above them (arrows and dots). */
+.carousel-controls {
+  --gallery-dot: var(--gallery-dot-sm);
+}
+
+.carousel-controls .dish-gallery__btn {
+  width: var(--icon-btn-xs);
+  height: var(--icon-btn-xs);
+}
+
+.carousel-controls .dish-gallery__btn svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* Reviews: a sideways-scrolling row of grey cards, as tall as an add-on card */
@@ -1908,11 +1970,15 @@ textarea {
   .dish-card__media {
     justify-self: stretch;
     width: 100%;
+    container-type: inline-size; /* lets the photo height use its width (cqw) */
   }
 
-  /* Portrait 4:5 photo, 6px from the screen edges, softer 6px corners */
+  /* 16:15 photo plus 20px (--dish-photo-extra), 6px from the screen
+     edges, softer 6px corners */
   .dish-gallery__track {
-    aspect-ratio: 4 / 5;
+    --dish-photo-extra: 20px;
+    aspect-ratio: auto;
+    height: calc(100cqw * 15 / 16 + var(--dish-photo-extra));
     border-radius: var(--radius-md);
   }
 
@@ -1940,11 +2006,15 @@ textarea {
   }
 
   .dish-card__title {
-    font-size: var(--fs-xl);
+    font-size: 17px;
   }
 
   .dish-card__price {
     justify-self: end;
+  }
+
+  .dish-card__price-amount {
+    font-size: var(--fs-xl); /* 20px */
   }
 
   /* Keep the label for screen readers only */
@@ -1967,18 +2037,27 @@ textarea {
     font-size: var(--fs-sm);
   }
 
-  /* Icon button + primary button filling the rest; secondary hidden */
+  /* Icon button + primary button filling the rest; secondary hidden.
+     8px above (was 16px): description -> buttons = 8px row gap + 8px = 16px */
   .dish-card__actions {
     display: flex;
     flex-wrap: nowrap;
     gap: var(--space-3);
+    margin-top: var(--space-2);
   }
 
-  /* Round, same height as the Buy now pill next to it */
+  /* Buy now: the shared phone button size (same on every page) */
+  .dish-card__actions .btn {
+    height: var(--btn-mobile-h);
+    padding-block: 0;
+    font-size: var(--btn-mobile-fs);
+  }
+
+  /* Round "Learn more", same height as the Buy now pill next to it */
   .dish-card__actions .dish-card__icon-btn {
     display: inline-flex;
-    width: calc(var(--fs-md) * var(--lh-tight) + 2 * var(--btn-lg-pad-y) + 2px);
-    height: calc(var(--fs-md) * var(--lh-tight) + 2 * var(--btn-lg-pad-y) + 2px);
+    width: var(--btn-mobile-h);
+    height: var(--btn-mobile-h);
     padding: 0;
     border-width: 0.5px;
     border-color: var(--clr-text);
@@ -2000,10 +2079,13 @@ textarea {
 
   /* Extras: always toggle mode. Add-ons fill the width; "Show reviews"
      slides them fully off to the left and brings the reviews in. */
+  /* Divider line: the same 19px above it (from the buttons) and below it
+     (to "Add-ons"), was 24px each */
   .dish-extras {
     --extras-gap: 16px;
-    margin-top: var(--space-5);
-    padding-top: var(--space-5);
+    --extras-line-space: 19px;
+    margin-top: var(--extras-line-space);
+    padding-top: var(--extras-line-space);
   }
 
   .dish-extras__title {
@@ -2029,7 +2111,7 @@ textarea {
     translate: calc(-100% - var(--extras-gap)) 0;
   }
 
-  /* Reviews toggle: "Show reviews" = black with white text;
+  /* Reviews toggle: "Show reviews" = no fill, thin border;
      "Hide reviews" = no fill, thin border, black text */
   .dish-extras__toggle {
     right: 0;
@@ -2132,7 +2214,7 @@ textarea {
   }
 
   .carousel-controls {
-    min-height: var(--icon-btn-sm); /* keeps the row level with the star button */
+    min-height: var(--toggle-h); /* keeps the row level with the "Show reviews" button */
   }
 }
 
@@ -2329,8 +2411,7 @@ body:has(.menu-page) {
   color: var(--footer-icon);
 }
 
-.footer-social__link,
-.footer-icon--phone {
+.footer-social__link {
   width: var(--footer-icon-size);
   height: var(--footer-icon-size);
 }
@@ -2357,19 +2438,13 @@ body:has(.menu-page) {
   fill: var(--footer-icon-glyph);
 }
 
-/* --- Right column: Support --- */
+/* --- Right column: Contact us --- */
 .footer-support {
   min-width: 0;
 }
 
+/* "Contact us": plain text in the heading style, then the form */
 .footer-support__heading {
-  margin-bottom: var(--footer-heading-gap);
-}
-
-.footer-support__contact {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   margin-bottom: 16px;
 }
 

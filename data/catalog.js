@@ -36,7 +36,7 @@
    @property {string[]} [tags]           for search later, e.g. ["spicy", "chicken"]
    @property {string[]} [ingredients]    for "Know what is in your meal"
    @property {boolean}  isAvailable      false = "Sold out"
-   @property {boolean}  isFeatured       true = shown in the menu page "Let us guide you" section
+   @property {boolean}  isFeatured       highlighted dish (the menu page "Let us guide you" section now lists every dish)
    @property {number}   orderCount       times ordered (SAMPLE numbers); home page shows the top 3
    @property {number}   sortOrder        menu order, lower first; ties keep file order
 

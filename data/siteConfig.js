@@ -27,7 +27,7 @@ window.SITE_CONFIG = {
       label: "Search",
     },
     // Shown in the bar on phones only (desktop shows the full links).
-    mobileLink: { label: "Shop", href: "menu.html" },
+    mobileLink: { label: "Menu", href: "menu.html" },
     cart: {
       href: "customize-meal.html", // the cart page ("Customize your meal")
       count: 0,                    // shown until a saved cart exists (see storageKey)

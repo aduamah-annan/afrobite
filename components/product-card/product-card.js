@@ -10,7 +10,8 @@
        onBuy(productId, selectedAddOnIds) { ... },
        onAddOnToggle(productId, addOnId, isSelected, selectedAddOnIds) { ... }, // optional
        buttonLabel: "Buy now",                                     // optional
-       onAddToCart(productId, selectedAddOnIds) { ... },           // optional ("+" button)
+       onAddToCart(productId, selectedAddOnIds) { ... },           // optional ("+" button);
+                                   // return true and the button shows "✓ Added" for a moment
      });
      grid.appendChild(card);
 
@@ -48,8 +49,9 @@
  * @property {(productId: string, selectedAddOnIds: string[]) => void} [onBuy]
  * @property {(productId: string, addOnId: string, isSelected: boolean, selectedAddOnIds: string[]) => void} [onAddOnToggle]
  * @property {string} [buttonLabel]     Defaults to "Buy now".
- * @property {(productId: string, selectedAddOnIds: string[]) => void} [onAddToCart]  The round "+" button. Not wired up yet.
+ * @property {(productId: string, selectedAddOnIds: string[]) => boolean|void} [onAddToCart]  The round "+" button. Return true when the dish was added: the button then shows "✓ Added" briefly.
  * @property {string} [addToCartLabel]  Defaults to "Add to cart".
+ * @property {string} [addedLabel]      Defaults to "Added" (shown after a successful add).
  * @property {string} [soldOutLabel]    Defaults to "Sold out".
  * @property {string} [placeholderSrc]  Fallback image, relative to the page.
  * @property {string} [locale]          For price formatting. Defaults to the browser's locale.
@@ -62,6 +64,7 @@
   const DEFAULTS = {
     buttonLabel: "Buy now",
     addToCartLabel: "Add to cart",
+    addedLabel: "Added",
     soldOutLabel: "Sold out",
     placeholderSrc: "assets/images/placeholder-dish.svg",
     headingLevel: "h3",
@@ -428,17 +431,30 @@
     add.setAttribute("aria-label", `${opts.addToCartLabel}: ${product.name}`);
     const addIcon = el("span", "product-card__add-icon");
     addIcon.appendChild(icon("M6 1.5v9M1.5 6h9", "product-card__add-plus"));
+    addIcon.appendChild(icon("M2 6.4 4.8 9 10 3", "product-card__add-check"));
     const addLabel = el("span", "product-card__add-label", opts.addToCartLabel);
     addLabel.setAttribute("aria-hidden", "true"); // the aria-label already says it
     add.append(addIcon, addLabel);
+    let reveal = null;
+    let addedTimer = 0;
     add.addEventListener("click", () => {
-      // TODO: add-to-cart behaviour comes later; the hook is here for it
-      if (typeof opts.onAddToCart === "function") opts.onAddToCart(product.id, [...selected]);
+      if (typeof opts.onAddToCart !== "function") return;
+      if (opts.onAddToCart(product.id, [...selected]) !== true) return;
+      // "✓ Added" for a moment (the page announces it to screen readers)
+      clearTimeout(addedTimer);
+      addLabel.textContent = opts.addedLabel;
+      add.classList.add("is-added");
+      if (reveal) reveal.open("added", ADDED_MS);
+      addedTimer = setTimeout(() => {
+        add.classList.remove("is-added");
+        // swap the text back once the pill has closed
+        setTimeout(() => { if (!add.classList.contains("is-added")) addLabel.textContent = opts.addToCartLabel; }, ADDED_RESET_MS);
+      }, ADDED_MS);
     });
 
     actions.append(buy, add);
     card.appendChild(actions);
-    if (isAvailable) createAddReveal(card, add);
+    if (isAvailable) reveal = createAddReveal(card, add);
 
     return card;
   }
@@ -464,6 +480,8 @@
     reenterOpenMs: { mouse: 3000, touch: 5000 },
     inViewRatio:   0.6,           // how much of the card must be on screen
   };
+  const ADDED_MS = 1500;       // "✓ Added" stays this long after a successful add
+  const ADDED_RESET_MS = 450;  // then the label switches back once the pill has closed
   const hasMouse = window.matchMedia("(hover: hover) and (pointer: fine)");
   const device = () => (hasMouse.matches ? "mouse" : "touch");
 
@@ -543,6 +561,7 @@
     const api = { open };
     revealers.add(api);
     if (loadRevealDone) open("load", REVEAL.loadOpenMs[device()]); // card added after the page-load moment
+    return api;
   }
 
   window.ProductCard = { create: createProductCard, updateAddOns, formatPrice };

@@ -20,9 +20,9 @@
   --pcar-arrow-gap:      31px;  /* clear space between an arrow and the cards */
   --pcar-arrow-max-out:  100vw; /* cap on how far an arrow may sit outside the cards
                                    (a page can set this to its side padding) */
-  --pcar-arrow-bg-hover:    #111111;
-  --pcar-arrow-color-hover: #ffffff;
-  --pcar-arrow-bg:       #ffffff;
+  --pcar-arrow-bg-hover:    var(--clr-arrow-bg-hover, hsl(0 0% 91%)); /* same as every arrow button */
+  --pcar-arrow-color-hover: #111111;
+  --pcar-arrow-bg:       var(--clr-arrow-bg, hsl(0 0% 95%));
   --pcar-arrow-border:   #e0e0e0;
   --pcar-arrow-color:    #111111;
   --pcar-arrow-shadow:   0 4px 14px rgb(0 0 0 / 0.10);
@@ -118,7 +118,6 @@
   right: max(calc(-1 * (var(--pcar-arrow-size) + var(--pcar-arrow-gap))), calc(-1 * var(--pcar-arrow-max-out)));
 }
 .product-carousel__arrow:hover {
-  border-color: var(--pcar-arrow-bg-hover);
   background: var(--pcar-arrow-bg-hover);
   box-shadow: var(--pcar-arrow-shadow-hover);
   color: var(--pcar-arrow-color-hover);

@@ -6,7 +6,7 @@
 
    Features (each in its own named function):
      renderHomeDishes    – builds the dish cards from data/catalog.js (window.Catalog)
-     initHomeBuy         – "Buy now" on a dish card adds it to the shared cart
+     initHomeBuy         – "Buy now" adds the dish to the shared cart, then opens customize-meal.html
      initFooterMenuLinks – footer "Menu" links from the catalog (every page)
      initImageFallbacks  – grey labelled slot when an image/video fails
      initHero            – renders the announcement board (+ slider)
@@ -898,11 +898,13 @@ const HOME_TEXT = {
   buy: "Buy now",
   soldOut: "Sold out",
   learnMore: "Learn more",
-  learnMoreHref: "menu.html",
+  // "Learn more" + the arrow: the dish's row in the menu page's "Let us guide you" section
+  learnMoreHref: (id) => `menu.html#guide-${encodeURIComponent(id)}`,
+  // "Buy now": the cart / "Customize your meal" page
+  buyHref: () => window.SITE_CONFIG?.header?.cart?.href || "customize-meal.html",
   addOnsTitle: "Add-ons",
   reviewsTitle: "Customer reviews",
   empty: "No dishes are available right now. Please check back soon.",
-  added: (name) => `${name} added to your cart.`,
 };
 const PLACEHOLDER_IMG = "assets/images/placeholder-dish.svg";
 const STAR_PATH = "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z";
@@ -970,7 +972,7 @@ function buildDishBlock(product) {
 
   const actions = createEl("div", "dish-card__actions");
   const details = createEl("a", "btn btn--icon btn--ghost dish-card__icon-btn");
-  details.href = HOME_TEXT.learnMoreHref;
+  details.href = HOME_TEXT.learnMoreHref(product.id);
   details.setAttribute("aria-label", `${product.name}: ${HOME_TEXT.learnMore}`);
   details.append(createIcon(["M5 12h14M13 6l6 6-6 6"]));
 
@@ -982,7 +984,7 @@ function buildDishBlock(product) {
   if (isAvailable) buy.setAttribute("aria-label", `${HOME_TEXT.buy}: ${product.name}`);
 
   const learn = createEl("a", "btn btn--ghost dish-card__secondary");
-  learn.href = HOME_TEXT.learnMoreHref;
+  learn.href = HOME_TEXT.learnMoreHref(product.id);
   learn.append(document.createTextNode(`${HOME_TEXT.learnMore} `), createIcon(["M7 17 17 7M8 7h9v9"]));
   learn.setAttribute("aria-label", `${HOME_TEXT.learnMore}: ${product.name}`);
 
@@ -1002,6 +1004,10 @@ function buildDishBlock(product) {
   }
   return block;
 }
+
+// Shared with the menu page's "Learn more" pop-up (components/dish-details),
+// so add-ons and reviews look and behave the same on both pages.
+window.DishExtras = { buildAddOnsSection, buildReviewsSection, initCarousel };
 
 function buildAddOnsSection(product, addOns) {
   const section = createEl("section", "addons");
@@ -1068,40 +1074,92 @@ function buildReviewsSection(product, reviews) {
 }
 
 // "Buy now" on a home dish card: adds the dish (no add-ons) to the shared
-// cart saved in the browser, updates the header badge and announces it.
+// cart saved in the browser, then goes straight to the "Customize your
+// meal" page, where the customer picks add-ons, quantities or more dishes.
 function initHomeBuy() {
   const list = document.querySelector(".menu__list[data-home-limit]");
   if (!list || !window.CartStore || !window.Catalog) return;
-  const announcer = createEl("p", "visually-hidden");
-  announcer.setAttribute("aria-live", "polite");
-  document.body.append(announcer);
 
   list.addEventListener("click", (event) => {
     const button = event.target.closest(".dish-card__primary[data-product-id]");
     if (!button || button.disabled) return;
     const product = window.Catalog.getProduct(button.dataset.productId);
     if (!product || product.isAvailable === false) return;
-    const count = window.CartStore.addProduct(product.id, []);
-    if (window.SiteHeader) window.SiteHeader.setCartCount(count);
-    announcer.textContent = HOME_TEXT.added(product.name);
+    window.CartStore.addProduct(product.id, []);
+    button.disabled = true; // no double add while the next page loads
+    window.location.href = HOME_TEXT.buyHref();
+  });
+  // Back button (page restored from cache): make the buttons usable again.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    list.querySelectorAll(".dish-card__primary[data-product-id]").forEach((btn) => {
+      const product = window.Catalog.getProduct(btn.dataset.productId);
+      btn.disabled = !product || product.isAvailable === false;
+    });
   });
 }
 
-// Footer "Menu" group: links to the first dishes (by sortOrder) on every
-// page that loads the catalog. Without it, the links in the HTML stay.
-const FOOTER_MENU_LINKS = 2;
+// Footer "Menu" group, on every page that loads the catalog (without it,
+// the links in the HTML stay). Sold-out dishes are never listed.
+//   - showAllUpTo dishes or fewer in the catalog: every dish is listed.
+//   - more than that: only the `top` most-ordered dishes (DishRanking in
+//     scripts/algorithms.js, from each dish's orderCount), then a
+//     "All dishes" link to the menu page.
+// Each dish opens the menu page at its card in the "What are you craving"
+// carousel (menu.html#dish-<id>, handled in scripts/pages/menu-page.js).
+const FOOTER_MENU = {
+  showAllUpTo: 5,
+  top: 4,
+  moreLabel: "All dishes",
+  moreHref: "menu.html",
+  dishHref: (id) => `menu.html#dish-${encodeURIComponent(id)}`,
+  maxWords: 5,      // longer dish names are cut to this many words + "..."
+  ellipsis: "...",
+};
+
+// "Waakye Special with Gari, Spaghetti, Boiled ..." -> "Waakye Special with Gari, Spaghetti..."
+// (a comma or other punctuation left at the cut is dropped first).
+function shortName(name) {
+  const words = String(name).trim().split(/\s+/);
+  if (words.length <= FOOTER_MENU.maxWords) return words.join(" ");
+  return words.slice(0, FOOTER_MENU.maxWords).join(" ").replace(/[\s,;:.\-–—&]+$/, "") + FOOTER_MENU.ellipsis;
+}
 function initFooterMenuLinks() {
   if (!window.Catalog) return;
   const list = document.querySelector('.footer-group[aria-label="Menu"] .footer-links');
-  const dishes = window.Catalog.products().filter((p) => p.isAvailable !== false).slice(0, FOOTER_MENU_LINKS);
-  if (!list || dishes.length === 0) return;
-  list.replaceChildren(...dishes.map((dish) => {
+  if (!list) return;
+  const all = window.Catalog.products();
+  const available = all.filter((p) => p.isAvailable !== false);
+  if (available.length === 0) return;
+
+  // the limit counts every dish in the catalog; sold-out ones are just not listed
+  let dishes = available;
+  const showMore = all.length > FOOTER_MENU.showAllUpTo;
+  if (showMore) {
+    const ranked = window.DishRanking
+      ? window.DishRanking.rankDishes(available.map((p, index) => ({ ...p, index })))
+      : [...available].sort((a, b) => (Number(b.orderCount) || 0) - (Number(a.orderCount) || 0));
+    dishes = ranked.slice(0, FOOTER_MENU.top);
+  }
+
+  const link = (text, href) => {
     const li = createEl("li");
-    const a = textEl("a", null, dish.name);
-    a.href = "menu.html";
+    const a = textEl("a", null, text);
+    a.href = href;
     li.append(a);
     return li;
-  }));
+  };
+  const items = dishes.map((dish) => {
+    const li = link(shortName(dish.name), FOOTER_MENU.dishHref(dish.id));
+    const a = li.firstElementChild;
+    if (a.textContent !== dish.name) {
+      a.title = dish.name;                    // full name on hover
+      a.setAttribute("aria-label", dish.name); // and for screen readers
+    }
+    return li;
+  });
+  if (showMore) items.push(link(FOOTER_MENU.moreLabel, FOOTER_MENU.moreHref));
+  list.replaceChildren(...items);
 }
 
 
