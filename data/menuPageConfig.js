@@ -7,24 +7,55 @@
    ================================================================== */
 
 window.MENU_PAGE_CONFIG = {
-  // STEP 1: "What are you craving for Today!!"
+  // STEP 1: "What are you Craving for Today!!"
   // The heading renders as: before + " " + emphasis + " " + after,
   // with `emphasis` shown bigger and bolder.
   craving: {
     before: "What are you",
-    emphasis: "craving",
+    emphasis: "Craving",
     after: "for Today!!",
     carouselLabel: "Today's dishes",
   },
 
-  // STEP 2: "Not sure what to get today? Let us guide you."
-  // Lists every dish; each row has id "guide-<productId>" (home page "Learn more" jumps there).
+  // STEP 2: "Not sure about what to get today? Let us guide you."
+  // Lists the dishes (paged, see pageSize); each row has id "guide-<productId>" (home page "Learn more" jumps there).
   guide: {
-    title: "Not sure what to get today?",
+    title: "Not sure about what to get today?",
     subtitle: "Let us guide you.",
     orderLabel: "Order now",
-    learnMoreLabel: "Learn more",   // opens the dish details pop-up (handleLearnMore() in menu-page.js)
+    learnMoreLabel: "Learn more",   // link under each dish's text; opens the dish details pop-up (handleLearnMore() in menu-page.js)
+    readReviewsLabel: "Read reviews", // pop-up: link at the right of the Order now bar, scrolls to the reviews
     meteors: true,                  // decorative falling meteors behind the panel
+
+    // Paging: only the `pageSize` most popular dishes show at first; each
+    // "View more" click shows `pageSize` more. Hidden when nothing is left.
+    pageSize: 4,
+    viewMoreLabel: "View more",
+    viewMoreAriaLabel: "View {count} more dishes",   // read by screen readers
+    viewMoreStatus: "Showing {shown} of {total} dishes",
+
+    // Search + category chips above the list (renderGuide in menu-page.js).
+    // Searches each dish's name, category, tags, ingredients and description;
+    // only the matching dishes are shown, best match first, then by popularity.
+    search: {
+      label: "Search dishes",
+      placeholder: "To find dishes quickly, search here",
+      submitLabel: "Search",
+      chipsLabel: "Filter by type",
+      allLabel: "All",
+      // chip text per catalog category; a category not listed here is capitalised
+      categoryLabels: { rice: "Rice", soup: "Soup", fish: "Fish", couscous: "Couscous", snack: "Snacks" },
+      // "{count} {noun}" + " for “{query}”" + " in {category}"
+      results: "{count} {noun}",
+      forQuery: " for “{query}”",
+      inCategory: " in {category}",
+      nounOne: "dish",
+      nounMany: "dishes",
+      clearLabel: "Clear search",
+      emptyTitle: "No dishes match your search",
+      emptyText: "Try another word, like a meat, a spice or a country. Or try one of our most popular dishes:",
+      suggestionCount: 3,
+    },
   },
 
   // STEP 3: "How to order a meal" video

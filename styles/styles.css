@@ -50,10 +50,11 @@
   --clr-star:          hsl(0 0% 7%);        /* filled rating star */
   --clr-star-empty:    hsl(0 0% 80%);       /* empty rating star */
   --clr-on-media:      hsl(0 0% 100%);      /* text placed over images */
-  --clr-brand:         hsla(29, 82%, 54%, 1); /* orange: nav cart icon + logo star */
+  --clr-brand:         hsla(29, 100%, 52%, 1); /* bright orange: nav cart icon, logo star, highlighted text */
   --clr-highlight:     var(--clr-brand);     /* current page link in the nav */
   --clr-accent:        hsla(86, 100%, 63%, 1); /* lime: every filled (solid) button */
   --clr-accent-hover:  hsla(86, 100%, 55%, 1);
+  --clr-success:       hsl(145 63% 32%);       /* deep green: "✓ Added" text + border (readable on white) */
   --clr-on-accent:     hsl(0 0% 7%);         /* text/icons on lime buttons (white is unreadable on lime) */
 
   /* Spacing scale */
@@ -1845,6 +1846,38 @@ textarea {
   overflow: hidden;
   background: var(--clr-review-bg);
   border-radius: var(--radius-lg);
+}
+
+/* Last card when a dish has more reviews than the row shows: no fill,
+   just an outline, "View more" in the middle. The whole card is the link. */
+.review-card--view-more {
+  position: relative;
+  align-self: stretch; /* as tall as the review cards beside it */
+  justify-content: center;
+  align-items: center;
+  background: none;
+  border: 1px solid var(--clr-border);
+}
+.review-card__view-more {
+  font-weight: var(--fw-bold);
+  color: var(--clr-text);
+  text-align: center;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--duration, 200ms) ease;
+}
+.review-card__view-more::after { /* stretches the link over the whole card */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.review-card--view-more:hover .review-card__view-more { text-decoration-color: currentColor; }
+.review-card__view-more:focus-visible { outline: none; }
+.review-card--view-more:focus-within { outline: 2px solid var(--clr-text); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .review-card__view-more { transition: none; }
 }
 
 /* Avatar | name + stars | "See all" (right, only when the text is cut) */

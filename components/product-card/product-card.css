@@ -73,6 +73,8 @@
   /* Motion */
   --pc-transition:     150ms ease;
   --pc-add-transition: 380ms cubic-bezier(.2, .7, .2, 1); /* "+" opening/closing */
+  --pc-success:        var(--clr-success, hsl(145 63% 32%)); /* "✓ Added": text, icon, border */
+  --pc-btn-border:     1px; /* outline buttons ("+ Add to cart") and add-on circles */
 
   /* Add-ons scroll buttons */
   --pc-addon-list-pad-x:      2px;   /* side padding inside the add-ons scroller */
@@ -277,7 +279,7 @@
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
-  border: 1.5px solid currentColor;
+  border: var(--pc-btn-border) solid currentColor;
   border-radius: 50%;
   transition: background-color var(--pc-transition), border-color var(--pc-transition);
 }
@@ -483,9 +485,9 @@
   box-sizing: border-box;
   width: var(--pc-add-width);
   height: var(--pc-btn-height);
-  padding: 0 calc((var(--pc-add-width) - 3px - 16px) / 2); /* centres the 16px icon when closed */
+  padding: 0 calc((var(--pc-add-width) - 2 * var(--pc-btn-border) - 16px) / 2); /* centres the 16px icon when closed */
   overflow: hidden;
-  border: 1.5px solid var(--pc-black);
+  border: var(--pc-btn-border) solid var(--pc-black);
   border-radius: var(--pc-radius-pill);
   background: var(--pc-white);
   color: var(--pc-black);
@@ -494,7 +496,15 @@
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  transition: width var(--pc-add-transition), box-shadow var(--pc-transition);
+  transition: width var(--pc-add-transition), box-shadow var(--pc-transition),
+    border-color var(--pc-transition), color var(--pc-transition);
+}
+/* "✓ Added": border, tick and word turn green, then back to black.
+   Centred, because the pill keeps the wider "Add to cart" width. */
+.product-card__add.is-added {
+  justify-content: center;
+  border-color: var(--pc-success);
+  color: var(--pc-success);
 }
 .product-card__add.is-open {
   width: var(--pc-add-open-width, 150px);
@@ -536,6 +546,15 @@
   opacity: 0;
   transition: opacity 200ms ease;
 }
+
+/* Always open (createAddButton({ expanded: true })): "+ Add to cart"
+   all the time, then "✓ Added" for a moment; never closes to a circle. */
+.product-card__add--expanded {
+  justify-content: center;
+  width: auto;
+  padding-inline: var(--pc-add-expanded-pad-x, 18px);
+}
+.product-card__add--expanded .product-card__add-label { opacity: 1; }
 .product-card__add.is-open .product-card__add-label {
   opacity: 1;
   transition-delay: 120ms; /* text appears once there's room for it */

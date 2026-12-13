@@ -1,0 +1,486 @@
+/* ==================================================================
+   reviews.css – Customer reviews page (reviews.html)
+   ------------------------------------------------------------------
+   Built by scripts/pages/reviews.js. Shared nav + footer come from
+   styles/styles.css; the round "+" from product-card.css.
+   Every size and colour is a token below, so it restyles in one place.
+
+   Layout
+     Desktop (above 1024px): photo | name, price, buttons; then the rating
+       summary (score | star bars); then a 2-column grid of reviews.
+     Tablet (768–1024px): the same, slimmer.
+     Mobile (below 768px): small photo beside the name; buttons under it;
+       summary stacked; reviews in one column; chips scroll sideways.
+   ================================================================== */
+
+:root {
+  /* colours (site tokens from styles.css) */
+  --rv-text:        var(--clr-text, hsl(0 0% 7%));
+  --rv-muted:       var(--clr-text-muted, hsl(0 0% 40%));
+  --rv-link:        hsl(0 0% 33%);                 /* link-style buttons: a little lighter than text */
+  --rv-line:        var(--clr-border, hsl(0 0% 90%));
+  --rv-line-strong: #c9c9c9;                       /* chip borders (= menu page) */
+  --rv-avatar-bg:   hsl(0 0% 88%);                 /* review avatar: grey circle... */
+  --rv-avatar-fg:   hsl(0 0% 100%);                /* ...with a white person */
+  --rv-review-star: hsl(36 100% 50%);              /* review stars: warm orange-gold */
+  --rv-review-star-empty: hsl(0 0% 85%);
+  --rv-bar-track:   hsl(0 0% 90%);
+  --rv-bar-fill:    var(--clr-star, hsl(0 0% 7%));
+  --rv-star:        var(--clr-star, hsl(0 0% 7%));
+  --rv-star-empty:  var(--clr-star-empty, hsl(0 0% 80%));
+  --rv-chip-active-bg:   hsl(38 100% 58%); /* selected chip: a softer, less red orange than the nav's */
+  --rv-chip-active-text: var(--clr-text, hsl(0 0% 7%));
+
+  /* type */
+  --rv-font:        "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --rv-fs-eyebrow:  13px;
+  --rv-fs-name:     clamp(26px, 1rem + 1.6vw, 40px);
+  --rv-fs-price:    20px;
+  --rv-fs-score:    clamp(48px, 2rem + 2vw, 64px);
+  --rv-fs-body:     15px;
+  --rv-fs-small:    13px;
+
+  /* sizes + spacing */
+  --rv-container:   960px;
+  --rv-pad:         var(--container-pad, clamp(24px, 4vw, 64px));
+  --rv-section-gap: clamp(32px, 1.5rem + 2vw, 56px);
+  --rv-media:       200px;   /* dish photo (square) */
+  --rv-media-radius: 20px;
+  --rv-avatar:      34px;   /* review avatar */
+  --rv-review-gap:  32px;   /* between reviews */
+  --rv-review-max:  760px;  /* review text stays a comfortable reading width */
+  --rv-review-lines: 6;     /* phones: lines before "Read more" */
+  --rv-fs-review-name: 14px;
+  --rv-fs-review-meta: 13px;
+  --rv-fs-review:   15px;
+  --rv-btn-h:       46px;
+  --rv-btn-pad-x:   28px;
+  --rv-btn-fs:      15px;
+  --rv-chip-h:      34px;
+  --rv-bar-h:       8px;
+  --rv-tools-pad:   10px;    /* sticky filter bar: space above/below the chips */
+  --rv-nav-slide:   250ms;   /* = .nav--autohide transition in styles.css */
+}
+
+.reviews-page {
+  font-family: var(--rv-font);
+  color: var(--rv-text);
+}
+.rv-container {
+  box-sizing: content-box;
+  max-width: var(--rv-container);
+  margin-inline: auto;
+  padding-inline: var(--rv-pad);
+}
+.rv-section { padding-top: var(--rv-section-gap); }
+.rv-top { padding-top: 20px; }
+.rv-reviews { padding-bottom: calc(var(--rv-section-gap) * 1.5); }
+.rv-section[hidden] { display: none; }
+
+/* ===== shared: lime pill button, link-style button ===== */
+.rv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--rv-btn-h);
+  padding: 0 var(--rv-btn-pad-x);
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--clr-accent, hsla(86, 100%, 63%, 1));
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.12);
+  color: var(--clr-on-accent, hsl(0 0% 7%));
+  font: inherit;
+  font-size: var(--rv-btn-fs);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+.rv-btn:hover {
+  background: var(--clr-accent-hover, hsla(86, 100%, 55%, 1));
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-btn-hover, 0 0 0 3px hsl(86 100% 63% / 0.3), 0 4px 14px hsl(0 0% 0% / 0.1));
+}
+.rv-btn:active { transform: translateY(1px); box-shadow: none; }
+.rv-btn:focus-visible { outline: 2px solid var(--rv-text); outline-offset: 3px; }
+.rv-btn:disabled { opacity: 0.45; transform: none; box-shadow: none; cursor: not-allowed; }
+
+/* Bold, a little lighter than the text. Mouse: underline + darker on
+   hover. Touch screens: always a thin underline. (= menu "Learn more") */
+.rv-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--rv-link);
+  font: inherit;
+  font-size: var(--rv-fs-body);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+.rv-text-link--strong { color: var(--rv-text); text-decoration-color: currentColor; }
+@media (hover: hover) {
+  .rv-text-link:hover { color: var(--rv-text); text-decoration-color: currentColor; }
+  .rv-text-link--strong:hover { text-decoration-thickness: 2.5px; }
+}
+@media (hover: none) {
+  .rv-text-link { text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+}
+.rv-text-link:focus-visible { outline: 2px solid var(--rv-text); outline-offset: 3px; color: var(--rv-text); }
+
+/* ===== SECTION 2: back link + dish ===== */
+.rv-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding: 4px 0;
+  border-radius: 4px;
+  color: var(--rv-link);
+  font-size: var(--rv-fs-small);
+  font-weight: 700;
+  text-decoration: none;
+}
+.rv-back:hover { color: var(--rv-text); text-decoration: underline; text-underline-offset: 4px; }
+.rv-back:focus-visible { outline: 2px solid var(--rv-text); outline-offset: 3px; }
+
+.rv-dish {
+  display: grid;
+  grid-template-columns: var(--rv-media) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 1rem + 2vw, 40px);
+}
+.rv-dish__media {
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--rv-media-radius);
+  background: var(--clr-placeholder, hsl(0 0% 85%));
+}
+.rv-dish__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.rv-dish__info { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.rv-dish__title { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.rv-dish__eyebrow {
+  color: var(--rv-muted);
+  font-size: var(--rv-fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rv-dish__name {
+  font-size: var(--rv-fs-name);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere; /* very long dish names wrap instead of overflowing */
+}
+.rv-dish__price { margin: 0; font-size: var(--rv-fs-price); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rv-dish__unit { color: var(--rv-muted); font-size: var(--rv-fs-small); font-weight: 400; }
+.rv-dish__actions {
+  /* the product card's "+" takes this row's button size */
+  --pc-btn-height: var(--rv-btn-h);
+  --pc-add-width: var(--pc-btn-height);
+  --pc-fs-btn: var(--rv-btn-fs);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ===== SECTION 3: rating summary ===== */
+.rv-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 1rem + 4vw, 72px);
+}
+/* thin divider above the summary, as wide as the content (not the gutters) */
+.rv-summary-section > .rv-container {
+  padding-top: var(--rv-section-gap);
+  background: linear-gradient(var(--rv-line), var(--rv-line)) no-repeat var(--rv-pad) 0 / calc(100% - 2 * var(--rv-pad)) 1px;
+}
+
+.rv-score { display: flex; align-items: center; gap: 16px; }
+.rv-score__value {
+  margin: 0;
+  font-size: var(--rv-fs-score);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.rv-score__side { display: flex; flex-direction: column; gap: 6px; }
+.rv-score__count { margin: 0; color: var(--rv-muted); font-size: var(--rv-fs-small); }
+
+.rv-bars { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rv-bars__row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--rv-fs-small);
+}
+.rv-bars__label { color: var(--rv-muted); white-space: nowrap; }
+.rv-bars__track {
+  height: var(--rv-bar-h);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rv-bar-track);
+}
+.rv-bars__fill { display: block; height: 100%; border-radius: inherit; background: var(--rv-bar-fill); }
+.rv-bars__count { color: var(--rv-muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Stars: an empty star with a full one on top, cut to --fill (half stars) */
+.rv-stars { display: inline-flex; gap: 2px; vertical-align: middle; }
+.rv-star { position: relative; display: inline-block; flex: none; }
+.rv-star svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rv-star__empty { fill: var(--rv-star-empty); }
+.rv-star__full { fill: var(--rv-star); clip-path: inset(0 calc(100% - var(--fill, 100%)) 0 0); }
+
+/* ===== SECTION 4: reviews ===== */
+/* Filter bar (chips + sort): sticks under the nav while the reviews scroll
+   past; when the nav slides away (.is-solo) it moves to the very top and
+   shows a cart (components/sticky-bar = the menu page's dish search).
+   Padding is always there (offset by the negative margin), so becoming
+   stuck only adds the white band + line: nothing below it jumps. Band and
+   line run the full screen width: a white box-shadow clipped to the bar's
+   height, and a border-image pushed out sideways (neither one can cause
+   sideways scrolling). */
+.rv-tools {
+  position: sticky;
+  top: var(--nav-total);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: calc(-1 * var(--rv-tools-pad));
+  padding-block: var(--rv-tools-pad);
+  border-bottom: 1px solid transparent; /* room for the line when stuck */
+  background: var(--clr-bg, #fff);
+  transition: top var(--rv-nav-slide) ease;
+}
+.rv-tools.is-stuck {
+  box-shadow: 0 0 0 100vmax var(--clr-bg, #fff);
+  clip-path: inset(0 -100vmax);
+  border-image: linear-gradient(var(--rv-line), var(--rv-line)) 0 0 1 0 / 0 0 1px 0 / 0 100vmax;
+}
+.nav-hidden .rv-tools { top: 0; }
+.rv-tools__cart { display: none; flex: none; }
+.rv-tools.is-solo .rv-tools__cart { display: inline-grid; }
+@media (prefers-reduced-motion: reduce) {
+  .rv-tools { transition: none; }
+}
+.rv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rv-chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--rv-chip-h);
+  padding: 0 16px;
+  border: 1px solid var(--rv-line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--rv-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.rv-chip:hover:not(:disabled) { border-color: var(--rv-text); }
+.rv-chip:focus-visible { outline: 2px solid var(--rv-text); outline-offset: 2px; }
+.rv-chip[aria-pressed="true"] {
+  border-color: var(--rv-chip-active-bg);
+  background: var(--rv-chip-active-bg);
+  color: var(--rv-chip-active-text);
+  font-weight: 700;
+}
+.rv-chip:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.rv-sort { display: flex; align-items: center; gap: 8px; }
+.rv-sort__label { color: var(--rv-muted); font-size: var(--rv-fs-small); font-weight: 500; }
+.rv-sort__select {
+  height: var(--rv-chip-h);
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--rv-line-strong);
+  border-radius: 999px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 14px;
+  color: var(--rv-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+.rv-sort__select:hover { border-color: var(--rv-text); }
+.rv-sort__select:focus-visible { outline: 2px solid var(--rv-text); outline-offset: 2px; }
+
+.rv-status { margin: 16px 0 20px; color: var(--rv-muted); font-size: var(--rv-fs-small); }
+.rv-status:empty { display: none; }
+
+/* Reviews: one plain column, no cards. Each review, top to bottom:
+   small grey avatar + name / orange stars / "Reviewed on …" (grey) / text.
+   Separated by space on desktop, by a thin line on phones. */
+.rv-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rv-review-gap);
+  max-width: var(--rv-review-max);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rv-list[hidden] { display: none; }
+.rv-review { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.rv-review:focus { outline: none; } /* focused by "Show more reviews", not by the user */
+
+.rv-review__who { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
+.rv-review__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: end center;
+  width: var(--rv-avatar);
+  height: var(--rv-avatar);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--rv-avatar-bg);
+}
+.rv-review__avatar svg { width: 82%; height: 82%; fill: var(--rv-avatar-fg); }
+.rv-review__avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rv-review__name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--rv-fs-review-name);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-review__rating { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.rv-review__rating .rv-star__full { fill: var(--rv-review-star); }
+.rv-review__rating .rv-star__empty { fill: var(--rv-review-star-empty); }
+
+.rv-review__date { margin: 0; color: var(--rv-muted); font-size: var(--rv-fs-review-meta); }
+
+.rv-review__text {
+  max-width: 100%;
+  margin: 4px 0 0;
+  font-size: var(--rv-fs-review);
+  line-height: 1.55;
+  overflow-wrap: anywhere; /* long words / links never break the layout */
+}
+
+/* "Read more" / "Read less" (phones, long reviews): link-style button */
+.rv-review__more {
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--rv-link);
+  font: inherit;
+  font-size: var(--rv-fs-review-meta);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.rv-review__more[hidden] { display: none; }
+.rv-review__more:hover { color: var(--rv-text); }
+.rv-review__more:focus-visible { outline: 2px solid var(--rv-text); outline-offset: 2px; }
+
+.rv-more { display: flex; justify-content: center; margin-top: 28px; }
+.rv-more[hidden] { display: none; }
+
+/* empty / not found */
+.rv-empty { padding-block: 24px; text-align: center; }
+.rv-empty--page { padding-block: clamp(48px, 8vw, 120px); }
+.rv-empty__title { margin: 0 0 8px; font-size: clamp(20px, 1rem + 0.8vw, 28px); font-weight: 800; }
+.rv-empty__text { max-width: 46ch; margin: 0 auto 20px; color: var(--rv-muted); font-size: var(--rv-fs-body); line-height: 1.6; }
+.rv-nomatch { margin-top: 24px; text-align: center; }
+
+/* ===== TABLET (768–1024px) ===== */
+@media (max-width: 1024px) {
+  :root {
+    --rv-media:   160px;
+    --rv-btn-h:   38px;
+    --rv-btn-fs:  13.5px;
+  }
+}
+
+/* ===== MOBILE (below 768px) ===== */
+@media (max-width: 767px) {
+  :root {
+    --rv-pad:     15px;   /* = the other pages on phones */
+    --rv-media:   96px;
+    --rv-media-radius: 14px;
+    --rv-btn-h:   var(--btn-mobile-h, 40px);
+    --rv-btn-fs:  var(--btn-mobile-fs, 14px);
+    --rv-btn-pad-x: 22px;
+    --rv-fs-body: 14px;
+    --rv-fs-review: 14px;
+    --rv-review-gap: 20px;
+  }
+  /* photo + name side by side; price, buttons and link run under both */
+  .rv-dish { grid-template-columns: var(--rv-media) minmax(0, 1fr); align-items: start; gap: 16px; }
+  .rv-dish__info { display: contents; }
+  .rv-dish__title { grid-column: 2; align-self: center; }
+  .rv-dish__price, .rv-dish__actions, .rv-dish .rv-text-link { grid-column: 1 / -1; }
+  .rv-dish__price { margin-top: -4px; }
+
+  .rv-summary { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+
+  /* one slim line, so the stuck bar takes little room: the chips scroll
+     sideways (fading out at the right), then the sort menu (its "Sort by"
+     label is kept for screen readers only), then the cart when the nav is away */
+  .rv-tools { flex-wrap: nowrap; gap: 8px; } /* wrap would size the row to all the chips */
+  .rv-chips {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: calc(-1 * var(--rv-pad));
+    padding: 2px 16px 2px var(--rv-pad);
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  }
+  .rv-chips::-webkit-scrollbar { display: none; }
+  .rv-chip { flex: none; }
+  .rv-sort { flex: none; }
+  .rv-sort__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* thin line between reviews; long text stops after a few lines */
+  .rv-item + .rv-item { padding-top: var(--rv-review-gap); border-top: 1px solid var(--rv-line); }
+  .rv-review:not(.is-expanded) .rv-review__text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--rv-review-lines);
+    line-clamp: var(--rv-review-lines);
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-btn, .rv-text-link, .rv-chip { transition: none; }
+  .rv-btn:hover, .rv-btn:active { transform: none; }
+}

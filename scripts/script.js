@@ -1039,6 +1039,16 @@ function buildAddOnsSection(product, addOns) {
 // "See all" raises the card above the row and grows it to fit up to
 // REVIEW_EXPAND.maxLines lines (more scrolls inside, no scrollbar). See
 // initReviewExpand below.
+// Review rows show at most `max` reviews; when a dish has more, a last
+// "View more" card (no fill, text centred) links to all of them. Used by
+// every review row on the site (home page and the dish details pop-up).
+const REVIEW_PREVIEW = {
+  max: 7,
+  label: "View more",
+  ariaLabel: "View all {count} reviews of {name}",
+  href: "reviews.html?product={id}", // the full reviews page for one dish
+};
+
 const REVIEW_EXPAND = {
   more: "See all",
   less: "See less",
@@ -1062,7 +1072,8 @@ function buildReviewsSection(product, reviews, options = {}) {
     list.classList.add("reviews__list--fill");
   }
 
-  reviews.forEach((review) => {
+  const shown = reviews.length > REVIEW_PREVIEW.max ? reviews.slice(0, REVIEW_PREVIEW.max) : reviews;
+  shown.forEach((review) => {
     const li = createEl("li", "review-card");
     const head = createEl("div", "review-card__head");
     const who = createEl("div", "review-card__who");
@@ -1096,8 +1107,18 @@ function buildReviewsSection(product, reviews, options = {}) {
     li.append(head, textEl("p", "review-card__text", review.text), date);
     list.append(li);
   });
+
+  if (shown.length < reviews.length) {
+    const fillIn = (t) => t.replace(/\{(\w+)\}/g, (m, k) => ({ id: encodeURIComponent(product.id), name: product.name, count: reviews.length })[k] ?? m);
+    const li = createEl("li", "review-card review-card--view-more");
+    const link = textEl("a", "review-card__view-more", REVIEW_PREVIEW.label);
+    link.href = fillIn(REVIEW_PREVIEW.href);
+    link.setAttribute("aria-label", fillIn(REVIEW_PREVIEW.ariaLabel));
+    li.append(link);
+    list.append(li);
+  }
   section.append(heading, list);
-  initReviewExpand(section, list);
+  initReviewExpand(section, list, options.floor);
   return section;
 }
 
@@ -1105,7 +1126,10 @@ function buildReviewsSection(product, reviews, options = {}) {
 // The row scrolls sideways, which clips anything taller than it, so the open
 // card is a copy laid on top of the section at the same spot (the original
 // stays in place, invisible, so the row doesn't move).
-function initReviewExpand(section, list) {
+// floor (optional): { selector, gap, media }. While "media" matches, an open
+// card never reaches lower than "gap" px above the element "selector" (e.g.
+// the pop-up's Order now bar); the pop-up scrolls up first to make room.
+function initReviewExpand(section, list, floor) {
   const fill = list.classList.contains("reviews__list--fill");
   const reduced = () => REDUCED_MOTION_QUERY.matches;
   let open = null; // { card, overlay, cleanup }
@@ -1160,8 +1184,9 @@ function initReviewExpand(section, list) {
     const maxH = Math.ceil(chrome + REVIEW_EXPAND.maxLines * lh);
     overlay.style.height = "auto";
     const natural = Math.ceil(overlay.getBoundingClientRect().height);
-    const target = Math.max(rect.height, Math.min(natural, maxH));
-    overlay.style.height = `${rect.height}px`;
+    let target = Math.max(rect.height, Math.min(natural, maxH));
+    overlay.style.height = `${rect.height}px`; // back to card size first: the tall
+    target = fitAboveFloor(card, target);         // measuring copy must not stretch the scroll area
 
     card.style.visibility = "hidden";
     card.querySelector(".review-card__more").setAttribute("aria-expanded", "true");
@@ -1188,6 +1213,35 @@ function initReviewExpand(section, list) {
         window.removeEventListener("resize", onScroll);
       },
     };
+  }
+
+  // Keep the open card's bottom floor.gap px above the floor element.
+  // Scrolls the nearest scroll box up first (as far as the card's top allows).
+  function fitAboveFloor(card, target) {
+    if (!floor || (floor.media && !window.matchMedia(floor.media).matches)) return target;
+    const floorEl = section.closest("dialog, body").querySelector(floor.selector);
+    if (!floorEl) return target;
+    const gap = floor.gap || 0;
+    const top = () => card.getBoundingClientRect().top - REVIEW_EXPAND.raisePx;
+    let room = floorEl.getBoundingClientRect().top - gap - top();
+    const scroller = scrollParent(section);
+    if (room < target && scroller) {
+      const ceiling = scroller.getBoundingClientRect().top + gap;
+      const by = Math.max(0, Math.min(target - room, top() - ceiling));
+      const before = scroller.scrollTop;
+      scroller.scrollTop = before + by;
+      room += scroller.scrollTop - before;
+    }
+    const minH = card.getBoundingClientRect().height;
+    return Math.max(minH, Math.min(target, Math.floor(room)));
+  }
+
+  function scrollParent(el) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const oy = getComputedStyle(p).overflowY;
+      if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight) return p;
+    }
+    return null;
   }
 
   // --- close (refocus: put keyboard focus back on "See all") ---

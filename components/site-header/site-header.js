@@ -153,7 +153,8 @@
 
   /** Updates every rendered cart badge (and its screen-reader label). */
   function setCartCount(count) {
-    document.querySelectorAll("[data-site-header] .nav__cart").forEach((cart) => {
+    // also copies of the cart outside the nav (e.g. the menu page's sticky search bar)
+    document.querySelectorAll("[data-site-header] .nav__cart, .nav__cart[data-cart-mirror]").forEach((cart) => {
       cart.setAttribute("aria-label", cartLabel(count));
       const badge = cart.querySelector(".nav__badge");
       if (badge) badge.textContent = String(count);

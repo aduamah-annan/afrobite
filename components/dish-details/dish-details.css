@@ -11,17 +11,20 @@
 :root {
   --dd-width:        900px;    /* desktop / tablet card width (max) */
   --dd-max-h:        90vh;     /* desktop / tablet card height (max) */
-  --dd-pad:          32px;     /* inside the card */
-  --dd-pad-mobile:   20px;
-  --dd-side-gap-mobile: 15px;  /* phones: gap to the screen edges (same as the page) */
+  --dd-pad:          24px;     /* inside the card */
+  --dd-pad-mobile:   14px;
+  --dd-screen-gap:   32px;     /* desktop: smallest gap to the screen edges */
   /* Customer review cards in the pop-up (bigger than the home page ones) */
   --dd-review-extra-w:  30px;  /* added to the normal card width */
-  --dd-review-extra-h:  30px;  /* added to the 3-line card height */
   --dd-review-radius:   10px;
   --dd-review-star:     16px;  /* phones: 12px */
   --dd-review-fs:       15px;  /* name and review text (phones: 13px) */
-  --dd-sheet-h:      80vh;     /* phones: pop-up height (80dvh below, where supported) */
-  --dd-radius:       20px;
+  --dd-review-date-gap: 12px;  /* last line of the review -> date (phones: 10px) */
+  --dd-sheet-h:      100vh;    /* phones: full screen (100dvh below, where supported) */
+  --dd-radius:       15px;     /* phones: 0 (full screen) */
+  --dd-btn-h-mobile:     34px; /* phones: slimmer "Order now" and "+" ... */
+  --dd-btn-pad-x-mobile: 16px;
+  --dd-btn-fs-mobile:    13px;
   --dd-bg:           var(--clr-surface, #fff);
   --dd-text:         var(--clr-text, hsl(0 0% 7%));
   --dd-text-muted:   var(--clr-text-muted, hsl(0 0% 40%));
@@ -53,7 +56,7 @@
 html.dd-open { overflow: hidden; } /* the page behind doesn't scroll */
 
 .dd {
-  width: min(var(--dd-width), calc(100% - 2 * var(--dd-pad)));
+  width: min(var(--dd-width), calc(100% - 2 * var(--dd-screen-gap)));
   max-width: none;
   max-height: var(--dd-max-h);
   margin: auto;
@@ -170,15 +173,59 @@ html.dd-open { overflow: hidden; } /* the page behind doesn't scroll */
 }
 .dd__extras .reviews:first-child { margin-top: 0; }
 
-/* ----- "$18.50 · Order now" bar (bottom centre, always visible) ----- */
+/* ----- bar (always visible): "$18.50 · Order now" + "+" in the middle,
+         "Read reviews" link at the far right ----- */
 .dd__bar {
   flex: none;
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); /* keeps the buttons centred */
+  align-items: center;
+  column-gap: 12px;
   padding: 14px var(--dd-pad);
   border-top: 1px solid var(--dd-line);
   background: var(--dd-bg);
+  /* the product card's "+" takes the bar's button size */
+  --pc-btn-height: var(--dd-btn-h);
+  --pc-add-width: var(--pc-btn-height);
+  --pc-fs-btn: var(--dd-btn-fs);
 }
+.dd__actions {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dd__add { display: contents; }
+
+/* "Read reviews": a link-style button (bold, a little lighter than the text) */
+.dd__reviews-link {
+  grid-column: 3;
+  justify-self: end;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 999px; /* rounded focus ring */
+  background: none;
+  color: var(--dd-link, hsl(0 0% 38%));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  cursor: pointer;
+  transition: color var(--dd-duration) ease, text-decoration-color var(--dd-duration) ease;
+}
+.dd__reviews-link[hidden] { display: none; }
+@media (hover: hover) {
+  .dd__reviews-link:hover { color: var(--dd-text); text-decoration-color: currentColor; }
+}
+@media (hover: none) {
+  .dd__reviews-link { text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+}
+.dd__reviews-link:focus-visible { outline: 2px solid var(--dd-text); outline-offset: 2px; color: var(--dd-text); }
+.dd__extras .reviews [tabindex="-1"]:focus { outline: none; } /* reviews title, focused by "Read reviews" */
 
 .dd__order {
   display: inline-flex;
@@ -217,19 +264,22 @@ html.dd-open { overflow: hidden; } /* the page behind doesn't scroll */
 
 /* ----- phones: full screen height, photo 60% wide at the top centre ----- */
 @media (max-width: 767px) {
-  /* centred card: 70% of the screen height, 15px from the sides */
+  /* full screen: the whole width and height, no rounded corners */
   .dd {
-    width: calc(100% - 2 * var(--dd-side-gap-mobile));
+    width: 100%;
     height: var(--dd-sheet-h);
     max-height: none;
-    margin: auto;
+    margin: 0;
+    inset: 0;
+    --dd-radius: 0;
+    box-shadow: none;
   }
   @supports (height: 1dvh) {
-    :root { --dd-sheet-h: 80dvh; }
+    :root { --dd-sheet-h: 100dvh; } /* the visible height, under the phone's address bar */
   }
   .dd__inner { height: 100%; max-height: none; }
-  .dd__scroll { padding: var(--dd-pad-mobile); padding-top: calc(16px + var(--dd-close-size) + 12px); }
-  .dd__close { top: 16px; right: 16px; }
+  .dd__scroll { padding: var(--dd-pad-mobile); padding-top: calc(12px + var(--dd-close-size) + 8px); }
+  .dd__close { top: 12px; right: 12px; }
 
   .dd__media {
     float: none;
@@ -240,18 +290,42 @@ html.dd-open { overflow: hidden; } /* the page behind doesn't scroll */
 
   /* Customer reviews: 3/4 of the pop-up's width + the extra (the next one peeks in) */
   .dd .reviews .review-card { flex-basis: calc(75% + var(--dd-review-extra-w)); }
-  .dd { --dd-review-star: 12px; --dd-review-fs: 13px; }
+  .dd { --dd-review-star: 12px; --dd-review-fs: 13px; --dd-review-date-gap: 10px; }
+  /* the home page hides the date on phones; the pop-up shows it ("2 days ago") */
+  .dd .reviews .review-card__date {
+    display: block;
+    font-size: 11px;
+    margin-top: calc(var(--dd-review-date-gap) - var(--space-2)); /* minus the card's 8px gap */
+  }
+  .dd .reviews .review-card--open .review-card__date { display: none; } /* open card: room for text */
 
-  .dd__bar { padding: 12px var(--dd-pad-mobile); }
+  /* phones: one slim line, so more of the dish shows above it.
+     "$18.50 · Order now" + "+" at the far left, "Read reviews" at the far
+     right, centred on the buttons' height. */
+  .dd__bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 10px var(--dd-pad-mobile) calc(10px + env(safe-area-inset-bottom, 0px));
+    --pc-btn-height: var(--dd-btn-h-mobile);
+    --pc-fs-btn: var(--dd-btn-fs-mobile);
+  }
+  .dd__actions { grid-column: 1; gap: 8px; }
+  .dd__reviews-link { grid-column: 2; font-size: 13px; }
+  /* the "+" stays a plain circle here: it never opens out to "Add to
+     cart" (after an add, the + turns into a ✓ for a moment) */
+  .dd__bar .product-card__add,
+  .dd__bar .product-card__add.is-open { width: var(--pc-add-width); }
+  .dd__bar .product-card__add-label { display: none; }
   .dd__order {
-    height: var(--btn-mobile-h, 40px);
-    font-size: var(--btn-mobile-fs, 14px);
+    gap: 8px;
+    height: var(--dd-btn-h-mobile);
+    padding: 0 var(--dd-btn-pad-x-mobile);
+    font-size: var(--dd-btn-fs-mobile);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .dd[open], .dd[open]::backdrop { animation: none; }
-  .dd__close, .dd__order { transition: none; }
+  .dd__close, .dd__order, .dd__reviews-link { transition: none; }
 }
 
 /* ---------- Customer review cards (pop-up only) ---------- */
@@ -265,7 +339,7 @@ html.dd-open { overflow: hidden; } /* the page behind doesn't scroll */
   width: var(--dd-review-star);
   height: var(--dd-review-star);
 }
-/* 30px taller: the extra space sits under the text, the date stays at the bottom */
-.dd .reviews__list--lines .review-card__text {
-  min-height: calc(var(--review-lines, 3) * 1lh + var(--dd-review-extra-h));
+/* The date sits --dd-review-date-gap below the last line of the review */
+.dd .review-card__date {
+  margin-top: calc(var(--dd-review-date-gap) - var(--space-3)); /* minus the card's 12px gap */
 }

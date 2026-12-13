@@ -425,38 +425,86 @@
       if (typeof opts.onBuy === "function") opts.onBuy(product.id, [...selected]);
     });
 
+    actions.append(buy);
+    card.appendChild(actions);
+    actions.appendChild(createAddButton(product, {
+      onAddToCart: opts.onAddToCart,
+      selectedAddOnIds: () => [...selected],
+      addToCartLabel: opts.addToCartLabel,
+      addedLabel: opts.addedLabel,
+      watch: card,
+    }));
+
+    return card;
+  }
+
+  // ===== "+" ADD TO CART BUTTON (also used outside the card) =====
+  /**
+   * The round "+" that opens into "+ Add to cart" and shows "✓ Added"
+   * after a successful add. Used by every product card, and on its own by
+   * the menu page ("Let us guide you" rows, dish details pop-up), so it
+   * looks and behaves the same everywhere. Styles: .product-card__add.
+   * @param {{id: string, name: string, isAvailable?: boolean}} product
+   * @param {object}   options
+   * @param {(productId: string, selectedAddOnIds: string[]) => boolean|void} options.onAddToCart
+   *                   return true when the dish was added (shows "✓ Added")
+   * @param {() => string[]} [options.selectedAddOnIds]  add-ons to send along (default none)
+   * @param {string}   [options.addToCartLabel]  default "Add to cart"
+   * @param {string}   [options.addedLabel]      default "Added"
+   * @param {Element}  [options.watch]  element whose coming back into view
+   *                   re-opens the label (default: the button itself)
+   * @param {boolean}  [options.expanded]  always show "+ Add to cart" (never
+   *                   closes to a round "+"; for places with room for it)
+   * @returns {HTMLButtonElement} the button; button.destroyAddButton() stops
+   *                   its reveal (call it when the button is thrown away)
+   */
+  function createAddButton(product, options = {}) {
+    const addToCartLabel = options.addToCartLabel || DEFAULTS.addToCartLabel;
+    const addedLabel = options.addedLabel || DEFAULTS.addedLabel;
+    const isAvailable = product.isAvailable !== false;
+
     const add = el("button", "product-card__add");
     add.type = "button";
     add.disabled = !isAvailable;
-    add.setAttribute("aria-label", `${opts.addToCartLabel}: ${product.name}`);
+    add.setAttribute("aria-label", `${addToCartLabel}: ${product.name}`);
     const addIcon = el("span", "product-card__add-icon");
     addIcon.appendChild(icon("M6 1.5v9M1.5 6h9", "product-card__add-plus"));
     addIcon.appendChild(icon("M2 6.4 4.8 9 10 3", "product-card__add-check"));
-    const addLabel = el("span", "product-card__add-label", opts.addToCartLabel);
+    const addLabel = el("span", "product-card__add-label", addToCartLabel);
     addLabel.setAttribute("aria-hidden", "true"); // the aria-label already says it
     add.append(addIcon, addLabel);
     let reveal = null;
     let addedTimer = 0;
     add.addEventListener("click", () => {
-      if (typeof opts.onAddToCart !== "function") return;
-      if (opts.onAddToCart(product.id, [...selected]) !== true) return;
-      // "✓ Added" for a moment (the page announces it to screen readers)
+      if (typeof options.onAddToCart !== "function") return;
+      const addOnIds = typeof options.selectedAddOnIds === "function" ? options.selectedAddOnIds() : [];
+      if (options.onAddToCart(product.id, addOnIds) !== true) return;
+      // "✓ Added" in green for a moment (the page announces it to screen
+      // readers). The button keeps its "Add to cart" width the whole time.
       clearTimeout(addedTimer);
-      addLabel.textContent = opts.addedLabel;
+      if (!add.classList.contains("is-added")) {
+        if (options.expanded) add.style.width = `${add.getBoundingClientRect().width}px`;
+        else if (reveal) reveal.measure(); // open width = "+ Add to cart", measured before the swap
+      }
+      addLabel.textContent = addedLabel;
       add.classList.add("is-added");
       if (reveal) reveal.open("added", ADDED_MS);
       addedTimer = setTimeout(() => {
         add.classList.remove("is-added");
+        if (options.expanded) {
+          addLabel.textContent = addToCartLabel; // same width, so swap straight back
+          add.style.width = "";
+          return;
+        }
         // swap the text back once the pill has closed
-        setTimeout(() => { if (!add.classList.contains("is-added")) addLabel.textContent = opts.addToCartLabel; }, ADDED_RESET_MS);
+        setTimeout(() => { if (!add.classList.contains("is-added")) addLabel.textContent = addToCartLabel; }, ADDED_RESET_MS);
       }, ADDED_MS);
     });
 
-    actions.append(buy, add);
-    card.appendChild(actions);
-    if (isAvailable) reveal = createAddReveal(card, add);
-
-    return card;
+    if (options.expanded) add.classList.add("product-card__add--expanded"); // no reveal: always open
+    else if (isAvailable) reveal = createAddReveal(options.watch || add, add);
+    add.destroyAddButton = () => { if (reveal) reveal.destroy(); reveal = null; };
+    return add;
   }
 
   // ===== "+" BUTTON: REVEALING "+ Add to cart" =====
@@ -517,7 +565,7 @@
 
     function open(by, ms) {
       clearTimeout(closeTimer);
-      measure();
+      if (!add.classList.contains("is-added")) measure(); // keep the "Add to cart" width while it says "Added"
       state.open = true;
       state.by = by;
       add.classList.add("is-open");
@@ -552,17 +600,27 @@
       // before the page-load reveal, that reveal covers it
       if (cameBack && loadRevealDone && !state.hovering) open("view", REVEAL.reenterOpenMs[device()]);
     }
+    let observer = null;
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(([entry]) => onView(entry.isIntersecting && entry.intersectionRatio >= REVEAL.inViewRatio), {
+      observer = new IntersectionObserver(([entry]) => onView(entry.isIntersecting && entry.intersectionRatio >= REVEAL.inViewRatio), {
         threshold: [0, REVEAL.inViewRatio],
-      }).observe(card);
+      });
+      observer.observe(card);
     }
 
-    const api = { open };
+    const api = {
+      open,
+      measure,
+      destroy() {
+        clearTimeout(closeTimer);
+        if (observer) observer.disconnect();
+        revealers.delete(api);
+      },
+    };
     revealers.add(api);
     if (loadRevealDone) open("load", REVEAL.loadOpenMs[device()]); // card added after the page-load moment
     return api;
   }
 
-  window.ProductCard = { create: createProductCard, updateAddOns, formatPrice };
+  window.ProductCard = { create: createProductCard, createAddButton, updateAddOns, formatPrice };
 })();

@@ -312,7 +312,7 @@
   justify-content: center;
   height: var(--ci-btn-h);
   padding: 0 var(--ci-btn-pad-x);
-  border: 1.5px solid var(--ci-black);
+  border: 1px solid var(--ci-black);
   border-radius: var(--ci-radius-pill);
   font: inherit;
   font-size: var(--ci-fs-btn);

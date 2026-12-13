@@ -8,9 +8,14 @@
        paragraphs: ["...", "..."],      // full description
        priceText: "$18.50",
        isAvailable: true,
-       labels: { order: "Order now", soldOut: "Sold out", close: "Close" },
+       labels: { order: "Order now", soldOut: "Sold out", close: "Close",
+                 readReviews: "Read reviews" },
        renderExtras(container) { ... }, // optional: add-ons, reviews (built by the page)
        onOrder(id) { ... },             // "Order now" pressed
+       createAddButton() { ... },       // optional: returns the "+" add-to-cart button
+                                        // shown next to "Order now" (ProductCard.createAddButton)
+       reviewsSelector: ".reviews",     // optional: section inside renderExtras' output
+                                        // that "Read reviews" scrolls to (no match: no link)
        opener: buttonThatOpenedIt,      // focus goes back here on close
      });
      DishDetails.close();
@@ -19,7 +24,8 @@
      - close (×)   top right, always visible
      - scroll area: photo (1/3 wide, text wraps beside it, then runs full
        width below), name, full description, then whatever renderExtras adds
-     - bar:        "$18.50 · Order now", bottom centre, always visible
+     - bar:        "$18.50 · Order now" + "+" (add to cart), bottom centre,
+                   "Read reviews" link at the far right; always visible
    Phones: full screen height, photo 60% wide centred at the top.
 
    Built on <dialog> + showModal(): Escape closes it, focus stays inside,
@@ -32,7 +38,7 @@
 
   const PLACEHOLDER_IMG = "assets/images/placeholder-dish.svg";
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const DEFAULT_LABELS = { order: "Order now", soldOut: "Sold out", close: "Close" };
+  const DEFAULT_LABELS = { order: "Order now", soldOut: "Sold out", close: "Close", readReviews: "Read reviews" };
 
   let dialog = null;
   let parts = null;
@@ -47,7 +53,7 @@
 
   function closeIcon() {
     const svg = document.createElementNS(SVG_NS, "svg");
-    [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2"],
+    [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "3"],
       ["stroke-linecap", "round"], ["aria-hidden", "true"], ["focusable", "false"],
       ["class", "dd__close-icon"]].forEach(([k, v]) => svg.setAttribute(k, v));
     const path = document.createElementNS(SVG_NS, "path");
@@ -101,7 +107,16 @@
     order.addEventListener("click", () => {
       if (current && typeof current.onOrder === "function") current.onOrder(current.id);
     });
-    bar.appendChild(order);
+    // "Order now" + "+" sit together in the middle; "Read reviews" at the right
+    const actions = el("div", "dd__actions");
+    actions.appendChild(order);
+    const addSlot = el("span", "dd__add");
+    actions.appendChild(addSlot);
+    const reviewsLink = el("button", "dd__reviews-link");
+    reviewsLink.type = "button";
+    reviewsLink.hidden = true;
+    reviewsLink.addEventListener("click", scrollToReviews);
+    bar.append(actions, reviewsLink);
 
     inner.append(close, scroll, bar);
     dialog.appendChild(inner);
@@ -117,10 +132,35 @@
       const opener = current && current.opener;
       current = null;
       extras.replaceChildren(); // drop the add-ons / reviews (and their observers' targets)
+      clearAddButton();
+      reviewsLink.hidden = true;
       if (opener && opener.isConnected) opener.focus();
     });
 
-    parts = { close, scroll, img, title, desc, extras, order, price, dot, orderText };
+    parts = { close, scroll, img, title, desc, extras, order, price, dot, orderText, addSlot, reviewsLink };
+  }
+
+  function clearAddButton() {
+    const old = parts.addSlot.firstElementChild;
+    if (old && typeof old.destroyAddButton === "function") old.destroyAddButton();
+    parts.addSlot.replaceChildren();
+  }
+
+  function reviewsSection() {
+    return current && current.reviewsSelector ? parts.extras.querySelector(current.reviewsSelector) : null;
+  }
+
+  // "Read reviews": scroll the pop-up down to the reviews; keyboard and
+  // screen-reader users land on them too.
+  function scrollToReviews() {
+    const target = reviewsSection();
+    if (!target) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const top = target.getBoundingClientRect().top - parts.scroll.getBoundingClientRect().top + parts.scroll.scrollTop;
+    parts.scroll.scrollTo({ top: Math.max(0, top - 16), behavior: smooth ? "smooth" : "auto" });
+    const heading = target.querySelector("h2, h3, h4") || target;
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
   }
 
   function open(options) {
@@ -151,11 +191,22 @@
       : `${labels.soldOut}: ${options.name}`);
 
     p.extras.replaceChildren();
+    clearAddButton();
     document.documentElement.classList.add("dd-open");
     if (!dialog.open) dialog.showModal();
     p.scroll.scrollTop = 0;
-    // after showModal: carousels measure themselves, so they must be on screen
+    // after showModal: carousels and the "+" measure themselves, so they must be on screen
+    if (typeof options.createAddButton === "function") {
+      const add = options.createAddButton();
+      if (add) p.addSlot.appendChild(add);
+    }
     if (typeof options.renderExtras === "function") options.renderExtras(p.extras);
+
+    // "Read reviews" only when there are reviews to go to
+    const hasReviews = !!reviewsSection();
+    p.reviewsLink.hidden = !hasReviews;
+    p.reviewsLink.textContent = labels.readReviews;
+    p.reviewsLink.setAttribute("aria-label", `${labels.readReviews}: ${options.name || ""}`.trim());
   }
 
   function close() {

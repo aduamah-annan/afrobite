@@ -70,6 +70,22 @@
   --mp-guide-row-gap: clamp(40px, 2rem + 2vw, 72px);  /* around each divider */
   --mp-guide-media-ratio: 4 / 3;
 
+  /* Guide search + category chips */
+  --mp-line-strong:   #c9c9c9;  /* search box and chip borders */
+  --mp-search-w:      520px;    /* search box max width (phones: full width) */
+  --mp-search-h:      48px;
+  --mp-search-fs:     15px;
+  --mp-search-btn:    calc(var(--mp-search-h) - 8px); /* round arrow button inside the pill */
+  --mp-searchbar-pad: 10px;     /* sticky search strip: space above/below the box */
+  --mp-searchbar-h:   calc(var(--mp-search-h) + 2 * var(--mp-searchbar-pad));
+  --mp-searchbar-bleed: var(--mp-panel-pad); /* the stuck strip runs to the panel's edges */
+  --mp-nav-slide:     250ms;    /* = .nav--autohide transition in styles.css */
+  --mp-chip-h:        34px;
+  --mp-chip-pad-x:    16px;
+  --mp-chip-fs:       14px;
+  --mp-chip-active-bg:   var(--clr-brand, hsla(29, 100%, 52%, 1)); /* selected chip: the nav orange */
+  --mp-chip-active-text: var(--mp-black);                          /* black reads better than white on orange */
+
   /* Steps timeline */
   --mp-step-card-w:   clamp(220px, 20vw + 40px, 300px);
   --mp-step-gap:      clamp(20px, 3vw, 40px);     /* line -> number / card */
@@ -154,7 +170,7 @@
 
 /* Secondary pill: white with a black outline ("Learn more"). */
 .mp-btn--outline {
-  border: 1.5px solid var(--mp-black);
+  border: 1px solid var(--mp-black);
   background: var(--mp-white);
   box-shadow: none;
   color: var(--mp-black);
@@ -184,7 +200,7 @@
 
 /* The emphasised word: bigger and bolder, same colour. */
 .mp-craving__emphasis {
-  color: var(--clr-brand, hsla(29, 82%, 54%, 1)); /* the nav cart-icon orange */
+  color: var(--clr-brand, hsla(29, 100%, 52%, 1)); /* the nav cart-icon orange */
   font-size: var(--mp-fs-emphasis);
   font-weight: var(--mp-fw-black);
   letter-spacing: -0.03em;
@@ -196,6 +212,7 @@
 .mp-guide {
   position: relative;   /* hosts the meteor layer */
   overflow: hidden;
+  overflow: clip;       /* clips the meteors without breaking the sticky search bar (hidden would) */
   margin-top: var(--mp-section-gap);
   padding-block: var(--mp-section-gap);
   background: var(--mp-bg-muted);
@@ -224,9 +241,9 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
-/* "Not sure what to get today?": the orange of the nav cart icon */
+/* "Not sure about what to get today?": the orange of the nav cart icon */
 .mp-guide__title-main {
-  color: var(--clr-brand, hsla(29, 82%, 54%, 1));
+  color: var(--clr-brand, hsla(29, 100%, 52%, 1));
 }
 .mp-guide__subtitle {
   font-weight: var(--mp-fw-regular);
@@ -247,6 +264,7 @@
   grid-template-areas:
     "media name"
     "media body"
+    "media learn"
     "media action";
   column-gap: var(--mp-guide-col-gap);
   row-gap: 16px;
@@ -257,7 +275,7 @@
    stops below the sticky nav, then a short outline pulse shows which
    dish it is (added/removed by menu-page.js). */
 .mp-guide__row {
-  scroll-margin-top: calc(var(--nav-total) + 24px);
+  scroll-margin-top: calc(var(--nav-total) + var(--mp-searchbar-h) + 24px); /* below nav + sticky search */
   border-radius: var(--mp-radius-media);
 }
 .mp-guide__row:focus { outline: none; } /* focused by script, not by the user */
@@ -303,6 +321,7 @@
   grid-template-areas:
     "name   media"
     "body   media"
+    "learn  media"
     "action media";
 }
 
@@ -332,7 +351,7 @@
 /* At most --mp-guide-max-lines lines, then "…" ("Learn more" shows it all).
    -webkit-box line clamping counts lines across all the paragraphs. */
 .mp-guide__body {
-  --mp-guide-max-lines: 15;
+  --mp-guide-max-lines: 10; /* phones: 5 (below) */
   grid-area: body;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -346,8 +365,49 @@
 .mp-guide__body p { margin: 0; }
 .mp-guide__body p + p { margin-top: 12px; }
 
-/* "Order now" sits at the bottom-left of the text block. */
+/* "Learn more": its own line under the text, a link-style button.
+   Bold and a little lighter than the text (like a YouTube comment's
+   "Read more"). Mouse: underline + darker on hover. Touch screens: always
+   a thin underline, so it stands apart from the text. */
+.mp-guide__learn {
+  grid-area: learn;
+  margin-top: -6px; /* sits close under the text it belongs to */
+}
+.mp-text-link {
+  display: inline-block;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px; /* focus ring */
+  background: none;
+  color: var(--mp-link, #555555);
+  font: inherit;
+  font-size: var(--mp-fs-body);
+  font-weight: var(--mp-fw-bold);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+@media (hover: hover) {
+  .mp-text-link:hover { color: var(--mp-text); text-decoration-color: currentColor; }
+}
+@media (hover: none) {
+  .mp-text-link { text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+}
+.mp-text-link:focus-visible { outline: 2px solid var(--mp-black); outline-offset: 3px; color: var(--mp-text); }
+@media (prefers-reduced-motion: reduce) {
+  .mp-text-link { transition: none; }
+}
+
+/* "Order now" + the round "+" (add to cart) at the bottom-left of the text block. */
 .mp-guide__action {
+  /* the product card's "+" takes this row's button size */
+  --pc-btn-height: var(--mp-btn-h);
+  --pc-add-width: var(--pc-btn-height);
+  --pc-fs-btn: var(--mp-btn-fs);
   grid-area: action;
   align-self: end;
   display: flex;
@@ -374,6 +434,243 @@
   border-radius: 50%;
   background: var(--mp-white);
   translate: -50% -50%;
+}
+
+/* --- Search box, category chips, result line (above the dishes) --- */
+.mp-guide__tools {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 var(--mp-guide-row-gap);
+}
+
+/* Sticky search strip: sticks under the nav while the dishes scroll past;
+   when the nav slides away (.is-solo) it moves to the very top and shows a
+   cart icon. Padding is always there (offset by the negative margins), so
+   becoming stuck only changes the colours: nothing below it jumps. */
+.mp-searchbar {
+  position: sticky;
+  top: var(--nav-total);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: calc(-1 * var(--mp-searchbar-pad)) calc(-1 * var(--mp-searchbar-bleed)) 14px;
+  padding: var(--mp-searchbar-pad) var(--mp-searchbar-bleed);
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  transition: top var(--mp-nav-slide) ease, background-color 150ms ease, border-color 150ms ease;
+}
+.mp-searchbar.is-stuck {
+  border-bottom-color: var(--mp-line);
+  background: var(--mp-white);
+}
+.nav-hidden .mp-searchbar { top: 0; }
+.mp-searchbar__cart {
+  display: none;
+  flex: none;
+  margin-left: auto;
+}
+.mp-searchbar.is-solo .mp-searchbar__cart { display: inline-grid; }
+@media (prefers-reduced-motion: reduce) {
+  .mp-searchbar { transition: none; }
+}
+
+/* Same look as the nav search box (.nav__search in styles.css): grey pill,
+   no border, faint ring on focus, the icon slides away, and a round lime
+   arrow button inside the right end. Only the size differs (--mp-search-*). */
+.mp-search {
+  position: relative;
+  width: 100%;
+  max-width: var(--mp-search-w);
+  margin: 0;
+  overflow: hidden; /* the icon slides out of view to the left */
+  border-radius: var(--radius-pill, 999px);
+  transition: box-shadow var(--duration, 200ms) ease;
+}
+.mp-search:focus-within {
+  box-shadow: 0 0 0 2px var(--clr-focus-faint, hsl(0 0% 0% / 0.18));
+}
+.mp-search__icon {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  display: flex;
+  color: var(--clr-text-muted, var(--mp-text-muted));
+  translate: 0 -50%;
+  pointer-events: none;
+  transition: translate var(--duration, 200ms) ease, opacity var(--duration, 200ms) ease;
+}
+.mp-search:focus-within .mp-search__icon {
+  translate: -32px -50%;
+  opacity: 0;
+}
+.mp-search__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--mp-search-h);
+  padding: 0 calc(var(--mp-search-btn) + 14px) 0 46px;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--clr-pill, hsl(0 0% 90%));
+  color: var(--clr-text, var(--mp-text));
+  font: inherit;
+  font-size: var(--mp-search-fs);
+  transition: padding-left var(--duration, 200ms) ease;
+}
+.mp-search__input::placeholder { color: var(--clr-text-muted, var(--mp-text-muted)); opacity: 1; }
+.mp-search__input:focus,
+.mp-search__input:focus-visible { outline: none; } /* the ring on .mp-search replaces it */
+.mp-search:focus-within .mp-search__input { padding-left: 20px; } /* text moves into the icon's space */
+.mp-search__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; } /* "Clear search" does this */
+
+.mp-search__btn {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: var(--mp-search-btn);
+  height: var(--mp-search-btn);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: linear-gradient(135deg, var(--clr-accent), var(--clr-accent-hover));
+  color: var(--clr-on-accent);
+  cursor: pointer;
+  transition: box-shadow var(--duration, 200ms) ease, scale var(--duration, 200ms) ease;
+}
+.mp-search__btn svg {
+  width: 50%;
+  height: 50%;
+  transition: translate var(--duration, 200ms) ease;
+}
+.mp-search__btn:hover,
+.mp-search__btn:focus-visible {
+  scale: var(--hover-scale, 1.05);
+  box-shadow: var(--shadow-glow);
+}
+.mp-search__btn:hover svg,
+.mp-search__btn:focus-visible svg { translate: 2px 0; } /* arrow nudges forward */
+.mp-search__btn:focus-visible {
+  outline: 2px solid var(--clr-on-accent);
+  outline-offset: -4px;
+}
+.mp-search__btn:active { scale: var(--press-scale, 0.96); }
+
+/* Category chips: outline pills; the selected one is filled orange. */
+.mp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mp-chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--mp-chip-h);
+  padding: 0 var(--mp-chip-pad-x);
+  border: 1px solid var(--mp-line-strong);
+  border-radius: var(--mp-radius-pill);
+  background: var(--mp-white);
+  color: var(--mp-text);
+  font: inherit;
+  font-size: var(--mp-chip-fs);
+  font-weight: var(--mp-fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.mp-chip:hover { border-color: var(--mp-black); }
+.mp-chip:focus-visible { outline: 2px solid var(--mp-black); outline-offset: 2px; }
+.mp-chip[aria-pressed="true"] {
+  border-color: var(--mp-chip-active-bg);
+  background: var(--mp-chip-active-bg);
+  color: var(--mp-chip-active-text);
+  font-weight: var(--mp-fw-bold);
+}
+
+/* "3 dishes for “rice”" + Clear search */
+.mp-guide__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.mp-guide__status:has(.mp-guide__count:empty) { display: none; }
+.mp-guide__count {
+  margin: 0;
+  color: var(--mp-text-muted);
+  font-size: var(--mp-fs-body);
+  overflow-wrap: anywhere; /* a very long search word can't push the box wider */
+}
+.mp-btn--sm {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* Nothing found: message + the most popular dishes as chips */
+.mp-guide__empty {
+  padding-block: clamp(16px, 3vw, 40px);
+  text-align: center;
+}
+.mp-guide__empty-title {
+  margin: 0 0 8px;
+  font-size: var(--mp-fs-guide-title);
+  font-weight: var(--mp-fw-bold);
+}
+.mp-guide__empty-text {
+  max-width: 46ch;
+  margin: 0 auto 20px;
+  color: var(--mp-text-muted);
+  font-size: var(--mp-fs-body);
+  line-height: 1.6;
+}
+.mp-guide__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.mp-guide__suggestions .mp-chip {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  line-height: calc(var(--mp-chip-h) - 2px); /* minus the 1px top + bottom border */
+  text-overflow: ellipsis; /* long dish names (e.g. the Waakye Special) */
+}
+
+/* "View more": a button styled as a link, right under the panel's right edge */
+.mp-guide__more {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.mp-guide__more[hidden] { display: none; }
+.mp-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 999px; /* focus ring stays rounded */
+  background: none;
+  color: var(--mp-text);
+  font: inherit;
+  font-size: var(--mp-fs-body);
+  font-weight: var(--mp-fw-bold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  cursor: pointer;
+}
+.mp-link-btn:hover { text-decoration-thickness: 2.5px; }
+.mp-link-btn:hover .mp-link-btn__icon { translate: 0 2px; }
+.mp-link-btn:focus-visible { outline: 2px solid var(--mp-black); outline-offset: 3px; }
+.mp-link-btn__icon { display: inline-flex; transition: translate 0.15s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .mp-link-btn__icon { transition: none; }
 }
 
 
@@ -562,7 +859,7 @@
     --mp-panel-pad:     clamp(24px, 1rem + 2vw, 44px);
     --mp-guide-col-gap: clamp(24px, 1rem + 2vw, 44px);
     --mp-guide-row-gap: clamp(32px, 1.5rem + 2vw, 56px);
-    /* Slimmer buttons ("Order now", "Learn more"): shorter, smaller text,
+    /* Slimmer buttons ("Order now", "+"): shorter, smaller text,
        a little more side padding so the width stays the same. */
     --mp-btn-h:         34px;
     --mp-btn-pad-x:     24.5px;
@@ -575,7 +872,7 @@
   :root {
     --container-pad:     15px;  /* phones: slim side margins (nav, sections, footer) */
     --mp-fs-step-number: 52px;
-    /* "Order now" / "Learn more": the shared phone button size
+    /* "Order now" / "+": the shared phone button size
        (--btn-mobile-* in styles.css, same as every "Buy now") */
     --mp-btn-h:          var(--btn-mobile-h, 40px);
     --mp-btn-fs:         var(--btn-mobile-fs, 14px);
@@ -592,6 +889,7 @@
     padding-inline: 10px;
   }
   .mp-guide__panel {
+    --mp-searchbar-bleed: 30px; /* stuck search strip: edge to edge (panel 20px + band 10px) */
     padding-inline: 20px;
     border-radius: 15px;
   }
@@ -605,13 +903,33 @@
       "name"
       "media"
       "body"
+      "learn"
       "action";
     row-gap: 16px;
   }
+  .mp-guide__body { --mp-guide-max-lines: 5; }
   .mp-guide__action {
     align-self: start;
     padding-top: 0;
   }
+
+  /* Guide search: full width; the chips scroll sideways in one line. */
+  .mp-search {
+    --mp-search-fs: 13px; /* the whole placeholder fits on a 375px phone */
+    max-width: none;
+  }
+  .mp-search__icon { left: 14px; }
+  .mp-search__input { padding-left: 36px; padding-right: calc(var(--mp-search-btn) + 10px); }
+  .mp-search:focus-within .mp-search__input { padding-left: 16px; }
+  .mp-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -20px;     /* run to the panel's edges... */
+    padding: 2px 20px;        /* ...but start in line with the search box; room for focus rings */
+    scrollbar-width: none;
+  }
+  .mp-chips::-webkit-scrollbar { display: none; }
+  .mp-chip { flex: none; }
 
   /* Steps: the line moves to the left edge; each step stacks to its
      right (number, then card) with the marker on the line. */
