@@ -324,7 +324,10 @@
     const searchbar = panel.querySelector(".mp-searchbar");
     // sticks under the nav while the dishes scroll past; the nav slides
     // away on the way down (components/sticky-bar)
-    if (searchbar && window.StickyBar) window.StickyBar.attach(searchbar, panel);
+    if (searchbar && window.StickyBar) {
+      const sticky = window.StickyBar.attach(searchbar, panel);
+      initSearchFocusMode(searchbar, panel, sticky);
+    }
 
     // decorative meteors across the grey band, showing through the frosted panel
     if (config.meteors && section && window.MeteorShower) {
@@ -345,6 +348,7 @@
   const SEARCH_DEBOUNCE_MS = 150;
   let resetGuideFilter = null; // set by buildGuideSearch; used by the #guide-<id> jump
   let revealGuideRow = null;   // set by renderGuide; shows a hidden row before a jump
+  let runGuideSearch = null;   // set by buildGuideSearch; the nav's search (menu.html?q=...)
 
   // Searchable text for one dish (the catalog entry has category, tags, ingredients).
   function searchFieldsOf(product) {
@@ -382,7 +386,6 @@
     let query = "";
     let category = ""; // "" = all
 
-    const tools = el("div", "mp-guide__tools");
 
     // --- search box ---
     const form = el("form", "mp-search");
@@ -396,7 +399,14 @@
     const input = el("input", "mp-search__input");
     input.type = "search";
     input.id = "guide-search";
-    input.placeholder = copy.placeholder || "";
+    // phones get the short placeholder: the field's text is 16px there
+    // (smaller makes iPhones zoom in on tap) and the long one won't fit
+    const narrow = window.matchMedia("(max-width: 767px)");
+    const setPlaceholder = () => {
+      input.placeholder = (narrow.matches && copy.placeholderShort) || copy.placeholder || "";
+    };
+    setPlaceholder();
+    narrow.addEventListener("change", setPlaceholder);
     input.autocomplete = "off";
     input.setAttribute("aria-controls", list.id);
     // round arrow button inside the right end, like the nav search
@@ -404,11 +414,28 @@
     submit.type = "submit";
     submit.setAttribute("aria-label", copy.submitLabel || "Search");
     submit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-    form.append(label, icon, input, submit);
+    // small x inside the box while it has text: empties it, all dishes again
+    const clear = el("button", "mp-search__clear");
+    clear.type = "button";
+    clear.hidden = true;
+    clear.setAttribute("aria-label", copy.clearLabel || "Clear search");
+    clear.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    clear.addEventListener("click", () => {
+      clearTimeout(timer);
+      query = "";
+      input.value = "";
+      apply();
+      hideSuggestions();
+      input.focus();
+    });
+    form.append(label, icon, input, clear, submit);
 
     // The search box sits in its own strip that sticks to the top while the
     // dishes scroll past (StickyBar.attach). When the nav slides away, a copy
     // of the nav's cart appears at the strip's right end.
+    // The strip holds the search box AND the category chips, so both stick
+    // together. While typing, suggestions (components/site-search) cover the
+    // chips; they come back when the box is emptied or the search is done.
     const searchbar = el("div", "mp-searchbar");
     searchbar.appendChild(form);
     const cart = window.StickyBar ? window.StickyBar.cartMirror() : null;
@@ -434,20 +461,47 @@
         chips.push(chip);
         group.appendChild(chip);
       });
-      tools.appendChild(group);
+      searchbar.appendChild(group);
     }
 
-    // --- result line (read out by screen readers) + clear button ---
-    const status = el("div", "mp-guide__status");
-    const count = el("p", "mp-guide__count");
+    // --- suggestions while typing (same list as the nav search) ---
+    const suggest = el("div", "mp-searchbar__suggest site-search__dropdown");
+    suggest.id = "guide-search-suggestions";
+    suggest.hidden = true;
+    searchbar.appendChild(suggest);
+    input.setAttribute("aria-expanded", "false");
+    input.setAttribute("aria-controls", `${list.id} ${suggest.id}`);
+    const suggesting = () => !suggest.hidden;
+    let suggestCount = null; // set by showSuggestions, updated by apply()
+    function showSuggestions() {
+      if (!window.SiteSearch || !input.value.trim()) { hideSuggestions(); return; }
+      window.SiteSearch.renderSuggestions(suggest, input.value, hideSuggestions);
+      // "4 dishes for “fried”": bottom right of the suggestions
+      suggestCount = el("p", "mp-searchbar__suggest-count", count.textContent);
+      suggestCount.setAttribute("aria-hidden", "true"); // the hidden status line reads it out
+      suggest.appendChild(suggestCount);
+      suggest.hidden = false;
+      searchbar.classList.add("is-suggesting");
+      input.setAttribute("aria-expanded", "true");
+    }
+    function hideSuggestions() {
+      if (suggest.hidden) return;
+      suggest.hidden = true;
+      searchbar.classList.remove("is-suggesting");
+      input.setAttribute("aria-expanded", "false");
+    }
+    if (window.SiteSearch) window.SiteSearch.arrowKeys(input, suggest);
+    // a tap or focus outside the strip closes them
+    document.addEventListener("pointerdown", (event) => { if (!searchbar.contains(event.target)) hideSuggestions(); });
+    searchbar.addEventListener("focusout", (event) => {
+      if (!event.relatedTarget || !searchbar.contains(event.relatedTarget)) hideSuggestions();
+    });
+
+    // --- result count: not shown, only read out by screen readers ---
+    const count = el("p", "visually-hidden");
     count.setAttribute("aria-live", "polite");
     count.setAttribute("role", "status");
-    const clear = el("button", "mp-btn mp-btn--outline mp-btn--sm", copy.clearLabel || "Clear");
-    clear.type = "button";
-    clear.hidden = true;
-    clear.addEventListener("click", () => { reset(); input.focus(); });
-    status.append(count, clear);
-    tools.appendChild(status);
+    searchbar.appendChild(count);
 
     // --- nothing found ---
     const empty = el("div", "mp-guide__empty");
@@ -476,7 +530,7 @@
 
       chips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.category === category)));
       const filtered = words.length > 0 || category !== "";
-      clear.hidden = !filtered;
+      clear.hidden = !input.value;
       empty.hidden = shown > 0;
       list.hidden = shown === 0;
       count.textContent = filtered
@@ -484,6 +538,8 @@
           (words.length ? fill(copy.forQuery, { query: query.trim() }) : "") +
           (category ? fill(copy.inCategory, { category: categoryName(category) }) : "")
         : "";
+      if (suggestCount) suggestCount.textContent = count.textContent;
+      searchbar.dispatchEvent(new CustomEvent("guide:results")); // initSearchFocusMode keeps the bar on top
     }
 
     function reset() {
@@ -495,11 +551,16 @@
 
     let timer = 0;
     input.addEventListener("input", () => {
+      clear.hidden = !input.value;
+      showSuggestions();
       clearTimeout(timer);
       timer = setTimeout(() => { query = input.value; apply(); }, SEARCH_DEBOUNCE_MS);
     });
     input.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && input.value) {
+      if (event.key === "Escape" && suggesting()) {
+        event.preventDefault();
+        hideSuggestions();
+      } else if (event.key === "Escape" && input.value) {
         event.preventDefault();
         clearTimeout(timer);
         query = "";
@@ -513,11 +574,124 @@
       clearTimeout(timer);
       query = input.value;
       apply();
+      hideSuggestions();
       input.blur();
     });
+    input.addEventListener("focus", () => { if (input.value.trim()) showSuggestions(); });
 
     resetGuideFilter = () => { if (query || category) reset(); };
-    return [searchbar, tools, empty];
+    // the nav's search (components/site-search) lands here: show the
+    // results for `text` and bring them into view
+    runGuideSearch = (text) => {
+      clearTimeout(timer);
+      category = "";
+      query = text;
+      input.value = text;
+      clear.hidden = !text;
+      apply();
+      hideSuggestions();
+      input.blur();
+      // the results start just under the stuck strip (and the nav, if it is
+      // showing: it comes back when the page moves up)
+      const listTop = list.getBoundingClientRect().top + window.scrollY;
+      const navH = document.body.classList.contains("nav-hidden") ? 0 : (document.querySelector("[data-site-header]")?.offsetHeight || 0);
+      const top = listTop - searchbar.offsetHeight - (listTop - searchbar.offsetHeight < window.scrollY ? navH : 0) - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+    };
+    return [searchbar, empty];
+  }
+
+  // ===== STEP 2c: CLICK / TAP THE SEARCH BOX -> IT TAKES THE TOP =====
+  // Every screen size. One click or tap in the search box:
+  //   - opens the keyboard straight away (the browser's own tap handling
+  //     scrolled the page first, which moved the box away from the finger
+  //     and needed a second tap),
+  //   - moves the search strip to the very top of the screen where the nav
+  //     sits, with the nav held away (StickyBar.hold),
+  //   - keeps it there while typing: the dishes panel keeps its height, so
+  //     fewer results can't pull the page (and the section title) back down.
+  //   - when the strip is already stuck (further down the dishes), the page
+  //     doesn't jump back: only the nav slides away.
+  // Each new set of results starts right under the strip.
+  // Leaving the box (Enter, clicking elsewhere) gives the page back.
+  const FOCUS_MODE_QUERY = "all";
+  const TAP_MOVE_PX = 10; // a finger moving more than this is a scroll, not a tap
+
+  function initSearchFocusMode(searchbar, panel, sticky) {
+    const input = searchbar.querySelector(".mp-search__input");
+    const form = searchbar.querySelector(".mp-search");
+    if (!input || !form) return;
+    const media = window.matchMedia(FOCUS_MODE_QUERY);
+
+    // marks where the strip sits in the page (it is sticky, so its own
+    // position changes once stuck)
+    const marker = el("div", "mp-searchbar__marker");
+    marker.setAttribute("aria-hidden", "true");
+    searchbar.before(marker);
+
+    let active = false;
+    // page position that puts the strip exactly at the top of the screen
+    const topOfStrip = () => {
+      const pad = parseFloat(getComputedStyle(searchbar).paddingTop) || 0;
+      return marker.getBoundingClientRect().top + window.scrollY - pad;
+    };
+    const pinToTop = () => window.scrollTo({ top: Math.max(0, topOfStrip()), behavior: "instant" });
+    // only when the strip is still lower down the screen (not stuck yet)
+    const pinIfBelow = () => { if (topOfStrip() > window.scrollY + 1) pinToTop(); };
+
+    function enter() {
+      if (active || !media.matches) return;
+      active = true;
+      panel.style.minHeight = `${panel.offsetHeight}px`; // fewer results can't shorten the page
+      sticky.hold(true);
+      pinIfBelow();
+      // the keyboard opening can nudge the page: put it back once it is up
+      setTimeout(() => { if (active) pinIfBelow(); }, 350);
+    }
+
+    function leave() {
+      if (!active) return;
+      active = false;
+      panel.style.minHeight = "";
+      sticky.hold(false);
+    }
+
+    // one tap: focus ourselves (opens the keyboard, no browser scroll)
+    let start = null;
+    form.addEventListener("touchstart", (event) => {
+      const t = event.touches[0];
+      start = t ? { x: t.clientX, y: t.clientY } : null;
+    }, { passive: true });
+    form.addEventListener("touchend", (event) => {
+      if (!media.matches || !start || document.activeElement === input) return;
+      if (event.target.closest(".mp-search__btn")) return; // the arrow button works as normal
+      const t = event.changedTouches[0];
+      if (t && Math.hypot(t.clientX - start.x, t.clientY - start.y) > TAP_MOVE_PX) return; // a scroll
+      event.preventDefault(); // no browser focus-and-scroll, no second tap needed
+      enter();
+      input.focus({ preventScroll: true });
+    });
+
+    input.addEventListener("focus", enter); // also keyboard / other ways in
+    // Released a moment after the box loses focus: clicking a suggestion
+    // blurs the box first, and the page must not move under the pointer.
+    const BLUR_SETTLE_MS = 250;
+    input.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (document.activeElement === input) return;
+        leave();
+        if (!active) panel.style.minHeight = "";
+      }, BLUR_SETTLE_MS);
+    });
+    // Every screen size: while the box is in use, the section keeps its
+    // height, so a search with few (or no) results can't make the page
+    // shorter and pull the stuck strip away mid-typing.
+    input.addEventListener("focus", () => {
+      if (!panel.style.minHeight) panel.style.minHeight = `${panel.offsetHeight}px`;
+    });
+    // new results while typing: keep the strip on top
+    searchbar.addEventListener("guide:results", () => { if (active) pinToTop(); });
+    media.addEventListener("change", () => { if (!media.matches) leave(); });
   }
 
   // ===== STEP 3: "HOW TO ORDER A MEAL" VIDEO =====
@@ -647,8 +821,22 @@
     if (mount("howto") && config.howToOrder) renderHowTo(mount("howto"), config.howToOrder);
     if (mount("steps") && config.steps) renderSteps(mount("steps"), config.steps, steps);
 
+    // The nav's search (components/site-search): on this page it searches
+    // and jumps in place; from other pages it arrives as menu.html?q=<words>.
+    window.MenuGuide = {
+      search(text) { if (runGuideSearch) runGuideSearch(text); },
+      jumpTo(id) {
+        const row = document.getElementById(`guide-${id}`);
+        if (row && row.classList.contains("mp-guide__row")) jumpToGuideRow(row);
+      },
+    };
+    const startQuery = new URLSearchParams(window.location.search).get("q");
+
     // after every section is built, so the page no longer grows above the row
-    requestAnimationFrame(scrollToHashDish);
+    requestAnimationFrame(() => {
+      if (startQuery && startQuery.trim() && runGuideSearch) runGuideSearch(startQuery.trim());
+      else scrollToHashDish();
+    });
     window.addEventListener("hashchange", scrollToHashDish);
   }
 

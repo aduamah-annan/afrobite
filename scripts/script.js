@@ -78,6 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initDishGalleries();
   initDishExtras();
   initNav();
+  initPressFeedback();
   initCartBadge();
   initFooter();
   initGlowCard();
@@ -837,6 +838,7 @@ function initNav() {
   const setOpen = (open) => {
     toggle.setAttribute("aria-expanded", String(open));
     menu.classList.toggle("is-open", open);
+    document.documentElement.classList.toggle("is-menu-open", open); // full-height panel: page stays still
   };
 
   toggle.addEventListener("click", () => setOpen(!isOpen()));
@@ -857,11 +859,30 @@ function initNav() {
     if (!e.matches) setOpen(false);
   });
 
-  // Search is not wired up yet: keep the page from reloading.
+  // Submitting is handled by components/site-search (opens the menu page's
+  // dish search); this only keeps the page from reloading if it is missing.
   if (search) {
     search.addEventListener("submit", (e) => e.preventDefault());
     initSearchGrow(search);
   }
+}
+
+// Search arrow buttons: .is-pressed while the finger is on them, and for a
+// moment after a quick tap so the lighter colour can be seen (CSS: phones only).
+const PRESS_MIN_MS = 180;
+function initPressFeedback() {
+  const SELECTOR = ".nav__search-btn, .mp-search__btn";
+  document.addEventListener("pointerdown", (event) => {
+    const btn = event.target.closest(SELECTOR);
+    if (!btn) return;
+    const start = Date.now();
+    btn.classList.add("is-pressed");
+    const release = () => {
+      ["pointerup", "pointercancel"].forEach((type) => document.removeEventListener(type, release));
+      setTimeout(() => btn.classList.remove("is-pressed"), Math.max(0, PRESS_MIN_MS - (Date.now() - start)));
+    };
+    ["pointerup", "pointercancel"].forEach((type) => document.addEventListener(type, release));
+  });
 }
 
 // Widens the search box (leftwards, up to its CSS max-width) when the typed text no longer fits.

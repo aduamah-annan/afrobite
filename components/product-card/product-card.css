@@ -74,7 +74,10 @@
   --pc-transition:     150ms ease;
   --pc-add-transition: 380ms cubic-bezier(.2, .7, .2, 1); /* "+" opening/closing */
   --pc-success:        var(--clr-success, hsl(145 63% 32%)); /* "✓ Added": text, icon, border */
-  --pc-btn-border:     1px; /* outline buttons ("+ Add to cart") and add-on circles */
+  --pc-btn-border:     1px; /* add-on circles */
+  --pc-add-border:     1px; /* "+ Add to cart" border */
+  --pc-add-line-color: rgb(0 0 0 / 0.5); /* "+ Add to cart" border: black at 50%, softer than solid black */
+  --pc-add-hover-bg:   hsl(0 0% 95%); /* "+ Add to cart" hover: faded grey, no shadow */
 
   /* Add-ons scroll buttons */
   --pc-addon-list-pad-x:      2px;   /* side padding inside the add-ons scroller */
@@ -475,8 +478,8 @@
 }
 
 
-/* Round "+": white, thin black ring, black icon. Collapsed it's a circle;
-   open it's a pill showing "+ Add to cart". */
+/* Round "+": white, thin soft-black border, black icon. Collapsed it's a
+   circle; open it's a pill showing "+ Add to cart". */
 .product-card__add {
   display: inline-flex;
   flex: none;
@@ -485,9 +488,9 @@
   box-sizing: border-box;
   width: var(--pc-add-width);
   height: var(--pc-btn-height);
-  padding: 0 calc((var(--pc-add-width) - 2 * var(--pc-btn-border) - 16px) / 2); /* centres the 16px icon when closed */
+  padding: 0 calc((var(--pc-add-width) - 2 * var(--pc-add-border) - 16px) / 2); /* centres the 16px icon when closed */
   overflow: hidden;
-  border: var(--pc-btn-border) solid var(--pc-black);
+  border: var(--pc-add-border) solid var(--pc-add-line-color);
   border-radius: var(--pc-radius-pill);
   background: var(--pc-white);
   color: var(--pc-black);
@@ -497,20 +500,21 @@
   white-space: nowrap;
   cursor: pointer;
   transition: width var(--pc-add-transition), box-shadow var(--pc-transition),
-    border-color var(--pc-transition), color var(--pc-transition);
+    border-color var(--pc-transition), color var(--pc-transition), background-color var(--pc-transition);
 }
 /* "✓ Added": border, tick and word turn green, then back to black.
    Centred, because the pill keeps the wider "Add to cart" width. */
 .product-card__add.is-added {
-  justify-content: center;
   border-color: var(--pc-success);
+  justify-content: center;
   color: var(--pc-success);
 }
 .product-card__add.is-open {
   width: var(--pc-add-open-width, 150px);
 }
-.product-card__add:hover {
-  box-shadow: var(--pc-shadow-scroll-btn-hover);
+/* hover: a faded grey fill, no shadow (every screen size) */
+.product-card__add:hover:not(:disabled) {
+  background: var(--pc-add-hover-bg);
 }
 .product-card__add:focus-visible {
   outline: none;
@@ -519,7 +523,6 @@
 .product-card__add:disabled {
   border-color: var(--pc-gray-disabled);
   color: var(--pc-gray-disabled-text);
-  box-shadow: none;
   cursor: not-allowed;
 }
 

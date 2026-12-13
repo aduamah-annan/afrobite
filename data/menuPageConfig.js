@@ -40,6 +40,7 @@ window.MENU_PAGE_CONFIG = {
     search: {
       label: "Search dishes",
       placeholder: "To find dishes quickly, search here",
+      placeholderShort: "Search dishes", // phones: the long one doesn't fit at 16px (smaller text makes iPhones zoom in)
       submitLabel: "Search",
       chipsLabel: "Filter by type",
       allLabel: "All",

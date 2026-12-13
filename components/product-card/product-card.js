@@ -488,16 +488,15 @@
       }
       addLabel.textContent = addedLabel;
       add.classList.add("is-added");
-      if (reveal) reveal.open("added", ADDED_MS);
+      if (reveal) reveal.open("added"); // stays open: the timer below decides when it closes
       addedTimer = setTimeout(() => {
+        // back to "+ Add to cart" all at once (same width, nothing grows)
         add.classList.remove("is-added");
-        if (options.expanded) {
-          addLabel.textContent = addToCartLabel; // same width, so swap straight back
-          add.style.width = "";
-          return;
-        }
-        // swap the text back once the pill has closed
-        setTimeout(() => { if (!add.classList.contains("is-added")) addLabel.textContent = addToCartLabel; }, ADDED_RESET_MS);
+        addLabel.textContent = addToCartLabel;
+        if (options.expanded) { add.style.width = ""; return; }
+        // ...and it stays open a moment before closing to "+" (longer if
+        // the pointer is still on it: it never closes under the pointer)
+        if (reveal) reveal.open("added", REVERT_OPEN_MS);
       }, ADDED_MS);
     });
 
@@ -529,7 +528,7 @@
     inViewRatio:   0.6,           // how much of the card must be on screen
   };
   const ADDED_MS = 1500;       // "✓ Added" stays this long after a successful add
-  const ADDED_RESET_MS = 450;  // then the label switches back once the pill has closed
+  const REVERT_OPEN_MS = 1000; // then "+ Add to cart" stays open this long before closing to "+"
   const hasMouse = window.matchMedia("(hover: hover) and (pointer: fine)");
   const device = () => (hasMouse.matches ? "mouse" : "touch");
 
@@ -547,7 +546,8 @@
   else window.addEventListener("load", whenLoaded, { once: true });
 
   function createAddReveal(card, add) {
-    const state = { open: false, by: null, hovering: false, inView: undefined };
+    // pinned: held open while it says "✓ Added" (the pointer leaving doesn't close it)
+    const state = { open: false, by: null, hovering: false, inView: undefined, pinned: false };
     let closeTimer = 0;
 
     // width it needs when open, so the size change animates smoothly
@@ -568,6 +568,7 @@
       if (!add.classList.contains("is-added")) measure(); // keep the "Add to cart" width while it says "Added"
       state.open = true;
       state.by = by;
+      state.pinned = by === "added" && !ms;
       add.classList.add("is-open");
       if (ms) closeTimer = setTimeout(close, ms);
     }
@@ -575,7 +576,7 @@
     function close() {
       clearTimeout(closeTimer);
       if (!state.open) return;
-      if (state.hovering) return; // never close under the pointer
+      if (state.hovering || state.pinned) return; // never close under the pointer, or while "✓ Added"
       state.open = false;
       state.by = null;
       add.classList.remove("is-open");

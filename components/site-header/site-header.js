@@ -85,7 +85,6 @@
 
   function renderHeader(host, config) {
     const active = host.dataset.active || "";
-    const activeLink = config.links.find((link) => link.id === active);
 
     const inner = el("div", "container nav__inner");
 
@@ -126,11 +125,17 @@
     menu.appendChild(form);
     inner.appendChild(menu);
 
-    // Right: mobile text link, cart with badge, hamburger
+    // Right: search icon (phones only: opens the full-screen search,
+    // components/site-search), cart with badge, hamburger
     const end = el("div", "nav__end");
-    const textLink = el("a", "nav__text-link", config.mobileLink.label);
-    textLink.href = config.mobileLink.href;
-    if (activeLink && activeLink.href === config.mobileLink.href) textLink.setAttribute("aria-current", "page");
+    const searchToggle = el("button", "nav__search-toggle");
+    searchToggle.type = "button";
+    searchToggle.setAttribute("aria-label", config.search.openLabel || config.search.label);
+    searchToggle.setAttribute("aria-expanded", "false");
+    searchToggle.setAttribute("aria-controls", "site-search-dialog");
+    searchToggle.appendChild(svg({ width: 20, height: 20, viewBox: "0 0 24 24", ...STROKE, "stroke-width": 2 }, [
+      ["circle", { cx: 11, cy: 11, r: 7 }], ["path", { d: "m20 20-3.5-3.5" }],
+    ]));
     const cart = el("a", "nav__cart");
     cart.href = config.cart.href;
     const count = savedCartCount(config.cart.storageKey) ?? config.cart.count;
@@ -144,7 +149,7 @@
     toggle.setAttribute("aria-controls", "nav-menu");
     toggle.setAttribute("aria-label", "Menu");
     toggle.append(ICONS.menuOpen(), ICONS.menuClose());
-    end.append(textLink, cart, toggle);
+    end.append(searchToggle, cart, toggle);
     inner.appendChild(end);
 
     host.classList.add("nav");

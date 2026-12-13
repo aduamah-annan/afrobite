@@ -1,0 +1,232 @@
+/* ==================================================================
+   site-search.css – Suggestions dropdown (desktop) and the full-screen
+   search (phones). Behaviour: site-search.js. The search box itself
+   reuses the nav's .nav__search styles (styles.css).
+   ================================================================== */
+
+:root {
+  --site-search-dropdown-min: 340px;  /* desktop list: at least this wide */
+  --site-search-thumb: 40px;          /* dish photo in a suggestion */
+  --site-search-row-pad: 10px;
+  --site-search-z: 300;               /* above the nav (100) and sticky bars */
+  --site-search-shadow: 0 12px 32px hsl(0 0% 0% / 0.12);
+  --site-search-chip-line: hsl(0 0% 80%); /* quick-search pill outline */
+}
+
+/* ---------- the suggestions (shared) ---------- */
+.site-search__group {
+  margin-top: var(--space-4);
+}
+
+.site-search__title {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--site-search-row-pad);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--clr-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.site-search__list,
+.site-search__chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One dish: photo | name + category | price */
+.site-search__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 8px var(--site-search-row-pad);
+  border-radius: var(--radius-md);
+  color: var(--clr-text);
+  text-decoration: none;
+}
+
+.site-search__row:hover,
+.site-search__row:focus-visible {
+  background: var(--clr-pill);
+}
+
+.site-search__row:focus-visible,
+.site-search__chip:focus-visible {
+  outline: 2px solid var(--clr-text);
+  outline-offset: -2px;
+}
+
+.site-search__thumb {
+  flex: none;
+  width: var(--site-search-thumb);
+  height: var(--site-search-thumb);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--clr-placeholder, hsl(0 0% 90%));
+}
+
+.site-search__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.site-search__row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.site-search__row-name {
+  overflow: hidden;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-search__row-meta {
+  font-size: var(--fs-xs);
+  color: var(--clr-text-muted);
+}
+
+.site-search__row-price {
+  flex: none;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+/* "Search for “rice”": first line, with a magnifying glass */
+.site-search__row--query .site-search__row-name {
+  font-weight: var(--fw-regular, 400);
+}
+
+.site-search__row-icon {
+  flex: none;
+  color: var(--clr-text-muted);
+}
+
+/* Quick searches: outline pills */
+.site-search__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-inline: var(--site-search-row-pad);
+}
+
+.site-search__chip {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--site-search-chip-line);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-sm);
+  color: var(--clr-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-search__chip:hover {
+  background: var(--clr-pill);
+}
+
+.site-search__empty {
+  margin: var(--space-3) 0 0;
+  padding-inline: var(--site-search-row-pad);
+  font-size: var(--fs-sm);
+  color: var(--clr-text-muted);
+}
+
+/* ---------- desktop / tablet: dropdown under the nav's search box ---------- */
+.nav__inner {
+  position: relative; /* the dropdown is placed inside it */
+}
+
+.site-search__dropdown {
+  position: absolute;
+  top: calc(100% - 4px);
+  /* right: set by site-search.js (lines up with the search box) */
+  z-index: var(--site-search-z);
+  width: max(var(--site-search-box-w, 0px), var(--site-search-dropdown-min));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 4px 6px var(--space-3);
+  border: 1px solid var(--clr-border);
+  border-radius: 14px;
+  background: var(--clr-bg);
+  box-shadow: var(--site-search-shadow);
+}
+
+.site-search__dropdown[hidden] {
+  display: none;
+}
+
+/* ---------- phones: full-screen search ---------- */
+.site-search {
+  position: fixed;
+  inset: 0;
+  z-index: var(--site-search-z);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--clr-bg);
+}
+
+.site-search[hidden] {
+  display: none;
+}
+
+/* Top: the search box (same as the nav's) + close X */
+.site-search__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 10px;
+  padding-top: max(var(--space-3), env(safe-area-inset-top));
+  border-bottom: 1px solid var(--clr-border);
+}
+
+.nav__search.site-search__form {
+  flex: 1;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  --search-h: 44px;
+}
+
+.site-search__close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-btn-sm, 36px);
+  height: var(--icon-btn-sm, 36px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--clr-text);
+  cursor: pointer;
+}
+
+.site-search__close:focus-visible {
+  outline: 2px solid var(--clr-text);
+  outline-offset: 2px;
+}
+
+/* The suggestions scroll under the bar */
+.site-search__panel {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1) 4px max(var(--space-6), env(safe-area-inset-bottom));
+}
+
+.site-search__panel .site-search__row {
+  padding-block: 10px; /* bigger tap targets */
+}

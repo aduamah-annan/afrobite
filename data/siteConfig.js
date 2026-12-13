@@ -22,12 +22,28 @@ window.SITE_CONFIG = {
       { id: "about",   label: "About",          href: "about.html" },
       { id: "contact", label: "Contact",        href: "#footer" },
     ],
+    // Search (components/site-search): the nav's search box on desktop,
+    // a full-screen search from the search icon on phones.
     search: {
       placeholder: "Search here...",
-      label: "Search",
+      overlayPlaceholder: "Search dishes",        // phones' full-screen search
+      label: "Search dishes",
+      openLabel: "Search dishes",                 // the phones' search icon
+      closeLabel: "Close search",
+      // suggestions
+      popularTitle: "Popular searches",
+      popular: ["Jollof", "Waakye", "Spicy", "Soup", "Fish", "Vegetarian"],
+      dishesTitle: "Popular dishes",              // empty box: the most popular dishes
+      matchesTitle: "Dishes",
+      termsTitle: "Search for",
+      searchFor: "Search for “{query}”",
+      noMatch: "No dishes match “{query}”. Try a popular search:",
+      maxDishes: 5,
+      maxTerms: 4,
+      // where a search / a dish goes ({query} and {id} are filled in)
+      resultsHref: "menu.html?q={query}",
+      dishHref: "menu.html#guide-{id}",
     },
-    // Shown in the bar on phones only (desktop shows the full links).
-    mobileLink: { label: "Menu", href: "menu.html" },
     cart: {
       href: "customize-meal.html", // the cart page ("Customize your meal")
       count: 0,                    // shown until a saved cart exists (see storageKey)

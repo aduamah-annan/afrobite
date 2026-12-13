@@ -73,16 +73,17 @@
   /* Guide search + category chips */
   --mp-line-strong:   #c9c9c9;  /* search box and chip borders */
   --mp-search-w:      520px;    /* search box max width (phones: full width) */
-  --mp-search-h:      48px;
+  --mp-search-h:      43px;     /* (phones: 40px) */
   --mp-search-fs:     15px;
   --mp-search-btn:    calc(var(--mp-search-h) - 8px); /* round arrow button inside the pill */
   --mp-searchbar-pad: 10px;     /* sticky search strip: space above/below the box */
-  --mp-searchbar-h:   calc(var(--mp-search-h) + 2 * var(--mp-searchbar-pad));
+  --mp-searchbar-gap: 8px;      /* search box -> chips */
+  --mp-searchbar-h:   calc(var(--mp-search-h) + var(--mp-searchbar-gap) + var(--mp-chip-h) + 2 * var(--mp-searchbar-pad));
   --mp-searchbar-bleed: var(--mp-panel-pad); /* the stuck strip runs to the panel's edges */
   --mp-nav-slide:     250ms;    /* = .nav--autohide transition in styles.css */
-  --mp-chip-h:        34px;
-  --mp-chip-pad-x:    16px;
-  --mp-chip-fs:       14px;
+  --mp-chip-h:        30px;
+  --mp-chip-pad-x:    12px;
+  --mp-chip-fs:       12px;
   --mp-chip-active-bg:   var(--clr-brand, hsla(29, 100%, 52%, 1)); /* selected chip: the nav orange */
   --mp-chip-active-text: var(--mp-black);                          /* black reads better than white on orange */
 
@@ -436,26 +437,24 @@
   translate: -50% -50%;
 }
 
-/* --- Search box, category chips, result line (above the dishes) --- */
-.mp-guide__tools {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0 0 var(--mp-guide-row-gap);
-}
-
-/* Sticky search strip: sticks under the nav while the dishes scroll past;
-   when the nav slides away (.is-solo) it moves to the very top and shows a
-   cart icon. Padding is always there (offset by the negative margins), so
+/* Sticky search strip: the search box with the category chips under it.
+   Sticks under the nav while the dishes scroll past; when the nav slides
+   away (.is-solo) it moves to the very top and shows a cart icon.
+   While typing (.is-suggesting) suggestions cover the chips. Padding is always there (offset by the negative margins), so
    becoming stuck only changes the colours: nothing below it jumps. */
 .mp-searchbar {
   position: sticky;
   top: var(--nav-total);
   z-index: 5;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "search cart"
+    "chips  chips";
   align-items: center;
-  gap: 12px;
-  margin: calc(-1 * var(--mp-searchbar-pad)) calc(-1 * var(--mp-searchbar-bleed)) 14px;
+  column-gap: 12px;
+  row-gap: var(--mp-searchbar-gap);
+  margin: calc(-1 * var(--mp-searchbar-pad)) calc(-1 * var(--mp-searchbar-bleed)) calc(var(--mp-guide-row-gap) - var(--mp-searchbar-pad));
   padding: var(--mp-searchbar-pad) var(--mp-searchbar-bleed);
   border-bottom: 1px solid transparent;
   background: transparent;
@@ -466,12 +465,61 @@
   background: var(--mp-white);
 }
 .nav-hidden .mp-searchbar { top: 0; }
+/* Invisible mark where the strip starts in the page (menu-page.js uses it to
+   move the strip to the top on phones). flow-root keeps it in place: an
+   empty box would otherwise slide through the margins around it. */
+.mp-searchbar__marker { display: flow-root; height: 0; }
+.mp-searchbar > .mp-search { grid-area: search; }
+.mp-searchbar > .mp-chips { grid-area: chips; }
 .mp-searchbar__cart {
   display: none;
-  flex: none;
-  margin-left: auto;
+  grid-area: cart;
 }
+/* Suggestions: drop down right under the search box, exactly as wide as
+   it (over the chips on phones, over the dishes). Shares the nav
+   dropdown's look (site-search.css). */
+.mp-searchbar__suggest.site-search__dropdown {
+  grid-area: search;
+  top: calc(100% + 6px);
+  left: 0;
+  right: auto;
+  width: 100%;
+  max-height: min(60vh, 460px);
+}
+/* "4 dishes for “fried”": bottom right of the suggestions */
+.mp-searchbar__suggest-count {
+  margin: var(--space-3, 12px) 10px 0;
+  color: var(--mp-text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+.mp-searchbar__suggest-count:empty { display: none; }
+
+/* Desktop: one row. Search box | chips on its right | (cart when the nav
+   is away). The chips stay visible while typing (they don't sit under the
+   suggestions here). */
+@media (min-width: 1025px) {
+  .mp-guide__panel {
+    --mp-searchbar-h: calc(var(--mp-search-h) + 2 * var(--mp-searchbar-pad));
+  }
+  .mp-searchbar {
+    grid-template-columns: minmax(0, var(--mp-search-w)) minmax(0, 1fr) auto;
+    grid-template-areas: "search chips cart";
+    column-gap: 16px;
+  }
+  .mp-searchbar > .mp-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 2px;       /* room for focus rings */
+    scrollbar-width: none;
+  }
+  .mp-searchbar > .mp-chips::-webkit-scrollbar { display: none; }
+  .mp-searchbar > .mp-chips .mp-chip { flex: none; }
+  .mp-guide .mp-searchbar.is-suggesting > .mp-chips { visibility: visible; } /* beats the phones' "hidden" rule below */
+}
+.mp-searchbar.is-suggesting > .mp-chips { visibility: hidden; } /* keeps its space: nothing jumps */
 .mp-searchbar.is-solo .mp-searchbar__cart { display: inline-grid; }
+
 @media (prefers-reduced-motion: reduce) {
   .mp-searchbar { transition: none; }
 }
@@ -486,11 +534,9 @@
   margin: 0;
   overflow: hidden; /* the icon slides out of view to the left */
   border-radius: var(--radius-pill, 999px);
-  transition: box-shadow var(--duration, 200ms) ease;
 }
-.mp-search:focus-within {
-  box-shadow: 0 0 0 2px var(--clr-focus-faint, hsl(0 0% 0% / 0.18));
-}
+/* No ring when you click in (it made the box look like it grew): the icon
+   sliding away and the blinking cursor show it is active. */
 .mp-search__icon {
   position: absolute;
   top: 50%;
@@ -518,6 +564,27 @@
   font-size: var(--mp-search-fs);
   transition: padding-left var(--duration, 200ms) ease;
 }
+.mp-search__input:not(:placeholder-shown) { padding-right: calc(var(--mp-search-btn) + 42px); } /* room for the x */
+/* Clear x: just left of the arrow button, only while there is text */
+.mp-search__clear {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--mp-search-btn) + 10px);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--clr-text-muted, var(--mp-text-muted));
+  cursor: pointer;
+}
+.mp-search__clear[hidden] { display: none; }
+.mp-search__clear:hover { color: var(--mp-black); }
+.mp-search__clear:focus-visible { outline: 2px solid var(--mp-black); outline-offset: -2px; }
 .mp-search__input::placeholder { color: var(--clr-text-muted, var(--mp-text-muted)); opacity: 1; }
 .mp-search__input:focus,
 .mp-search__input:focus-visible { outline: none; } /* the ring on .mp-search replaces it */
@@ -581,29 +648,23 @@
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
-.mp-chip:hover { border-color: var(--mp-black); }
+/* No outline-like effects on click or tap: hover is a soft grey fill (mouse
+   only: touch screens keep "hover" on a tapped chip), never a dark border.
+   The ring below shows only for keyboard focus. */
+@media (hover: hover) {
+  .mp-chip:hover:not([aria-pressed="true"]) { background: var(--mp-chip-hover-bg, hsl(0 0% 94%)); }
+}
+.mp-chip:focus:not(:focus-visible) { outline: none; }
+/* selected: just the orange fill, no border (also on hover / after a tap) */
+.mp-chip[aria-pressed="true"]:hover { border-color: transparent; }
 .mp-chip:focus-visible { outline: 2px solid var(--mp-black); outline-offset: 2px; }
 .mp-chip[aria-pressed="true"] {
-  border-color: var(--mp-chip-active-bg);
+  border-color: transparent; /* just the fill, no border */
   background: var(--mp-chip-active-bg);
   color: var(--mp-chip-active-text);
   font-weight: var(--mp-fw-bold);
 }
 
-/* "3 dishes for “rice”" + Clear search */
-.mp-guide__status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-.mp-guide__status:has(.mp-guide__count:empty) { display: none; }
-.mp-guide__count {
-  margin: 0;
-  color: var(--mp-text-muted);
-  font-size: var(--mp-fs-body);
-  overflow-wrap: anywhere; /* a very long search word can't push the box wider */
-}
 .mp-btn--sm {
   height: 32px;
   padding: 0 14px;
@@ -871,6 +932,7 @@
 @media (max-width: 767px) {
   :root {
     --container-pad:     15px;  /* phones: slim side margins (nav, sections, footer) */
+    --mp-search-h:       40px;  /* "Let us guide you" search box: slimmer (arrow button follows: 32px) */
     --mp-fs-step-number: 52px;
     /* "Order now" / "+": the shared phone button size
        (--btn-mobile-* in styles.css, same as every "Buy now") */
@@ -915,12 +977,24 @@
 
   /* Guide search: full width; the chips scroll sideways in one line. */
   .mp-search {
-    --mp-search-fs: 13px; /* the whole placeholder fits on a 375px phone */
+    --mp-search-fs: 13px; /* mouse-only small windows; touch screens use 16px (styles.css: no zoom-in on tap) */
     max-width: none;
   }
   .mp-search__icon { left: 14px; }
-  .mp-search__input { padding-left: 36px; padding-right: calc(var(--mp-search-btn) + 10px); }
+
+  .mp-search__input { padding-left: 36px; padding-right: calc(var(--mp-search-btn) + 38px); }
   .mp-search:focus-within .mp-search__input { padding-left: 16px; }
+  /* the round arrow button stays still: no grow, glow, nudge or press effect */
+  .mp-search__btn,
+  .mp-search__btn svg { transition: background-color 120ms ease; }
+  /* only its colour changes: lighter while pressed (.is-pressed: script.js) */
+  .mp-search__btn:active,
+  .mp-search__btn.is-pressed { background: var(--clr-accent-pressed, hsla(86, 100%, 82%, 1)); }
+  .mp-search__btn:hover,
+  .mp-search__btn:focus-visible,
+  .mp-search__btn:active { scale: none; box-shadow: none; }
+  .mp-search__btn:hover svg,
+  .mp-search__btn:focus-visible svg { translate: none; }
   .mp-chips {
     flex-wrap: nowrap;
     overflow-x: auto;

@@ -4,9 +4,12 @@
    Classic script (works from file://). Exposes window.StickyBar.
    Used by the menu page (dish search) and the reviews page (filters).
 
-     StickyBar.attach(bar, area)   // bar: the sticky element
+     const sticky = StickyBar.attach(bar, area)
+                                   // bar: the sticky element
                                    // area: what it belongs to (the bar is
                                    //       only "stuck" while this is on screen)
+     sticky.hold(true / false)     // keep the nav away whatever the scrolling
+                                   // does (e.g. while typing in a search box)
      StickyBar.cartMirror()        // a copy of the nav's cart link for the
                                    // bar (badge kept up to date by SiteHeader)
 
@@ -29,11 +32,12 @@
 
   function attach(bar, area) {
     const nav = document.querySelector("[data-site-header]");
-    if (!nav || !bar || !area) return;
+    if (!nav || !bar || !area) return { hold() {} };
     nav.classList.add("nav--autohide");
     const toggle = nav.querySelector(".nav__toggle");
     let lastY = window.scrollY;
     let hidden = false;
+    let held = false; // hold(true): nav stays away, scroll direction ignored
     let frame = 0;
 
     function setHidden(next) {
@@ -56,7 +60,9 @@
       bar.classList.toggle("is-stuck", stuck);
 
       const menuOpen = toggle && toggle.getAttribute("aria-expanded") === "true";
-      if (!stuck || menuOpen) {
+      if (held) {
+        setHidden(true);
+      } else if (!stuck || menuOpen) {
         setHidden(false);
       } else if (y - lastY > THRESHOLD) {
         setHidden(true);
@@ -72,8 +78,17 @@
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     // keyboard users tabbing into the nav always see it
-    nav.addEventListener("focusin", () => { setHidden(false); lastY = window.scrollY; });
+    nav.addEventListener("focusin", () => { held = false; setHidden(false); lastY = window.scrollY; });
     check();
+
+    return {
+      hold(on) {
+        held = !!on;
+        lastY = window.scrollY;
+        if (held) setHidden(true);
+        else check();
+      },
+    };
   }
 
   function cartMirror() {

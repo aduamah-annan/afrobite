@@ -298,10 +298,16 @@
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
-.rv-chip:hover:not(:disabled) { border-color: var(--rv-text); }
+/* hover: a soft grey fill (mouse only), never a dark outline-like border */
+@media (hover: hover) {
+  .rv-chip:hover:not(:disabled):not([aria-pressed="true"]) { background: hsl(0 0% 94%); }
+}
+.rv-chip:focus:not(:focus-visible) { outline: none; }
+/* selected: just the orange fill, no border (also on hover / after a tap) */
+.rv-chip[aria-pressed="true"]:hover { border-color: transparent; }
 .rv-chip:focus-visible { outline: 2px solid var(--rv-text); outline-offset: 2px; }
 .rv-chip[aria-pressed="true"] {
-  border-color: var(--rv-chip-active-bg);
+  border-color: transparent; /* just the fill, no border */
   background: var(--rv-chip-active-bg);
   color: var(--rv-chip-active-text);
   font-weight: 700;

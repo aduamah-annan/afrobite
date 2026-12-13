@@ -54,6 +54,7 @@
   --clr-highlight:     var(--clr-brand);     /* current page link in the nav */
   --clr-accent:        hsla(86, 100%, 63%, 1); /* lime: every filled (solid) button */
   --clr-accent-hover:  hsla(86, 100%, 55%, 1);
+  --clr-accent-pressed: hsla(86, 100%, 82%, 1); /* phones: search button while pressed (lighter lime) */
   --clr-success:       hsl(145 63% 32%);       /* deep green: "✓ Added" text + border (readable on white) */
   --clr-on-accent:     hsl(0 0% 7%);         /* text/icons on lime buttons (white is unreadable on lime) */
 
@@ -159,6 +160,26 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Clicking or tapping a button / link shows no outline and no tap flash
+   (phones). Keyboard focus (Tab) still gets its ring through the
+   :focus-visible rules, so keyboard users can see where they are. */
+* { -webkit-tap-highlight-color: transparent; }
+:where(button, a, select, summary, [role="button"], [tabindex], input[type="button"], input[type="submit"], input[type="reset"]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Touch screens: every text field / dropdown at least 16px. iPhones and
+   iPads zoom the whole page in when you tap a field smaller than 16px (and
+   it stays zoomed, so the page scrolls sideways). !important because the
+   pages set smaller sizes on their own fields; this must always win.
+   Not fixed with maximum-scale in the viewport tag: that also blocks
+   pinch-zoom, which people need to read. */
+@media (hover: none) and (pointer: coarse) {
+  input, select, textarea {
+    font-size: max(16px, 1em) !important;
+  }
 }
 
 html {
@@ -440,9 +461,7 @@ textarea {
 /* Current page (e.g. "Menu" on menu.html): orange bold text, never
    underlined, and hovering it changes nothing. */
 .nav__link[aria-current="page"],
-.nav__link[aria-current="page"]:hover,
-.nav__text-link[aria-current="page"],
-.nav__text-link[aria-current="page"]:hover {
+.nav__link[aria-current="page"]:hover {
   color: var(--clr-highlight);
   font-weight: var(--fw-bold);
   text-decoration: none;
@@ -566,7 +585,7 @@ textarea {
   color: var(--clr-text-muted);
 }
 
-/* Right zone: cart (+ mobile-only text link and hamburger) */
+/* Right zone: cart (+ mobile-only search icon and hamburger) */
 .nav__end {
   grid-column: 3;
   grid-row: 1;
@@ -576,7 +595,7 @@ textarea {
   gap: var(--space-4);
 }
 
-.nav__text-link,
+.nav__search-toggle,
 .nav__toggle {
   display: none;
 }
@@ -653,8 +672,20 @@ textarea {
     border-top: 1px solid var(--clr-border);
   }
 
+  /* Open: fills the screen under the bar (the page behind can't scroll:
+     html.is-menu-open, set by script.js initNav) */
   .nav__menu.is-open {
     display: flex;
+    height: calc(100vh - var(--nav-total));
+    height: calc(100dvh - var(--nav-total));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: nav-menu-drop var(--nav-menu-drop-ms) ease-out;
+  }
+
+  /* the links follow a moment later, sliding down a little */
+  .nav__menu.is-open .nav__links {
+    animation: nav-menu-links var(--nav-menu-drop-ms) ease-out 60ms both;
   }
 
   .nav__links {
@@ -664,18 +695,20 @@ textarea {
 
   .nav__link {
     display: block;
-    padding: var(--space-3) 0;
-    font-size: var(--fs-base);
+    padding: var(--nav-menu-link-pad) 0;
+    font-size: var(--fs-lg);
   }
 
-  .nav__search {
-    width: 100%;
-    max-width: none;
-    margin-right: 0;
+  /* No search box in the menu: the search icon in the bar opens the
+     full-screen search instead (components/site-search) */
+  .nav__menu .nav__search {
+    display: none;
   }
 
   :root {
     --search-h: 40px;
+    --nav-menu-link-pad: 10px;   /* space above and below each menu link */
+    --nav-menu-drop-ms: 220ms;   /* menu opening: drops down from the bar */
   }
 
   .nav__end {
@@ -683,11 +716,45 @@ textarea {
     gap: var(--space-3);
   }
 
-  .nav__text-link {
-    display: inline;
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-semibold);
-    text-decoration: none;
+  /* Search icon: plain black, same size as the hamburger */
+  .nav__search-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: var(--icon-btn-sm);
+    height: var(--icon-btn-sm);
+    margin-inline-end: -6px; /* the icon sits inside its button: keeps the gap to the cart even */
+    padding: 0;
+    color: var(--clr-text);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+  }
+
+  /* Search arrow button: no grow / glow / nudge on phones; only its colour
+     goes lighter while pressed (.is-pressed: script.js initPressFeedback) */
+  .nav__search-btn,
+  .nav__search-btn svg {
+    transition: background-color 120ms ease;
+  }
+  .nav__search-btn:hover,
+  .nav__search-btn:focus-visible,
+  .nav__search-btn:active {
+    scale: none;
+    box-shadow: none;
+  }
+  .nav__search-btn:hover svg,
+  .nav__search-btn:focus-visible svg {
+    translate: none;
+  }
+  .nav__search-btn:active,
+  .nav__search-btn.is-pressed {
+    background: var(--clr-accent-pressed);
+  }
+
+  .nav__search-toggle:focus-visible {
+    outline: 2px solid var(--clr-text);
+    outline-offset: 2px;
   }
 
   /* Smaller hamburger so it sits comfortably inside the bar.
@@ -715,6 +782,27 @@ textarea {
     outline: 2px solid var(--clr-text);
     outline-offset: 2px;
   }
+}
+
+
+/* Phones: the menu panel unrolls from the top of the bar downwards */
+@keyframes nav-menu-drop {
+  from { clip-path: inset(0 0 100% 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes nav-menu-links {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav__menu.is-open,
+  .nav__menu.is-open .nav__links { animation: none; }
+}
+
+/* Menu or full-screen search open: the page behind stays still */
+html.is-menu-open,
+html.is-search-open {
+  overflow: hidden;
 }
 
 
