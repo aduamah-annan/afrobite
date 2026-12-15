@@ -33,10 +33,10 @@
 const announcements = [
   {
     type: "image",
-    src: "https://picsum.photos/seed/hero-1/1920/1080",
+    src: "assets/images/landing-page-img.jpg",
     heading: "WHAT'S NEW?",
     caption: "Bringing African traditional meals right at your doorstep",
-    alt: "Lorem ipsum announcement image",
+    alt: "Bowls of spiced potatoes, peas, beans and a puffed rice salad on a wooden table",
   },
   // To add more, remove the // in front of an item below (or copy one):
   // {
