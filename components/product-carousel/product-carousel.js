@@ -16,7 +16,10 @@
    - CSS decides how many cards fit (3 desktop / 2 tablet / ~1.2 phone).
    - Arrows exist only while the cards overflow; the left one hides at
      the start, the right one at the end. Each click moves one card.
-   - One dot per item; the active dot is the first fully visible card
+   - One dot per item, but at most MAX_DOTS on screen: a window of dots
+     that follows the active one (the end dots shrink when more are
+     hidden beyond them), so a long menu never makes the row too wide.
+     The active dot is the first fully visible card
      (at the far end, a dot you clicked stays active if it's in view).
    - Scroll-snap keeps cards aligned; swipe, trackpad and wheel all
      update arrows and dots (rAF-throttled scroll listener).
@@ -26,6 +29,7 @@
   "use strict";
 
   const TOLERANCE_PX = 2;
+  const MAX_DOTS = 7; // dots shown at once (a sliding window over all the items)
   const SVG_NS = "http://www.w3.org/2000/svg";
   let instanceCount = 0;
 
@@ -157,9 +161,15 @@
       dotsWrap.hidden = !overflow;
       let active = firstVisibleIndex();
       if (atEnd && requested != null && requested >= active) active = requested;
+      // only a window of MAX_DOTS dots around the active one is shown
+      const start = Math.max(0, Math.min(active - Math.floor(MAX_DOTS / 2), dots.length - MAX_DOTS));
+      const end = start + MAX_DOTS - 1;
       dots.forEach((dot, i) => {
         if (i === active) dot.setAttribute("aria-current", "true");
         else dot.removeAttribute("aria-current");
+        dot.hidden = i < start || i > end;
+        // smaller end dots hint that there are more beyond them
+        dot.classList.toggle("is-edge", (i === start && start > 0) || (i === end && end < dots.length - 1));
       });
     }
 

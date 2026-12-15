@@ -76,7 +76,10 @@
       let items = JSON.parse(localStorage.getItem(key) || "null");
       if (!Array.isArray(items)) return null;
       const catalog = window.Catalog;
-      if (catalog) items = items.filter((item) => catalog.toCartItem(item));
+      // (before the menu has loaded every dish would look unknown, so count them all)
+      if (catalog && (!catalog.isReady || (catalog.isReady() && catalog.source() !== "none"))) {
+        items = items.filter((item) => catalog.toCartItem(item));
+      }
       return items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
     } catch (err) {
       return null;

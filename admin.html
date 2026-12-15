@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!--
+  ==================================================================
+  admin.html – Admin page for restaurant staff
+  ------------------------------------------------------------------
+  Not linked from the site. Anyone can open this page, but it does
+  nothing without logging in: the DATABASE decides what each account
+  may do (only accounts in public.admins can change the menu or an
+  order's status). See supabase/README.md, "Admins".
+
+  Sections (built by scripts/pages/admin.js, text in data/adminConfig.js):
+    Log-in  /  Set a new password (from the e-mailed link)
+    Orders   pickup check (code + last 4 phone digits), order list, status
+    Dishes   price, available, edit everything, photos, add-ons offered
+    Add-ons  price, available, edit, photo
+  ==================================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin – A&amp;A Afrobite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="styles/styles.css">
+  <!-- ?v=… : bump it after changing these files so browsers fetch the new version -->
+  <link rel="stylesheet" href="styles/pages/admin.css?v=3">
+  <script src="data/apiConfig.js" defer></script>
+  <script src="data/adminConfig.js?v=3" defer></script>
+  <!-- supabase-js (log-in, database, photo uploads). Pinned version + integrity hash:
+       the browser refuses the file if the CDN ever serves anything else. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+          integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+          crossorigin="anonymous" defer></script>
+  <script src="scripts/pages/admin.js?v=3" defer></script>
+</head>
+<body class="page-admin">
+  <a class="skip-link" href="#admin-main">Skip to content</a>
+
+  <header class="ad-top">
+    <div class="ad-container ad-top__inner">
+      <p class="ad-top__brand"></p>
+      <div class="ad-top__account" hidden>
+        <span class="ad-top__who"></span>
+        <a class="ad-top__site" href="index.html"></a>
+        <button class="ad-btn ad-btn--small ad-top__logout" type="button"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="admin-main" class="ad-container ad-main">
+    <p class="ad-muted" data-view="loading"></p>
+    <section data-view="login" hidden></section>
+    <section data-view="reset" hidden></section>
+    <section data-view="app" hidden>
+      <nav class="ad-tabs" aria-label="Admin sections"></nav>
+      <section class="ad-panel" data-panel="orders" aria-label="Orders" hidden></section>
+      <section class="ad-panel" data-panel="dishes" aria-label="Dishes" hidden></section>
+      <section class="ad-panel" data-panel="addons" aria-label="Add-ons" hidden></section>
+    </section>
+  </main>
+
+  <dialog class="ad-dialog"></dialog>
+  <div class="ad-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

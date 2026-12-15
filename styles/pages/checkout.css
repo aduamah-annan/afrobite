@@ -31,6 +31,12 @@
   --co-shadow-btn:   0 4px 12px rgb(0 0 0 / 0.18);
   --co-shadow-btn-hover: var(--shadow-btn-hover, 0 0 0 3px hsl(86 100% 63% / 0.3), 0 4px 14px hsl(0 0% 0% / 0.1));
   --co-shadow-bar:   0 -6px 20px rgb(0 0 0 / 0.08);
+  --co-addon-bg:     #f7f7f7;   /* add-on chip */
+  --co-addon-divider: #cfcfcf;  /* line between name and price; "+N more" border */
+
+  /* Add-on chips */
+  --co-addon-h:      26px;
+  --co-addon-gap:    6px;
 
   /* Layout: content lines up with the nav (star logo … cart icon), as on
      the "Customize your meal" page */
@@ -252,6 +258,9 @@
 }
 .co-thumb {
   display: grid;
+  /* one cell the size of the tile: a tall photo can't stretch it (it used to,
+     and then showed only its top) */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   flex: none;
   place-items: center;
   overflow: hidden;
@@ -264,7 +273,10 @@
   display: block;
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
   object-fit: contain;
+  object-position: center;
 }
 .co-product {
   min-width: 0;
@@ -282,20 +294,91 @@
   line-clamp: 2;
   overflow: hidden;
 }
-.co-product__addons {
-  margin: 6px 0 0;
+/* Add-on chips: "Shito | +$1.50", fully rounded, wrap onto new lines */
+.co-addons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--co-addon-gap);
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.co-addon {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: var(--co-addon-h);
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--co-line);
+  border-radius: var(--co-radius-pill);
+  background: var(--co-addon-bg);
+  font-size: var(--co-fs-addons);
+  line-height: 1;
+  white-space: nowrap;
+}
+.co-addon[hidden] { display: none; }
+.co-addon__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.co-addon__price {
+  flex: none;
+  margin-left: 7px;
+  padding-left: 7px;
+  border-left: 1px solid var(--co-addon-divider);
+  color: var(--co-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.co-addons__toggle {
+  display: inline-flex;
+}
+.co-addons__more {
+  height: var(--co-addon-h);
+  padding: 0 11px;
+  border: 1px dashed var(--co-addon-divider);
+  border-radius: var(--co-radius-pill);
+  background: transparent;
+  color: var(--co-black);
+  font: inherit;
+  font-size: var(--co-fs-addons);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.co-addons__more:hover {
+  border-style: solid;
+  background: var(--co-addon-bg);
+}
+.co-addons__more:focus-visible {
+  outline: 2px solid var(--co-black);
+  outline-offset: 2px;
+}
+
+/* Price column: dish price, then "+ $7.00 add-ons" in grey */
+.co-price__dish {
+  display: block;
+}
+.co-price__extra {
+  display: block;
+  margin-top: 4px;
   color: var(--co-text-muted);
   font-size: var(--co-fs-addons);
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
 }
 .co-product__mprice,
 .co-mlabel {
   display: none; /* phones only */
+}
+
+
+/* A dish the server says can't be ordered (sold out): faded, "Unavailable" in bold */
+.co-row.is-unavailable .co-cell--product,
+.co-row.is-unavailable .co-cell--price {
+  opacity: 0.55;
+}
+.co-row.is-unavailable .co-line-total {
+  font-weight: 700;
 }
 
 
@@ -467,8 +550,14 @@
     font-size: 14px;
     font-variant-numeric: tabular-nums;
   }
-  .co-product__addons {
+  .co-product__mprice .co-price__extra {
+    display: inline;
+    margin: 0;
     font-size: 12px;
+  }
+  :root {
+    --co-fs-addons: 12px;
+    --co-addon-h:   24px;
   }
 
   .co-summary {

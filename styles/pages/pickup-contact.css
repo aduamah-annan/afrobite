@@ -318,6 +318,50 @@
   margin: 0;
 }
 
+/* Error from the server, above the "confirm your order" button */
+.pk-form-error:not(:empty) {
+  max-width: var(--pk-input-w);
+  margin: 0 0 12px;
+}
+
+/* Order code: the customer reads it out at pickup */
+.pk-code {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px 32px;
+  border: 2px dashed var(--pk-black);
+  border-radius: 14px;
+}
+.pk-code__label {
+  margin: 0;
+  color: var(--pk-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pk-code__value {
+  margin: 0;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  user-select: all; /* one click selects the whole code */
+}
+.pk-code__note {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pk-code__demo {
+  margin: 0;
+  color: var(--pk-text-muted);
+  font-size: 13px;
+  font-style: italic;
+}
+
 
 /* ===== TABLET (768–1024px): column starts closer to the left ===== */
 @media (max-width: 1024px) {

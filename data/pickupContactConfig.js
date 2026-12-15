@@ -22,13 +22,14 @@ window.PICKUP_CONTACT_CONFIG = {
   paymentNote: "**NOTE:** Payment will only be made during pickup",
 
   // Form fields, in visual (and Tab) order. `help` names a text above.
+  // maxLength matches what the backend accepts (supabase/functions/place-order/validate.ts).
   fields: [
-    { name: "firstName", group: 1, label: "First name",   placeholder: "first name",  autocomplete: "given-name" },
-    { name: "lastName",  group: 1, label: "Last name",    placeholder: "last name",   autocomplete: "family-name" },
-    { name: "country",   group: 1, label: "Country",      placeholder: "country",     autocomplete: "country-name" },
-    { name: "stateTown", group: 1, label: "State / town", placeholder: "state, town", autocomplete: "address-level2" },
-    { name: "email", group: 2, label: "Email", placeholder: "email", autocomplete: "email", type: "email", help: "emailHelp" },
-    { name: "phone", group: 2, label: "Phone number", placeholder: "phone number", autocomplete: "tel", type: "tel", inputmode: "tel", help: "phoneHelp" },
+    { name: "firstName", group: 1, label: "First name",   placeholder: "first name",  autocomplete: "given-name", maxLength: 60 },
+    { name: "lastName",  group: 1, label: "Last name",    placeholder: "last name",   autocomplete: "family-name", maxLength: 60 },
+    { name: "country",   group: 1, label: "Country",      placeholder: "country",     autocomplete: "country-name", maxLength: 60 },
+    { name: "stateTown", group: 1, label: "State / town", placeholder: "state, town", autocomplete: "address-level2", maxLength: 80 },
+    { name: "email", group: 2, label: "Email", placeholder: "email", autocomplete: "email", type: "email", help: "emailHelp", maxLength: 254 },
+    { name: "phone", group: 2, label: "Phone number", placeholder: "phone number", autocomplete: "tel", type: "tel", inputmode: "tel", help: "phoneHelp", maxLength: 25 },
   ],
 
   errors: {
@@ -42,6 +43,9 @@ window.PICKUP_CONTACT_CONFIG = {
     },
     email: "Please enter a valid email address, for example name@example.com.",
     phone: "Please enter a valid phone number with 7 to 15 digits (spaces, dashes, brackets and a leading + are fine).",
+    // when placing the order fails (the server's own message is shown when it sends one)
+    network: "We couldn't reach our kitchen. Please check your internet connection and try again.",
+    server: "Sorry, we couldn't place your order right now. Please try again in a moment.",
   },
 
   empty: {
@@ -51,13 +55,16 @@ window.PICKUP_CONTACT_CONFIG = {
 
   routes: {
     menu: "menu.html",
-    confirmed: "order-confirmed.html", // placeholder until real order placement exists
+    confirmed: "order-confirmed.html",
   },
 
-  // order-confirmed.html (placeholder). {name} = first name, {email}, {total}
+  // order-confirmed.html. {name} = first name, {email}, {total}, {last4} = phone's last 4 digits
   confirmed: {
     title: "Order confirmed",
     message: "Thank you, {name}! Your order of {total} is confirmed. We'll email the pickup location to {email}.",
+    codeLabel: "Your order code",
+    codeNote: "Show this code at pickup, together with the last 4 digits of your phone number (**{last4}**).",
+    demoNote: "Demo mode: this order was not sent to the kitchen.",
     paymentNote: "**NOTE:** Payment will only be made during pickup",
     missing: "There's no recent order to show.",
     button: "Back to Menu",

@@ -1,0 +1,17 @@
+# Supabase CLI settings for A&A Afrobite.
+# Only the settings that differ from the defaults are listed.
+
+project_id = "aa-afrobite"
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]   # the menu, generated from data/catalog.js
+
+# The order form is public (no customer log-in), so the function does not
+# ask for a Supabase log-in token. It checks every order itself instead.
+[functions.place-order]
+verify_jwt = false
+
+# Price check for the cart pages: public, saves nothing.
+[functions.quote-cart]
+verify_jwt = false

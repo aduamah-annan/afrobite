@@ -93,6 +93,7 @@
   function dishes() {
     if (index) return index;
     const catalog = window.Catalog;
+    if (catalog && catalog.isReady && !catalog.isReady()) return []; // menu still loading: try again later
     const products = catalog ? catalog.products() : [];
     index = products.filter((p) => p.isAvailable !== false).map((p) => {
       const card = catalog.toCardProduct(p);
@@ -395,8 +396,8 @@
     arrowKeys(input, panel);
   }
 
-  // also used by the menu page's own search box (scripts/pages/menu-page.js)
-  window.SiteSearch = { renderSuggestions, arrowKeys };
+  // also used by the menu page (scripts/pages/menu-page.js: best match for a search)
+  window.SiteSearch = { renderSuggestions, arrowKeys, suggest };
 
   const nav = document.querySelector("[data-site-header]");
   if (nav) {

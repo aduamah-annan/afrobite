@@ -6,7 +6,7 @@
   Opened as reviews.html?product=<productId>, from the "View more" card
   at the end of every review row (home page, dish details pop-up).
   Same navigation bar ("Menu" active) and footer as the other pages.
-  The dish and its reviews come from data/catalog.js; the text from
+  The dish and its reviews come from the database menu (components/catalog-store); the text from
   data/reviewsPageConfig.js; scripts/pages/reviews.js fills the
   [data-mount] elements.
 
@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="styles/pages/reviews.css">
   <!-- data (swap for an API later: see loadReviewsData() in reviews.js) -->
   <script src="data/siteConfig.js" defer></script>
-  <script src="data/catalog.js" defer></script>
+  <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
   <script src="data/reviewsPageConfig.js" defer></script>
   <!-- components -->

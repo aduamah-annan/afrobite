@@ -11,8 +11,12 @@
      CartItemCard.createQtyStepper  components/cart-item ("−" | n | "+" pill)
      ProductCard.formatPrice     shared Intl price formatting
      SiteHeader.setCartCount     header badge
+     CartQuote                   components/cart-quote (server-confirmed numbers from quote-cart)
 
-   Every number on the page comes from the cart:
+   Every number is first ESTIMATED from the cart, then replaced by the
+   server's (quote-cart) once it has checked this exact cart. A dish the
+   server can't sell shows "Unavailable" and a notice above the table.
+   The estimate:
      line subtotal = (unitPrice + selected add-ons) × quantity
      items         = total quantity (title, "Items" row and header badge)
      sub total     = sum of line subtotals; total = sub total + shipping
@@ -92,6 +96,56 @@
     return { update: (n) => { count.textContent = `(${n})`; } };
   }
 
+  // ===== ADD-ON CHIPS =====
+  // One pill per chosen add-on: "Shito | +$1.50". After `visible` chips a
+  // "+N more" pill shows the rest (and becomes "Show less").
+  function renderAddOns(item, chosen) {
+    const A = config.addOns || {};
+    const visible = Math.max(1, Number(A.visible) || 3);
+    const list = el("ul", "co-addons");
+    list.setAttribute("aria-label", `${A.listLabel || "Add-ons for"} ${item.name}`);
+
+    chosen.forEach((addOn, i) => {
+      const chip = el("li", "co-addon");
+      chip.title = addOn.name;
+      chip.append(
+        el("span", "co-addon__name", addOn.name),
+        el("span", "co-addon__price", `+${formatPrice(addOn.price, item.currency)}`)
+      );
+      if (i >= visible) chip.hidden = true;
+      list.appendChild(chip);
+    });
+
+    const hidden = chosen.length - visible;
+    if (hidden <= 0) return list;
+
+    const id = `co-addons-${item.id}`;
+    list.id = id;
+    const moreText = (A.more || "+{n} more").replace("{n}", hidden);
+    const toggle = el("button", "co-addons__more", moreText);
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-controls", id);
+    toggle.addEventListener("click", () => {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.textContent = open ? (A.less || "Show less") : moreText;
+      list.querySelectorAll(".co-addon").forEach((chip, i) => { if (i >= visible) chip.hidden = !open; });
+    });
+    const more = el("li", "co-addons__toggle");
+    more.appendChild(toggle);
+    list.appendChild(more);
+    return list;
+  }
+
+  // "+ $7.00 add-ons" (per dish) under the dish price; null when none chosen.
+  function addOnNote(item, chosen) {
+    if (!chosen.length) return null;
+    const cents = chosen.reduce((sum, a) => sum + Math.round((Number(a.price) || 0) * 100), 0);
+    const note = (config.addOns && config.addOns.priceNote) || "add-ons";
+    return el("span", "co-price__extra", `+ ${formatPrice(cents / 100, item.currency)} ${note}`);
+  }
+
   // ===== CART TABLE =====
   function renderTable(target, store, onRemove) {
     const C = config.columns;
@@ -149,14 +203,19 @@
       const name = el("p", "co-product__name", item.name);
       name.title = item.name;
       text.appendChild(name);
-      const chosen = (item.addOns || []).filter((a) => a.selected).map((a) => a.name);
-      if (chosen.length) text.appendChild(el("p", "co-product__addons", `+ ${chosen.join(", ")}`));
+      const chosen = (item.addOns || []).filter((a) => a.selected);
+      if (chosen.length) text.appendChild(renderAddOns(item, chosen));
       // phones: the unit price sits under the name (the Price column is hidden)
-      text.appendChild(el("p", "co-product__mprice", formatPrice(item.unitPrice, item.currency)));
+      const mprice = el("p", "co-product__mprice", formatPrice(item.unitPrice, item.currency));
+      const extra = addOnNote(item, chosen);
+      if (extra) mprice.append(" ", extra);
+      text.appendChild(mprice);
       product.append(thumb, text);
 
       const price = cell("co-cell--price");
-      price.textContent = formatPrice(item.unitPrice, item.currency);
+      price.append(el("span", "co-price__dish", formatPrice(item.unitPrice, item.currency)));
+      const priceExtra = addOnNote(item, chosen);
+      if (priceExtra) price.append(priceExtra);
 
       const qty = cell("co-cell--qty");
       const stepper = window.CartItemCard.createQtyStepper(item, {
@@ -177,12 +236,19 @@
 
     target.replaceChildren(table);
 
-    function update() {
+    // q: the server's numbers for this exact cart, or null (use the estimate)
+    function update(q) {
       store.getItems().forEach((item) => {
         const r = rows.get(item.id);
         if (!r) return;
         r.stepper.update(item.quantity);
-        r.total.textContent = formatPrice(store.lineTotal(item), item.currency);
+        const line = q && q.lines.get(item.id);
+        const unavailable = !!line && !line.available;
+        const text = unavailable
+          ? config.unavailableLabel
+          : line ? formatPrice(line.lineTotal, q.currency) : formatPrice(store.lineTotal(item), item.currency);
+        if (r.total.textContent !== text) r.total.textContent = text;
+        r.row.classList.toggle("is-unavailable", unavailable);
       });
     }
 
@@ -232,10 +298,12 @@
     return {
       button,
       update(t) {
-        items.textContent = String(t.count);
-        subtotal.textContent = t.subtotal;
-        shipping.textContent = t.shipping;
-        total.textContent = t.total;
+        // only touch what changed, so screen readers don't hear it twice
+        const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+        set(items, String(t.count));
+        set(subtotal, t.subtotal);
+        set(shipping, t.shipping);
+        set(total, t.total);
       },
     };
   }
@@ -270,7 +338,7 @@
 
     return {
       update(totalText, isEmpty) {
-        amount.textContent = totalText;
+        if (amount.textContent !== totalText) amount.textContent = totalText;
         empty = isEmpty;
         sync();
       },
@@ -299,6 +367,9 @@
     }
 
     table = renderTable(mount("table"), store, onRemove);
+    // "sold out" notice above the table (filled by the server's answers)
+    const notice = window.CartQuote ? window.CartQuote.createNotice() : null;
+    if (notice) mount("table").prepend(notice.element);
     const summary = renderSummary(mount("summary"), onCheckout);
     const mbar = renderMobileBar(mount("mobile-bar"), summary.button, onCheckout);
 
@@ -308,32 +379,60 @@
     back.textContent = config.empty.button;
     back.href = config.routes.menu;
 
-    function refresh(change) {
-      if (change && change.removed) table.removeRow(change.removed);
-      const currency = store.currency();
-      const subtotal = store.subtotal();
-      const shipping = Number(config.shipping) || 0;
-      const count = store.count();
-      const isEmpty = store.getItems().length === 0;
-      const totals = {
-        count,
-        subtotal: formatPrice(subtotal, currency),
-        shipping: formatPrice(shipping, currency),
-        total: formatPrice(isEmpty ? 0 : subtotal + shipping, currency),
-      };
+    // Server-confirmed numbers (components/cart-quote): null until the
+    // server has checked the cart as it is now; the estimate shows meanwhile.
+    let quotes = null;
 
-      band.update(count);
-      table.update();
+    // All the money on the page: the server's when available, else the estimate
+    function showNumbers() {
+      const q = quotes && quotes.current();
+      const isEmpty = store.getItems().length === 0;
+      let totals;
+      if (q) {
+        totals = {
+          count: q.itemCount,
+          subtotal: formatPrice(q.subtotal, q.currency),
+          shipping: formatPrice(q.shipping, q.currency),
+          total: formatPrice(q.total, q.currency),
+        };
+      } else {
+        const currency = store.currency();
+        const subtotal = store.subtotal();
+        const shipping = Number(config.shipping) || 0;
+        totals = {
+          count: store.count(),
+          subtotal: formatPrice(subtotal, currency),
+          shipping: formatPrice(shipping, currency),
+          total: formatPrice(isEmpty ? 0 : subtotal + shipping, currency),
+        };
+      }
+      table.update(q);
       summary.update(totals);
       mbar.update(totals.total, isEmpty);
+    }
+
+    function refresh(change) {
+      if (change && change.removed) table.removeRow(change.removed);
+      const count = store.count();
+      const isEmpty = store.getItems().length === 0;
+      band.update(count);
+      showNumbers();
       layout.hidden = isEmpty;
       emptyBox.hidden = !isEmpty;
       if (window.SiteHeader) window.SiteHeader.setCartCount(count);
     }
     store.subscribe((_, change) => refresh(change));
+    if (window.CartQuote) {
+      quotes = window.CartQuote.attach(store, {
+        onQuote: (quote) => {
+          showNumbers();
+          if (notice) notice.update(quote);
+        },
+      });
+    }
     refresh();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  // start once the page AND the menu (from the database) are ready
+  window.Catalog.onReady(init);
 })();

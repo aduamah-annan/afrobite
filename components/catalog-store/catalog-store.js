@@ -2,9 +2,25 @@
    catalog-store.js – The ONE place pages read product data from
    ------------------------------------------------------------------
    Classic script (works from file://). Exposes window.Catalog.
-   Reads window.CATALOG (data/catalog.js; shape documented there).
 
-   Load order: data/catalog.js, then this file, then the page scripts.
+   WHERE THE MENU COMES FROM: the Supabase database (products, addons,
+   product_addons, reviews), which admins edit on admin.html. It is read
+   with the PUBLIC key from data/apiConfig.js (the database rules only let
+   that key read the menu) and turned into the same shape as
+   data/catalog.js, so nothing else on the site had to change.
+     - Saved in the browser for 60 s, so moving between pages is instant;
+       an admin's change shows on the site within a minute.
+     - Database unreachable: the last saved copy is used, else the menu is
+       empty (pages show their empty states) and carts are NOT overwritten.
+     - window.CATALOG already on the page (data/catalog.js loaded by hand,
+       e.g. for offline testing): used as it is, no database.
+
+   PAGES WAIT FOR IT: start page code with
+     Catalog.onReady(init)   // after the page has loaded AND the menu is here
+     Catalog.isReady()       // true once the menu (or its fallback) is in
+     Catalog.source()        // "live" | "cache" | "file" | "none" | "loading"
+
+   Load order: data/apiConfig.js, then this file, then the page scripts.
 
      Catalog.currency()                 -> "USD"
      Catalog.products()                 -> available + sold-out dishes, by sortOrder
@@ -33,6 +49,127 @@
 
   const EMPTY = { currency: "USD", products: [], addOns: [], reviews: [] };
   const data = () => window.CATALOG || EMPTY;
+
+  // ===== LOADING THE MENU FROM THE DATABASE =====
+  const CACHE_KEY = "aa-afrobite-menu";
+  const FRESH_MS = 60 * 1000;
+  let source = window.CATALOG ? "file" : "loading";
+
+  const text = (v) => (v == null ? "" : String(v));
+  const list = (v) => (Array.isArray(v) ? v.map(String) : []);
+  const photoOf = (p, fallbackAlt) =>
+    p && typeof p === "object" && p.url ? { url: String(p.url), alt: text(p.alt) || fallbackAlt } : null;
+
+  // Database rows -> the data/catalog.js shape (optional fields left out, never null)
+  function fromRows(products, addons, reviews, currencyCode) {
+    return {
+      schemaVersion: 1,
+      currency: currencyCode || "USD",
+      products: products.map((r) => {
+        const product = {
+          id: r.id,
+          name: text(r.name),
+          shortDescription: text(r.short_description),
+          description: text(r.description),
+          longDescription: list(r.long_description),
+          price: Number(r.price_cents) || 0,
+          photos: (Array.isArray(r.photos) ? r.photos : []).map((p) => photoOf(p, r.name)).filter(Boolean),
+          addOnIds: (r.product_addons || []).slice()
+            .sort((a, b) => a.sort_order - b.sort_order).map((l) => l.addon_id),
+          category: text(r.category),
+          tags: list(r.tags),
+          ingredients: list(r.ingredients),
+          isAvailable: r.is_available !== false,
+          isFeatured: !!r.is_featured,
+          orderCount: Number(r.order_count) || 0,
+          sortOrder: Number(r.sort_order) || 0,
+        };
+        if (r.price_label) product.priceLabel = text(r.price_label);
+        return product;
+      }),
+      addOns: addons.map((r) => {
+        const addOn = { id: r.id, name: text(r.name), price: Number(r.price_cents) || 0, isAvailable: r.is_available !== false };
+        if (r.description) addOn.description = text(r.description);
+        const photo = photoOf(r.photo, r.name);
+        if (photo) addOn.photo = photo;
+        return addOn;
+      }),
+      reviews: reviews.map((r) => ({
+        id: r.id, productId: r.product_id, authorName: text(r.author_name), avatarUrl: text(r.avatar_url),
+        rating: Number(r.rating) || 0, text: text(r.text), date: text(r.date),
+      })),
+    };
+  }
+
+  async function fetchMenu(cfg) {
+    const base = `${String(cfg.supabaseUrl).replace(/\/+$/, "")}/rest/v1/`;
+    const headers = { apikey: cfg.publishableKey, Accept: "application/json" };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), cfg.menuTimeoutMs || 6000);
+    const get = async (query) => {
+      const response = await fetch(base + query, { headers, signal: controller.signal });
+      if (!response.ok) throw new Error(`${query.split("?")[0]}: HTTP ${response.status}`);
+      return response.json();
+    };
+    try {
+      const [products, addons, reviews] = await Promise.all([
+        get("products?select=*,product_addons(addon_id,sort_order)&order=sort_order.asc,name.asc"),
+        get("addons?select=*&order=sort_order.asc,name.asc"),
+        get("reviews?select=*&order=date.desc"),
+      ]);
+      return fromRows(products, addons, reviews, cfg.currency);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function readCache() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      return saved && saved.catalog && Array.isArray(saved.catalog.products) ? saved : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function load() {
+    if (window.CATALOG) return Promise.resolve(); // data/catalog.js on the page: use it as it is
+    const cfg = window.API_CONFIG || {};
+    const cached = readCache();
+    const fallBack = (why) => {
+      if (cached) { window.CATALOG = cached.catalog; source = "cache"; }
+      else source = "none";
+      console.warn(`Menu: database unavailable (${why}); using ${source === "cache" ? "the last saved copy" : "an empty menu"}.`);
+    };
+    if (cached && Date.now() - cached.savedAt < FRESH_MS) {
+      window.CATALOG = cached.catalog;
+      source = "cache";
+      return Promise.resolve();
+    }
+    if (!cfg.supabaseUrl || !cfg.publishableKey) {
+      fallBack("no supabaseUrl/publishableKey in data/apiConfig.js");
+      return Promise.resolve();
+    }
+    return fetchMenu(cfg).then((catalog) => {
+      window.CATALOG = catalog;
+      source = "live";
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), catalog })); } catch (err) { /* storage full/off */ }
+    }).catch((err) => fallBack(err && err.message ? err.message : "network error"));
+  }
+
+  const loaded = load();
+
+  /** Runs fn once the page has loaded AND the menu is in (in the order pages ask). */
+  function onReady(fn) {
+    const run = () => loaded.then(() => fn());
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run, { once: true });
+    else run();
+  }
+  const isReady = () => source !== "loading";
+  /** Forget the saved copy (admin.html calls this after a change). */
+  function clearCache() {
+    try { localStorage.removeItem(CACHE_KEY); } catch (err) { /* storage off */ }
+  }
 
   // Lookups are rebuilt only if window.CATALOG is replaced.
   let indexedFor = null;
@@ -178,6 +315,7 @@
   }
 
   window.Catalog = {
+    onReady, isReady, source: () => source, clearCache, fromRows,
     currency, products, getProduct, getAddOn, getAddOns, getReviews, getRating,
     toAmount, formatCents, relativeDate, toCardProduct, toCartItem, toSavedLine,
   };

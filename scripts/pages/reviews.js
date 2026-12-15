@@ -429,5 +429,6 @@
     renderReviews(mount("reviews"), config, reviews);
   }
 
-  init();
+  // start once the menu (from the database) is ready
+  window.Catalog.onReady(init);
 })();

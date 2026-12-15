@@ -68,20 +68,28 @@ const REDUCED_MOTION_QUERY = window.matchMedia("(prefers-reduced-motion: reduce)
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // ===== START-UP =====
+// Parts that don't need the menu start as soon as the page has loaded
 document.addEventListener("DOMContentLoaded", () => {
+  initImageFallbacks();
+  initHero();
+  initNav();
+  initPressFeedback();
+  initFooter();
+  initGlowCard();
+});
+
+// Parts built from the menu wait for it (it comes from the database:
+// components/catalog-store)
+const whenMenuReady = (fn) =>
+  window.Catalog && window.Catalog.onReady ? window.Catalog.onReady(fn) : document.addEventListener("DOMContentLoaded", fn);
+whenMenuReady(() => {
   renderHomeDishes(); // first: everything below works on the rendered cards
   initHomeBuy();
   initFooterMenuLinks();
-  initImageFallbacks();
-  initHero();
   initMenuRanking(); // first: carousels below set up on the final order
   initDishGalleries();
   initDishExtras();
-  initNav();
-  initPressFeedback();
   initCartBadge();
-  initFooter();
-  initGlowCard();
 });
 
 
@@ -871,7 +879,7 @@ function initNav() {
 // moment after a quick tap so the lighter colour can be seen (CSS: phones only).
 const PRESS_MIN_MS = 180;
 function initPressFeedback() {
-  const SELECTOR = ".nav__search-btn, .mp-search__btn";
+  const SELECTOR = ".nav__search-btn";
   document.addEventListener("pointerdown", (event) => {
     const btn = event.target.closest(SELECTOR);
     if (!btn) return;

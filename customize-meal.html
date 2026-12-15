@@ -33,10 +33,11 @@
   <link rel="stylesheet" href="components/site-search/site-search.css">
   <link rel="stylesheet" href="components/cart-item/cart-item.css">
   <link rel="stylesheet" href="components/meteor-shower/meteor-shower.css">
+  <link rel="stylesheet" href="components/cart-quote/cart-quote.css"> <!-- "sold out" notice -->
   <link rel="stylesheet" href="styles/pages/customize-meal.css">
   <!-- data (swap the cart for an API call later: see loadCart() in customize-meal.js) -->
   <script src="data/siteConfig.js" defer></script>
-  <script src="data/catalog.js" defer></script>
+  <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
   <script src="data/customizePageConfig.js" defer></script>
   <script src="data/mockCart.js" defer></script>
@@ -46,6 +47,7 @@
   <script src="components/product-card/product-card.js" defer></script> <!-- for ProductCard.formatPrice -->
   <script src="components/cart-store/cart-store.js" defer></script>
   <script src="components/cart-item/cart-item.js" defer></script>
+  <script src="components/cart-quote/cart-quote.js" defer></script> <!-- server-confirmed prices -->
   <script src="components/meteor-shower/meteor-shower.js" defer></script>
   <!-- page -->
   <script src="scripts/pages/customize-meal.js" defer></script>

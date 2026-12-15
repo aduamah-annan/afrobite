@@ -1,9 +1,10 @@
 /* ==================================================================
-   order-confirmed.js – Placeholder "Order confirmed" page
+   order-confirmed.js – "Order confirmed" page
    ------------------------------------------------------------------
-   Shows the order saved by pickup-contact.js (sessionStorage). Text from
-   window.PICKUP_CONTACT_CONFIG.confirmed. Replace with the real order
-   details (from the API, by order id) later.
+   Shows the order saved by pickup-contact.js (sessionStorage): the
+   thank-you message, the total from the server, and the ORDER CODE the
+   customer shows at pickup with the last 4 digits of their phone.
+   Text from window.PICKUP_CONTACT_CONFIG.confirmed.
    ================================================================== */
 
 (function () {
@@ -36,7 +37,17 @@
       : config.missing;
     const back = el("a", "pk-btn", config.button);
     back.href = "menu.html";
-    box.replaceChildren(title, el("p", "pk-confirmed__message", message), rich("p", "pk-payment-note", config.paymentNote), back);
+
+    const parts = [title, el("p", "pk-confirmed__message", message)];
+    if (order && order.orderCode) {
+      const code = el("div", "pk-code");
+      code.append(el("p", "pk-code__label", config.codeLabel), el("p", "pk-code__value", order.orderCode));
+      parts.push(code);
+      if (order.phoneLast4) parts.push(rich("p", "pk-code__note", config.codeNote.replace("{last4}", order.phoneLast4)));
+      if (order.demo) parts.push(el("p", "pk-code__demo", config.demoNote));
+    }
+    parts.push(rich("p", "pk-payment-note", config.paymentNote), back);
+    box.replaceChildren(...parts);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

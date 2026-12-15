@@ -1,0 +1,33 @@
+/* ==================================================================
+   cart-quote.css – Notice listing cart lines that can't be ordered
+   (e.g. "Fufu with Light Soup is sold out…"). Black and white only.
+   ================================================================== */
+
+:root {
+  --cq-black:  #111111;
+  --cq-white:  #ffffff;
+  --cq-radius: 12px;
+}
+
+.cart-quote-notice {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 2px solid var(--cq-black);
+  border-radius: var(--cq-radius);
+  background: var(--cq-white);
+  color: var(--cq-black);
+}
+.cart-quote-notice[hidden] {
+  display: none;
+}
+.cart-quote-notice__list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.cart-quote-notice__item {
+  font-weight: 600;
+  line-height: 1.45;
+}
+.cart-quote-notice__item + .cart-quote-notice__item {
+  margin-top: 4px;
+}

@@ -6,7 +6,9 @@
      the saved cart (CartStore.loadSaved), else window.MOCK_CART (data/mockCart.js)
      window.Catalog                names, prices, photos, add-ons (components/catalog-store)
    Uses:
-     CartStore      components/cart-store  (quantities, add-ons, subtotal)
+     CartStore      components/cart-store  (quantities, add-ons, the instant subtotal estimate)
+     CartQuote      components/cart-quote  (server-confirmed subtotal from quote-cart;
+                                            "sold out" notice above the cards)
      CartItemCard   components/cart-item   (one card per cart line)
      MeteorShower   components/meteor-shower (decorative, behind the cards)
      ProductCard.formatPrice               (shared Intl price formatting)
@@ -75,7 +77,7 @@
   }
 
   // ===== RENDER =====
-  function renderCheckoutBar(target, store, onCheckout) {
+  function renderCheckoutBar(target, store, onCheckout, quotes) {
     const inner = el("div", "cm-container cm-checkout__inner");
 
     const menuBtn = linkButton("cm-checkout__menu", config.buttons.menu, config.routes.menu);
@@ -96,7 +98,10 @@
 
     return {
       update() {
-        amount.textContent = formatPrice(store.subtotal(), store.currency());
+        // the server's subtotal when it has confirmed this exact cart, else the estimate
+        const q = quotes && quotes.current();
+        const text = q ? formatPrice(q.subtotal, q.currency) : formatPrice(store.subtotal(), store.currency());
+        if (amount.textContent !== text) amount.textContent = text; // no repeat announcements
         checkout.hidden = store.count() === 0;
       },
     };
@@ -275,7 +280,20 @@
       location.href = config.routes.checkout;
     }
 
-    const bar = mount("checkout") ? renderCheckoutBar(mount("checkout"), store, onCheckout) : null;
+    // Server-confirmed prices: the estimate shows at once, the server's
+    // numbers replace it ~0.3 s after the last change (components/cart-quote)
+    const notice = window.CartQuote ? window.CartQuote.createNotice() : null;
+    let bar = null;
+    const quotes = window.CartQuote
+      ? window.CartQuote.attach(store, {
+          onQuote: (quote) => {
+            if (bar) bar.update();
+            if (notice) notice.update(quote);
+          },
+        })
+      : null;
+
+    bar = mount("checkout") ? renderCheckoutBar(mount("checkout"), store, onCheckout, quotes) : null;
     const intro = mount("intro") ? renderIntro(mount("intro")) : null;
     const toast = createUndoToast(announcer);
     let cart = null;
@@ -298,6 +316,7 @@
     }
 
     cart = mount("cart") ? renderCart(mount("cart"), store, onDelete) : null;
+    if (notice && mount("cart")) mount("cart").prepend(notice.element);
 
     function refresh(change) {
       if (bar) bar.update();
@@ -365,6 +384,6 @@
     check();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  // start once the page AND the menu (from the database) are ready
+  window.Catalog.onReady(init);
 })();

@@ -20,7 +20,7 @@
    ================================================================== */
 
 window.MOCK_CART = [
-  { id: "line-1", productId: "jollof-rice",     quantity: 1, selectedAddOnIds: ["shito", "grilled-chicken", "boiled-egg"] },
+  { id: "line-1", productId: "jollof-rice",     quantity: 1, selectedAddOnIds: ["shito", "grilled-chicken", "boiled-egg", "fried-plantain"] },
   { id: "line-2", productId: "banku-tilapia",   quantity: 2, selectedAddOnIds: ["shito"] },
   { id: "line-3", productId: "waakye-special",  quantity: 1, selectedAddOnIds: ["avocado"] },
 ];

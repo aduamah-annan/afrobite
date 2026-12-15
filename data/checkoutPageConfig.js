@@ -26,7 +26,18 @@ window.CHECKOUT_PAGE_CONFIG = {
     subtotal: "Sub Total",
   },
   removeLabel: "Remove",           // aria-label: "Remove [dish]"
+
+  // Chosen add-ons: chips under the dish name ("Shito | +$1.50").
+  // Only the first `visible` chips show; the rest sit behind "+N more".
+  addOns: {
+    listLabel: "Add-ons for",      // screen readers: "Add-ons for [dish]"
+    visible: 3,
+    more: "+{n} more",             // {n} = hidden add-ons
+    less: "Show less",
+    priceNote: "add-ons",          // under the dish price: "+ $7.00 add-ons"
+  },
   mobileQtyLabel: "Qty",
+  unavailableLabel: "Unavailable",  // Sub Total of a dish the server says can't be ordered (sold out)
   mobileSubtotalLabel: "Sub Total:",
 
   summary: {

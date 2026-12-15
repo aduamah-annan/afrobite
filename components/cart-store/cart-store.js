@@ -184,7 +184,10 @@
     };
 
     if (limits.persist) {
-      const save = () => writeRaw(catalog() ? items.map(catalog().toSavedLine) : items);
+      // Menu couldn't load (offline, database down): the cart showed up empty
+      // only because no dish could be looked up, so don't save over it.
+      const menuMissing = () => catalog() && catalog().source && catalog().source() === "none";
+      const save = () => { if (!menuMissing()) writeRaw(catalog() ? items.map(catalog().toSavedLine) : items); };
       listeners.add(save);
       save();
     }

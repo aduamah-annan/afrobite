@@ -10,7 +10,7 @@
 
   Data:        data/siteConfig.js      header links, search, cart
                data/menuPageConfig.js  section headings, video settings
-               data/catalog.js         products (via components/catalog-store)
+               the database menu       products (via components/catalog-store)
                data/mockSteps.js       "how to order" steps
   Components:  components/site-header/    config-driven nav bar
                components/product-card/   ProductCard (unchanged)
@@ -45,7 +45,7 @@
   <link rel="stylesheet" href="styles/pages/menu-page.css">
   <!-- data (swap for API calls later: see loadMenuData() in menu-page.js) -->
   <script src="data/siteConfig.js" defer></script>
-  <script src="data/catalog.js" defer></script>
+  <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
   <script src="data/menuPageConfig.js" defer></script>
   <script src="data/mockSteps.js" defer></script>
@@ -58,7 +58,6 @@
   <script src="components/video-card/video-card.js" defer></script>
   <script src="components/meteor-shower/meteor-shower.js" defer></script>
   <script src="components/dish-details/dish-details.js" defer></script> <!-- "Learn more" pop-up -->
-  <script src="components/sticky-bar/sticky-bar.js" defer></script>     <!-- sticky dish search -->
   <!-- page -->
   <script src="scripts/pages/menu-page.js" defer></script>
   <script src="scripts/algorithms.js" defer></script>

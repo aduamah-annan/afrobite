@@ -248,85 +248,109 @@
       items.push({ item, row, divider, product, index: i });
     });
 
-    // --- paging: show `pageSize` dishes, "View more" adds `pageSize` more ---
-    // `matches` = the dishes that pass the search/chips, in display order
-    // (all dishes, by popularity, when nothing is filtered).
+    // --- paging ---
+    // `shown` = the dishes on screen, in order. It starts as the `pageSize`
+    // most popular. "View more" adds the next `pageSize` (popularity order,
+    // skipping any already shown); picking a hidden dish from the full menu
+    // (or a "Learn more" / nav-search jump) adds just that dish at the end;
+    // "View less" goes back to the first `pageSize`. Never fewer than that.
     const pageSize = Math.max(1, Number(config.pageSize) || 4);
-    let limit = pageSize;
-    let matches = items;
+    let shown = items.slice(0, pageSize);
 
     const more = el("div", "mp-guide__more");
-    const moreBtn = el("button", "mp-link-btn", config.viewMoreLabel || "View more");
-    moreBtn.type = "button";
-    moreBtn.setAttribute("aria-controls", list.id);
-    const chevron = el("span", "mp-link-btn__icon");
-    chevron.setAttribute("aria-hidden", "true");
-    chevron.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
-    moreBtn.appendChild(chevron);
-    more.appendChild(moreBtn);
+    const chevronSvg = (path) => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="' + path + '"/></svg>';
+    const linkButton = (label, path) => {
+      const btn = el("button", "mp-link-btn", label);
+      btn.type = "button";
+      btn.setAttribute("aria-controls", list.id);
+      const icon = el("span", "mp-link-btn__icon");
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = chevronSvg(path);
+      btn.appendChild(icon);
+      return btn;
+    };
+    const moreBtn = linkButton(config.viewMoreLabel || "View more", "m6 9 6 6 6-6");
+    const lessBtn = linkButton(config.viewLessLabel || "View less", "m6 15 6-6 6 6");
+    more.append(moreBtn, lessBtn);
 
-    // Reorders and hides the rows, redoes the zig-zag and dividers.
-    function showItems(next, { resetLimit = false } = {}) {
-      if (next) matches = next;
-      if (resetLimit) limit = pageSize;
-      const matched = new Set(matches);
-      list.append(...matches.map((it) => it.item), ...items.filter((it) => !matched.has(it)).map((it) => it.item));
-      items.forEach((it) => { it.item.hidden = true; });
-      matches.slice(0, limit).forEach((it, shown) => {
-        it.item.hidden = false;
-        it.divider.hidden = shown === 0;
-        it.row.classList.toggle("mp-guide__row--reverse", shown % 2 === 1);
+    // Puts the shown dishes first (in order), hides the rest, redoes the
+    // zig-zag and dividers, and sets which buttons show.
+    function showItems() {
+      const isShown = new Set(shown);
+      list.append(...shown.map((it) => it.item), ...items.filter((it) => !isShown.has(it)).map((it) => it.item));
+      items.forEach((it) => { it.item.hidden = !isShown.has(it); });
+      shown.forEach((it, n) => {
+        it.divider.hidden = n === 0;
+        it.row.classList.toggle("mp-guide__row--reverse", n % 2 === 1);
       });
-      const remaining = matches.length - limit;
-      more.hidden = remaining <= 0;
+      const remaining = items.length - shown.length;
+      moreBtn.hidden = remaining <= 0;
+      lessBtn.hidden = shown.length <= pageSize;
+      more.hidden = moreBtn.hidden && lessBtn.hidden;
       if (remaining > 0) {
         moreBtn.setAttribute("aria-label", fill(config.viewMoreAriaLabel || "View {count} more dishes", { count: Math.min(remaining, pageSize) }));
       }
     }
 
-    moreBtn.addEventListener("click", () => {
-      const firstNew = matches[limit];
-      limit += pageSize;
-      showItems();
-      // keyboard / screen-reader users continue at the first new dish
-      if (firstNew) {
-        firstNew.row.tabIndex = -1;
-        firstNew.row.focus({ preventScroll: true });
-      }
+    const announce = () => {
       const announcer = mount("announcer");
       if (announcer) {
-        announcer.textContent = fill(config.viewMoreStatus || "Showing {shown} of {total} dishes", {
-          shown: Math.min(limit, matches.length),
-          total: matches.length,
-        });
+        announcer.textContent = fill(config.viewMoreStatus || "Showing {shown} of {total} dishes", { shown: shown.length, total: items.length });
       }
+    };
+
+    moreBtn.addEventListener("click", () => {
+      const isShown = new Set(shown);
+      const next = items.filter((it) => !isShown.has(it)).slice(0, pageSize);
+      shown = shown.concat(next);
+      showItems();
+      // keyboard / screen-reader users continue at the first new dish
+      if (next[0]) {
+        next[0].row.tabIndex = -1;
+        next[0].row.focus({ preventScroll: true });
+      }
+      announce();
     });
 
-    // #guide-<id> jump to a dish that is filtered out or past "View more"
+    lessBtn.addEventListener("click", () => {
+      // the list shrinks above the buttons; the buttons stay where they were on screen
+      const before = more.getBoundingClientRect().top;
+      shown = items.slice(0, pageSize);
+      showItems();
+      window.scrollBy({ top: more.getBoundingClientRect().top - before, behavior: "instant" });
+      (moreBtn.hidden ? lessBtn : moreBtn).focus({ preventScroll: true });
+      announce();
+    });
+
+    // a jump to a hidden dish (full menu, #guide-<id>, nav search): add it at the end
     revealGuideRow = (row) => {
-      if (!row.closest("[hidden]")) return;
-      if (resetGuideFilter) resetGuideFilter();
-      const index = matches.findIndex((it) => it.row === row);
-      if (index >= limit) {
-        limit = Math.ceil((index + 1) / pageSize) * pageSize;
-        showItems();
-      }
+      const it = items.find((x) => x.row === row);
+      if (!it || shown.includes(it)) return;
+      shown = shown.concat(it);
+      showItems();
+      announce();
     };
 
     showItems();
 
-    if (config.search) {
-      panel.append(...buildGuideSearch(config.search, items, list, showItems));
-    }
     panel.appendChild(list);
-    target.replaceChildren(panel, more);
 
-    const searchbar = panel.querySelector(".mp-searchbar");
-    // sticks under the nav while the dishes scroll past; the nav slides
-    // away on the way down (components/sticky-bar)
-    if (searchbar && window.StickyBar) {
-      const sticky = window.StickyBar.attach(searchbar, panel);
-      initSearchFocusMode(searchbar, panel, sticky);
+    // Full menu: a card on the right (wide screens) + a link that opens the
+    // same list full-screen (smaller screens). Picking a dish jumps to its row.
+    const fullMenu = config.fullMenu ? buildFullMenu(config.fullMenu, items) : null;
+    if (fullMenu) {
+      // "Let us guide you." ... "See the full menu" on the same line (CSS)
+      const head = el("div", "mp-guide__head");
+      title.replaceWith(head);
+      head.append(title, fullMenu.opener);
+      const main = el("div", "mp-guide__main");
+      main.append(panel, more);
+      const layout = el("div", "mp-guide__layout");
+      layout.append(main, fullMenu.card);
+      target.replaceChildren(layout);
+      document.body.appendChild(fullMenu.dialog);
+    } else {
+      target.replaceChildren(panel, more);
     }
 
     // decorative meteors across the grey band, showing through the frosted panel
@@ -335,363 +359,129 @@
     }
   }
 
-  // ===== STEP 2b: SEARCH + CATEGORY CHIPS FOR "LET US GUIDE YOU" =====
-  // Only the matching dishes stay visible, best match first, then in their
-  // normal (popularity) order. The rows are built once and only hidden and
-  // reordered, so the #guide-<id> links keep working.
-  // Ranking per search word: name 3 (+1 if a name word starts with it),
-  // category / tags / ingredients 2, description 1. Every word must match.
-
+  // ===== Helpers for "Let us guide you" =====
   // lower case, no accents ("Attiéké" -> "attieke")
-  const normalize = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const normalize = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const fill = (template, values) => String(template || "").replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
-  const SEARCH_DEBOUNCE_MS = 150;
-  let resetGuideFilter = null; // set by buildGuideSearch; used by the #guide-<id> jump
-  let revealGuideRow = null;   // set by renderGuide; shows a hidden row before a jump
-  let runGuideSearch = null;   // set by buildGuideSearch; the nav's search (menu.html?q=...)
+  let revealGuideRow = null;   // set by renderGuide; shows a row past "View more" before a jump
 
-  // Searchable text for one dish (the catalog entry has category, tags, ingredients).
-  function searchFieldsOf(product) {
-    const entry = window.Catalog ? window.Catalog.getProduct(product.id) : null;
-    const terms = entry ? [entry.category, ...(entry.tags || []), ...(entry.ingredients || [])] : [];
-    return {
-      category: entry ? entry.category || "" : "",
-      name: normalize(product.name),
-      nameWords: normalize(product.name).split(/[^a-z0-9]+/).filter(Boolean),
-      terms: normalize(terms.join(" ")),
-      text: normalize([product.description, ...paragraphsOf(product)].join(" ")),
-    };
-  }
+  const categoryOf = (product) => (window.Catalog && window.Catalog.getProduct(product.id)?.category) || "";
 
-  // 0 = no match
-  function matchScore(fields, words, query) {
-    let score = 0;
-    for (const word of words) {
-      let s = 0;
-      if (fields.name.includes(word)) s = 3 + (fields.nameWords.some((w) => w.startsWith(word)) ? 1 : 0);
-      else if (fields.terms.includes(word)) s = 2;
-      else if (fields.text.includes(word)) s = 1;
-      if (!s) return 0;
-      score += s;
-    }
-    if (fields.name === query) score += 10;
-    return score;
-  }
+  // ===== STEP 2b: FULL MENU (every dish by name) =====
+  // Built twice from the same rows: a sticky white card beside the dishes
+  // (1280px and wider, CSS) and a full-screen list opened by a link-style
+  // button under the section title (narrower screens). Grouped by category,
+  // name + price. On the card, the dish being read is highlighted.
+  const FULLMENU_WIDE = window.matchMedia("(min-width: 1280px)");
 
-  // showItems(matches, { resetLimit }) comes from renderGuide: it lays out
-  // the matching rows and applies the "View more" paging.
-  function buildGuideSearch(copy, items, list, showItems) {
-    items.forEach((it) => { it.fields = searchFieldsOf(it.product); });
-    const categoryName = (cat) => (copy.categoryLabels && copy.categoryLabels[cat]) || cat.charAt(0).toUpperCase() + cat.slice(1);
-    let query = "";
-    let category = ""; // "" = all
-
-
-    // --- search box ---
-    const form = el("form", "mp-search");
-    form.setAttribute("role", "search");
-    form.noValidate = true;
-    const label = el("label", "visually-hidden", copy.label);
-    label.htmlFor = "guide-search";
-    const icon = el("span", "mp-search__icon");
-    icon.setAttribute("aria-hidden", "true");
-    icon.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-    const input = el("input", "mp-search__input");
-    input.type = "search";
-    input.id = "guide-search";
-    // phones get the short placeholder: the field's text is 16px there
-    // (smaller makes iPhones zoom in on tap) and the long one won't fit
-    const narrow = window.matchMedia("(max-width: 767px)");
-    const setPlaceholder = () => {
-      input.placeholder = (narrow.matches && copy.placeholderShort) || copy.placeholder || "";
-    };
-    setPlaceholder();
-    narrow.addEventListener("change", setPlaceholder);
-    input.autocomplete = "off";
-    input.setAttribute("aria-controls", list.id);
-    // round arrow button inside the right end, like the nav search
-    const submit = el("button", "mp-search__btn");
-    submit.type = "submit";
-    submit.setAttribute("aria-label", copy.submitLabel || "Search");
-    submit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-    // small x inside the box while it has text: empties it, all dishes again
-    const clear = el("button", "mp-search__clear");
-    clear.type = "button";
-    clear.hidden = true;
-    clear.setAttribute("aria-label", copy.clearLabel || "Clear search");
-    clear.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-    clear.addEventListener("click", () => {
-      clearTimeout(timer);
-      query = "";
-      input.value = "";
-      apply();
-      hideSuggestions();
-      input.focus();
+  function buildFullMenu(copy, items) {
+    const labels = copy.categoryLabels || {};
+    const groups = new Map(); // category -> items, in menu order
+    items.forEach((it) => {
+      const cat = categoryOf(it.product);
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat).push(it);
     });
-    form.append(label, icon, input, clear, submit);
+    const groupName = (cat) => labels[cat] || (cat ? cat.charAt(0).toUpperCase() + cat.slice(1) : "");
+    const countText = fill(copy.count, { count: items.length });
 
-    // The search box sits in its own strip that sticks to the top while the
-    // dishes scroll past (StickyBar.attach). When the nav slides away, a copy
-    // of the nav's cart appears at the strip's right end.
-    // The strip holds the search box AND the category chips, so both stick
-    // together. While typing, suggestions (components/site-search) cover the
-    // chips; they come back when the box is emptied or the search is done.
-    const searchbar = el("div", "mp-searchbar");
-    searchbar.appendChild(form);
-    const cart = window.StickyBar ? window.StickyBar.cartMirror() : null;
-    if (cart) {
-      cart.classList.add("mp-searchbar__cart");
-      searchbar.appendChild(cart);
-    }
-
-    // --- category chips (only when there is more than one category) ---
-    const categories = [...new Set(items.map((it) => it.fields.category).filter(Boolean))];
-    const chips = [];
-    if (categories.length > 1) {
-      const group = el("div", "mp-chips");
-      group.setAttribute("role", "group");
-      group.setAttribute("aria-label", copy.chipsLabel || "Filter");
-      [["", copy.allLabel || "All"], ...categories.map((c) => [c, categoryName(c)])].forEach(([value, text]) => {
-        const chip = el("button", "mp-chip", text);
-        chip.type = "button";
-        chip.dataset.category = value;
-        chip.setAttribute("aria-pressed", String(value === ""));
-        chip.setAttribute("aria-controls", list.id);
-        chip.addEventListener("click", () => { category = value; apply(); });
-        chips.push(chip);
-        group.appendChild(chip);
+    function list(onPick) {
+      const wrap = el("div", "mp-fullmenu__list");
+      groups.forEach((members, cat) => {
+        const group = el("section", "mp-fullmenu__group");
+        if (groups.size > 1) group.appendChild(el("h4", "mp-fullmenu__group-title", groupName(cat)));
+        const ul = el("ul", "mp-fullmenu__items");
+        members.forEach((it) => {
+          const li = el("li");
+          const btn = el("button", "mp-fullmenu__item");
+          btn.type = "button";
+          btn.dataset.productId = it.product.id;
+          const available = it.product.isAvailable !== false;
+          const price = !available ? (copy.soldOut || "Sold out")
+            : (window.ProductCard ? window.ProductCard.formatPrice(it.product.price, it.product.currency) : "");
+          btn.append(el("span", "mp-fullmenu__name", it.product.name), el("span", `mp-fullmenu__price${available ? "" : " is-sold-out"}`, price));
+          btn.addEventListener("click", () => onPick(it));
+          li.appendChild(btn);
+          ul.appendChild(li);
+        });
+        group.appendChild(ul);
+        wrap.appendChild(group);
       });
-      searchbar.appendChild(group);
+      return wrap;
     }
 
-    // --- suggestions while typing (same list as the nav search) ---
-    const suggest = el("div", "mp-searchbar__suggest site-search__dropdown");
-    suggest.id = "guide-search-suggestions";
-    suggest.hidden = true;
-    searchbar.appendChild(suggest);
-    input.setAttribute("aria-expanded", "false");
-    input.setAttribute("aria-controls", `${list.id} ${suggest.id}`);
-    const suggesting = () => !suggest.hidden;
-    let suggestCount = null; // set by showSuggestions, updated by apply()
-    function showSuggestions() {
-      if (!window.SiteSearch || !input.value.trim()) { hideSuggestions(); return; }
-      window.SiteSearch.renderSuggestions(suggest, input.value, hideSuggestions);
-      // "4 dishes for “fried”": bottom right of the suggestions
-      suggestCount = el("p", "mp-searchbar__suggest-count", count.textContent);
-      suggestCount.setAttribute("aria-hidden", "true"); // the hidden status line reads it out
-      suggest.appendChild(suggestCount);
-      suggest.hidden = false;
-      searchbar.classList.add("is-suggesting");
-      input.setAttribute("aria-expanded", "true");
-    }
-    function hideSuggestions() {
-      if (suggest.hidden) return;
-      suggest.hidden = true;
-      searchbar.classList.remove("is-suggesting");
-      input.setAttribute("aria-expanded", "false");
-    }
-    if (window.SiteSearch) window.SiteSearch.arrowKeys(input, suggest);
-    // a tap or focus outside the strip closes them
-    document.addEventListener("pointerdown", (event) => { if (!searchbar.contains(event.target)) hideSuggestions(); });
-    searchbar.addEventListener("focusout", (event) => {
-      if (!event.relatedTarget || !searchbar.contains(event.relatedTarget)) hideSuggestions();
-    });
-
-    // --- result count: not shown, only read out by screen readers ---
-    const count = el("p", "visually-hidden");
-    count.setAttribute("aria-live", "polite");
-    count.setAttribute("role", "status");
-    searchbar.appendChild(count);
-
-    // --- nothing found ---
-    const empty = el("div", "mp-guide__empty");
-    empty.hidden = true;
-    empty.append(el("p", "mp-guide__empty-title", copy.emptyTitle || ""), el("p", "mp-guide__empty-text", copy.emptyText || ""));
-    const suggestions = el("div", "mp-guide__suggestions");
-    items.slice(0, copy.suggestionCount ?? 3).forEach((it) => {
-      const btn = el("button", "mp-chip", it.product.name);
-      btn.type = "button";
-      btn.addEventListener("click", () => { reset(); jumpToGuideRow(it.row); });
-      suggestions.appendChild(btn);
-    });
-    empty.appendChild(suggestions);
-
-    function apply() {
-      const q = normalize(query.trim());
-      const words = q.split(/\s+/).filter(Boolean);
-      const ranked = items
-        .map((it) => ({ it, score: (category && it.fields.category !== category) ? 0 : (words.length ? matchScore(it.fields, words, q) : 1) }))
-        .sort((a, b) => b.score - a.score || a.it.index - b.it.index);
-
-      // matching rows, best first; a new search starts again at one page
-      const matched = ranked.filter((r) => r.score > 0).map((r) => r.it);
-      showItems(matched, { resetLimit: true });
-      const shown = matched.length;
-
-      chips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.category === category)));
-      const filtered = words.length > 0 || category !== "";
-      clear.hidden = !input.value;
-      empty.hidden = shown > 0;
-      list.hidden = shown === 0;
-      count.textContent = filtered
-        ? fill(copy.results, { count: shown, noun: shown === 1 ? copy.nounOne : copy.nounMany }) +
-          (words.length ? fill(copy.forQuery, { query: query.trim() }) : "") +
-          (category ? fill(copy.inCategory, { category: categoryName(category) }) : "")
-        : "";
-      if (suggestCount) suggestCount.textContent = count.textContent;
-      searchbar.dispatchEvent(new CustomEvent("guide:results")); // initSearchFocusMode keeps the bar on top
+    function header(id, tag) {
+      const head = el("div", "mp-fullmenu__head");
+      const h = el(tag, "mp-fullmenu__title", copy.title);
+      h.id = id;
+      head.append(h, el("span", "mp-fullmenu__count", countText));
+      return head;
     }
 
-    function reset() {
-      query = "";
-      category = "";
-      input.value = "";
-      apply();
-    }
-
-    let timer = 0;
-    input.addEventListener("input", () => {
-      clear.hidden = !input.value;
-      showSuggestions();
-      clearTimeout(timer);
-      timer = setTimeout(() => { query = input.value; apply(); }, SEARCH_DEBOUNCE_MS);
-    });
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && suggesting()) {
-        event.preventDefault();
-        hideSuggestions();
-      } else if (event.key === "Escape" && input.value) {
-        event.preventDefault();
-        clearTimeout(timer);
-        query = "";
-        input.value = "";
-        apply();
-      }
-    });
-    // Enter: show the results now and close the phone keyboard
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      clearTimeout(timer);
-      query = input.value;
-      apply();
-      hideSuggestions();
-      input.blur();
-    });
-    input.addEventListener("focus", () => { if (input.value.trim()) showSuggestions(); });
-
-    resetGuideFilter = () => { if (query || category) reset(); };
-    // the nav's search (components/site-search) lands here: show the
-    // results for `text` and bring them into view
-    runGuideSearch = (text) => {
-      clearTimeout(timer);
-      category = "";
-      query = text;
-      input.value = text;
-      clear.hidden = !text;
-      apply();
-      hideSuggestions();
-      input.blur();
-      // the results start just under the stuck strip (and the nav, if it is
-      // showing: it comes back when the page moves up)
-      const listTop = list.getBoundingClientRect().top + window.scrollY;
-      const navH = document.body.classList.contains("nav-hidden") ? 0 : (document.querySelector("[data-site-header]")?.offsetHeight || 0);
-      const top = listTop - searchbar.offsetHeight - (listTop - searchbar.offsetHeight < window.scrollY ? navH : 0) - 12;
-      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+    // --- the card (wide screens) ---
+    const card = el("aside", "mp-fullmenu");
+    card.setAttribute("aria-labelledby", "fullmenu-title");
+    const cardList = list((it) => jumpToGuideRow(it.row));
+    card.append(header("fullmenu-title", "h3"), cardList);
+    // a soft fade at the bottom while more names are below (no scrollbar)
+    const updateFade = () => {
+      card.classList.toggle("has-more", cardList.scrollTop + cardList.clientHeight < cardList.scrollHeight - 2);
     };
-    return [searchbar, empty];
-  }
+    cardList.addEventListener("scroll", updateFade, { passive: true });
+    new ResizeObserver(updateFade).observe(cardList);
 
-  // ===== STEP 2c: CLICK / TAP THE SEARCH BOX -> IT TAKES THE TOP =====
-  // Every screen size. One click or tap in the search box:
-  //   - opens the keyboard straight away (the browser's own tap handling
-  //     scrolled the page first, which moved the box away from the finger
-  //     and needed a second tap),
-  //   - moves the search strip to the very top of the screen where the nav
-  //     sits, with the nav held away (StickyBar.hold),
-  //   - keeps it there while typing: the dishes panel keeps its height, so
-  //     fewer results can't pull the page (and the section title) back down.
-  //   - when the strip is already stuck (further down the dishes), the page
-  //     doesn't jump back: only the nav slides away.
-  // Each new set of results starts right under the strip.
-  // Leaving the box (Enter, clicking elsewhere) gives the page back.
-  const FOCUS_MODE_QUERY = "all";
-  const TAP_MOVE_PX = 10; // a finger moving more than this is a scroll, not a tap
+    // the dish being read is marked in the card (and kept in its view)
+    const buttons = new Map([...cardList.querySelectorAll(".mp-fullmenu__item")].map((b) => [b.dataset.productId, b]));
+    let current = null;
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const it = items.find((x) => x.row === entry.target);
+        const btn = it && buttons.get(it.product.id);
+        if (!btn || btn === current) return;
+        if (current) current.removeAttribute("aria-current");
+        btn.setAttribute("aria-current", "true");
+        current = btn;
+        if (!FULLMENU_WIDE.matches) return;
+        const top = btn.offsetTop - cardList.offsetTop;
+        if (top < cardList.scrollTop || top + btn.offsetHeight > cardList.scrollTop + cardList.clientHeight) {
+          cardList.scrollTo({ top: top - cardList.clientHeight / 3, behavior: scrollBehavior() });
+        }
+      });
+    }, { rootMargin: "-35% 0px -60% 0px" });
+    items.forEach((it) => spy.observe(it.row));
 
-  function initSearchFocusMode(searchbar, panel, sticky) {
-    const input = searchbar.querySelector(".mp-search__input");
-    const form = searchbar.querySelector(".mp-search");
-    if (!input || !form) return;
-    const media = window.matchMedia(FOCUS_MODE_QUERY);
+    // --- the full-screen list (smaller screens) ---
+    const dialog = el("dialog", "mp-fullmenu-dialog");
+    dialog.setAttribute("aria-labelledby", "fullmenu-dialog-title");
+    const close = el("button", "mp-fullmenu-dialog__close");
+    close.type = "button";
+    close.setAttribute("aria-label", copy.closeLabel || "Close");
+    close.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    const dialogHead = header("fullmenu-dialog-title", "h2");
+    dialogHead.appendChild(close);
+    const dialogList = list((it) => {
+      shut();
+      jumpToGuideRow(it.row);
+    });
+    dialog.append(dialogHead, dialogList);
 
-    // marks where the strip sits in the page (it is sticky, so its own
-    // position changes once stuck)
-    const marker = el("div", "mp-searchbar__marker");
-    marker.setAttribute("aria-hidden", "true");
-    searchbar.before(marker);
-
-    let active = false;
-    // page position that puts the strip exactly at the top of the screen
-    const topOfStrip = () => {
-      const pad = parseFloat(getComputedStyle(searchbar).paddingTop) || 0;
-      return marker.getBoundingClientRect().top + window.scrollY - pad;
-    };
-    const pinToTop = () => window.scrollTo({ top: Math.max(0, topOfStrip()), behavior: "instant" });
-    // only when the strip is still lower down the screen (not stuck yet)
-    const pinIfBelow = () => { if (topOfStrip() > window.scrollY + 1) pinToTop(); };
-
-    function enter() {
-      if (active || !media.matches) return;
-      active = true;
-      panel.style.minHeight = `${panel.offsetHeight}px`; // fewer results can't shorten the page
-      sticky.hold(true);
-      pinIfBelow();
-      // the keyboard opening can nudge the page: put it back once it is up
-      setTimeout(() => { if (active) pinIfBelow(); }, 350);
+    const opener = el("button", "mp-link-btn mp-fullmenu-open", copy.openLabel);
+    opener.type = "button";
+    opener.setAttribute("aria-haspopup", "dialog");
+    function shut() {
+      if (dialog.open) dialog.close();
     }
-
-    function leave() {
-      if (!active) return;
-      active = false;
-      panel.style.minHeight = "";
-      sticky.hold(false);
-    }
-
-    // one tap: focus ourselves (opens the keyboard, no browser scroll)
-    let start = null;
-    form.addEventListener("touchstart", (event) => {
-      const t = event.touches[0];
-      start = t ? { x: t.clientX, y: t.clientY } : null;
-    }, { passive: true });
-    form.addEventListener("touchend", (event) => {
-      if (!media.matches || !start || document.activeElement === input) return;
-      if (event.target.closest(".mp-search__btn")) return; // the arrow button works as normal
-      const t = event.changedTouches[0];
-      if (t && Math.hypot(t.clientX - start.x, t.clientY - start.y) > TAP_MOVE_PX) return; // a scroll
-      event.preventDefault(); // no browser focus-and-scroll, no second tap needed
-      enter();
-      input.focus({ preventScroll: true });
+    opener.addEventListener("click", () => {
+      dialog.showModal();
+      dialogList.scrollTop = 0;
+      document.documentElement.classList.add("is-fullmenu-open");
     });
+    close.addEventListener("click", shut);
+    dialog.addEventListener("close", () => document.documentElement.classList.remove("is-fullmenu-open"));
+    FULLMENU_WIDE.addEventListener("change", (e) => { if (e.matches) shut(); });
 
-    input.addEventListener("focus", enter); // also keyboard / other ways in
-    // Released a moment after the box loses focus: clicking a suggestion
-    // blurs the box first, and the page must not move under the pointer.
-    const BLUR_SETTLE_MS = 250;
-    input.addEventListener("blur", () => {
-      setTimeout(() => {
-        if (document.activeElement === input) return;
-        leave();
-        if (!active) panel.style.minHeight = "";
-      }, BLUR_SETTLE_MS);
-    });
-    // Every screen size: while the box is in use, the section keeps its
-    // height, so a search with few (or no) results can't make the page
-    // shorter and pull the stuck strip away mid-typing.
-    input.addEventListener("focus", () => {
-      if (!panel.style.minHeight) panel.style.minHeight = `${panel.offsetHeight}px`;
-    });
-    // new results while typing: keep the strip on top
-    searchbar.addEventListener("guide:results", () => { if (active) pinToTop(); });
-    media.addEventListener("change", () => { if (!media.matches) leave(); });
+    return { card, dialog, opener };
   }
 
   // ===== STEP 3: "HOW TO ORDER A MEAL" VIDEO =====
@@ -769,7 +559,6 @@
   // cleared, "View more" is opened far enough).
   function jumpToGuideRow(row) {
     if (revealGuideRow) revealGuideRow(row);
-    else if (row.closest("[hidden]") && resetGuideFilter) resetGuideFilter();
     row.tabIndex = -1;
     row.focus({ preventScroll: true });
     row.scrollIntoView({ block: "start", behavior: scrollBehavior() });
@@ -821,24 +610,36 @@
     if (mount("howto") && config.howToOrder) renderHowTo(mount("howto"), config.howToOrder);
     if (mount("steps") && config.steps) renderSteps(mount("steps"), config.steps, steps);
 
-    // The nav's search (components/site-search): on this page it searches
-    // and jumps in place; from other pages it arrives as menu.html?q=<words>.
+    // The nav's search (components/site-search) lands here, in place on this
+    // page or as menu.html?q=<words> from the others:
+    //   the best matching dish (a category word finds a dish of that kind)
+    //   no match -> the top of "Let us guide you" (the full menu is there)
+    const jumpTo = (id) => {
+      const row = document.getElementById(`guide-${id}`);
+      if (row && row.classList.contains("mp-guide__row")) jumpToGuideRow(row);
+      return !!row;
+    };
     window.MenuGuide = {
-      search(text) { if (runGuideSearch) runGuideSearch(text); },
-      jumpTo(id) {
-        const row = document.getElementById(`guide-${id}`);
-        if (row && row.classList.contains("mp-guide__row")) jumpToGuideRow(row);
+      jumpTo,
+      search(text) {
+        const q = normalize(text).trim();
+        if (!q) return;
+        const best = window.SiteSearch && window.SiteSearch.suggest(text).dishes[0];
+        if (best && jumpTo(best.id)) return;
+        const guide = mount("guide");
+        if (guide) guide.closest("section").scrollIntoView({ block: "start", behavior: scrollBehavior() });
       },
     };
     const startQuery = new URLSearchParams(window.location.search).get("q");
 
     // after every section is built, so the page no longer grows above the row
     requestAnimationFrame(() => {
-      if (startQuery && startQuery.trim() && runGuideSearch) runGuideSearch(startQuery.trim());
+      if (startQuery && startQuery.trim()) window.MenuGuide.search(startQuery);
       else scrollToHashDish();
     });
     window.addEventListener("hashchange", scrollToHashDish);
   }
 
-  init();
+  // start once the menu (from the database) is ready
+  window.Catalog.onReady(init);
 })();

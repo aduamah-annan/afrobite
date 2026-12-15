@@ -327,6 +327,9 @@ textarea {
 .media-slot {
   position: relative;
   display: grid;
+  /* one cell that never grows past the frame: without this a tall photo
+     stretched the cell, got cut off at the bottom and showed only its top */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   overflow: hidden;
   background: var(--clr-placeholder);
   border-radius: var(--radius-md);
@@ -337,7 +340,10 @@ textarea {
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
   object-fit: cover;
+  object-position: center; /* always crop evenly around the middle */
   border-radius: inherit;
 }
 

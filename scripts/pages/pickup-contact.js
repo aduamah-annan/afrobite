@@ -4,12 +4,16 @@
    Classic script (works from file://). Reads:
      window.PICKUP_CONTACT_CONFIG  all text + field settings (data/pickupContactConfig.js)
      the SAME cart as the other pages (CartStore.loadSaved(), else MOCK_CART)
-   Uses: CartStore, ProductCard.formatPrice, SiteHeader.setCartCount.
+   Uses: CartStore, CartQuote (server-confirmed "Order total"),
+         ProductCard.formatPrice, SiteHeader.setCartCount.
 
    PickupContactForm { firstName, lastName, country, stateTown, email, phone }
    Validation runs on blur and on submit (all required; email format;
    phone 7–15 digits). On a valid submit, onConfirmOrder(formData, cart)
-   runs: replace its body with a real API call later.
+   sends the order to the place-order backend (supabase/functions/place-order,
+   address in data/apiConfig.js). The browser sends only ids and quantities;
+   the server looks up every price itself and replies with the order code.
+   No address set in apiConfig.js = demo mode (nothing is saved).
    ================================================================== */
 
 (function () {
@@ -85,6 +89,7 @@
       input.required = true;
       input.setAttribute("aria-required", "true");
       if (f.inputmode) input.inputMode = f.inputmode;
+      if (f.maxLength) input.maxLength = f.maxLength;
       if (f.type === "email") input.spellcheck = false;
 
       const error = el("p", "pk-error");
@@ -119,7 +124,7 @@
       // once a field shows an error, clear it as soon as the value is fixed
       input.addEventListener("input", () => { if (row.classList.contains("is-invalid")) check(); });
 
-      fields.set(f.name, { input, check });
+      fields.set(f.name, { input, check, setError });
       group.appendChild(row);
     }
 
@@ -133,7 +138,10 @@
     const actions = el("div", "pk-actions");
     const button = el("button", "pk-submit", config.buttonLabel);
     button.type = "submit";
-    actions.append(rich("p", "pk-pickup-note", config.pickupNote), button, rich("p", "pk-payment-note", config.paymentNote));
+    // problems reported by the server (network down, dish sold out, ...)
+    const formError = el("p", "pk-error pk-form-error");
+    formError.setAttribute("role", "alert");
+    actions.append(rich("p", "pk-pickup-note", config.pickupNote), formError, button, rich("p", "pk-payment-note", config.paymentNote));
     form.appendChild(actions);
 
     form.addEventListener("submit", async (event) => {
@@ -147,6 +155,7 @@
       }
       const data = {};
       fields.forEach((f, name) => { data[name] = f.input.value.trim(); });
+      formError.textContent = "";
 
       button.disabled = true;
       button.textContent = config.buttonBusyLabel;
@@ -154,7 +163,17 @@
       try {
         await onSubmit(data);
       } catch (err) {
-        // something went wrong: let the customer try again (values are kept)
+        // something went wrong: show why, and let the customer try again
+        // (the form values and the cart are kept)
+        formError.textContent = (err && err.userMessage) || config.errors.server;
+        let firstField = null;
+        Object.entries((err && err.fields) || {}).forEach(([key, message]) => {
+          const field = fields.get(key.replace(/^contact\./, ""));
+          if (!field) return;
+          field.setError(message);
+          if (!firstField) firstField = field.input;
+        });
+        if (firstField) firstField.focus();
         button.disabled = false;
         button.textContent = config.buttonLabel;
         form.removeAttribute("aria-busy");
@@ -162,6 +181,62 @@
     });
 
     target.replaceChildren(form);
+  }
+
+  // ===== SENDING THE ORDER =====
+  const api = window.API_CONFIG || {};
+
+  // An error the customer can read: message + optional { "contact.email": "..." }
+  function orderError(message, fieldErrors) {
+    const err = new Error(message);
+    err.userMessage = message;
+    err.fields = fieldErrors || {};
+    return err;
+  }
+
+  function newRequestId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40; // version 4
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+
+  // POST the order. Resolves { orderCode, totalCents, currency, phoneLast4 }
+  // or throws an orderError.
+  async function sendOrder(payload, cartTotalCents, currency) {
+    if (!api.placeOrderUrl) {
+      // DEMO MODE (no backend address in data/apiConfig.js): nothing is saved
+      console.warn("Demo mode: set placeOrderUrl in data/apiConfig.js to save orders.", payload);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
+      return {
+        orderCode: `DEMO-${code}`, totalCents: cartTotalCents, currency,
+        phoneLast4: payload.contact.phone.replace(/\D/g, "").slice(-4), demo: true,
+      };
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), api.timeoutMs || 15000);
+    let response;
+    try {
+      response = await fetch(api.placeOrderUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      throw orderError(config.errors.network);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    let data = null;
+    try { data = await response.json(); } catch (err) { data = null; }
+    if (response.ok && data && data.orderCode) return data;
+    throw orderError((data && data.message) || config.errors.server, data && data.fields);
   }
 
   // ===== START-UP =====
@@ -173,10 +248,17 @@
     const isEmpty = store.getItems().length === 0;
 
     const strip = mount("total");
-    strip.replaceChildren(
-      document.createTextNode(`${config.orderTotalLabel} `),
-      el("span", "pk-strip__amount", formatPrice(total, currency))
-    );
+    const amount = el("span", "pk-strip__amount", formatPrice(total, currency)); // estimate first
+    strip.replaceChildren(document.createTextNode(`${config.orderTotalLabel} `), amount);
+    // then the server's total (quote-cart); place-order prices it again anyway
+    if (window.CartQuote) {
+      const quotes = window.CartQuote.attach(store, {
+        onQuote: () => {
+          const q = quotes.current();
+          if (q) amount.textContent = formatPrice(q.total, q.currency);
+        },
+      });
+    }
     if (window.SiteHeader) window.SiteHeader.setCartCount(store.count());
 
     const empty = document.querySelector(".pk-empty");
@@ -187,16 +269,59 @@
     empty.hidden = !isEmpty;
     if (isEmpty) return;
 
-    // Placeholder for placing the order. Later: POST { contact, items } to
-    // the API, then go to the confirmation page with the order id.
+    // One id per order. A retry (double click, lost reply) sends the same id,
+    // so the server returns the order it already saved instead of a second one.
+    let requestId = null;
+
+    // "New order" email to the owner (EmailJS). Only after the order is saved;
+    // waits at most emailjs.waitMs, and a failed email never stops the order.
+    async function emailOwner(result, formData, cart) {
+      if (!window.OrderEmail) return;
+      const cents = (dollars) => Math.round((Number(dollars) || 0) * 100);
+      const lines = cart.getItems().map((item) => {
+        const addOns = (item.addOns || []).filter((a) => a.selected).map((a) => ({ name: a.name, cents: cents(a.price) }));
+        const unitCents = cents(item.unitPrice != null ? item.unitPrice : item.price);
+        return {
+          name: item.name,
+          quantity: item.quantity,
+          unitCents,
+          addOns,
+          lineCents: (unitCents + addOns.reduce((sum, a) => sum + a.cents, 0)) * item.quantity,
+        };
+      });
+      const params = window.OrderEmail.buildParams({
+        orderCode: result.orderCode,
+        currency: result.currency || currency,
+        subtotalCents: result.subtotalCents,
+        shippingCents: result.shippingCents,
+        totalCents: result.totalCents, // the server's total
+        lines,
+      }, formData);
+      const settings = (window.API_CONFIG && window.API_CONFIG.emailjs) || {};
+      const outcome = await Promise.race([
+        window.OrderEmail.send(params, settings),
+        new Promise((resolve) => setTimeout(() => resolve({ sent: false, reason: "still sending (keeps going in the background)" }), settings.waitMs || 3000)),
+      ]);
+      if (!outcome.sent) console.warn("Owner email:", outcome.reason);
+    }
+
     async function onConfirmOrder(formData, cart) {
-      console.log("Pickup order", { contact: formData, cart });
-      await new Promise((resolve) => setTimeout(resolve, 600)); // stand-in for the request
+      if (!requestId) requestId = newRequestId();
+      const items = cart.getItems().map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        selectedAddOnIds: (item.addOns || []).filter((a) => a.selected).map((a) => a.id),
+      }));
+      const result = await sendOrder({ requestId, contact: formData, items }, Math.round(total * 100), currency);
+      if (!result.demo) await emailOwner(result, formData, cart);
       try {
         sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({
           firstName: formData.firstName,
           email: formData.email,
-          total: formatPrice(total, currency),
+          total: formatPrice(result.totalCents / 100, result.currency || currency), // the server's total
+          orderCode: result.orderCode,
+          phoneLast4: result.phoneLast4,
+          demo: !!result.demo,
         }));
       } catch (err) { /* storage off: the confirmation page shows a generic message */ }
       // the order is placed, so the shared cart is emptied
@@ -207,6 +332,6 @@
     renderForm(mount("form"), (data) => onConfirmOrder(data, store));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  // start once the page AND the menu (from the database) are ready
+  window.Catalog.onReady(init);
 })();

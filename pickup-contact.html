@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="styles/pages/pickup-contact.css">
   <!-- data (the cart comes from the browser, or mockCart.js the first time) -->
   <script src="data/siteConfig.js" defer></script>
-  <script src="data/catalog.js" defer></script>
+  <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
   <script src="data/pickupContactConfig.js" defer></script>
   <script src="data/mockCart.js" defer></script>
@@ -38,6 +38,8 @@
   <script src="components/site-search/site-search.js" defer></script> <!-- search suggestions + phones' full-screen search -->
   <script src="components/product-card/product-card.js" defer></script> <!-- for ProductCard.formatPrice -->
   <script src="components/cart-store/cart-store.js" defer></script>
+  <script src="components/cart-quote/cart-quote.js" defer></script> <!-- server-confirmed total -->
+  <script src="components/order-email/order-email.js" defer></script> <!-- "New order" email to the owner (EmailJS) -->
   <!-- page -->
   <script src="scripts/pages/pickup-contact.js" defer></script>
   <!-- shared site behaviour (hamburger menu, footer form) -->

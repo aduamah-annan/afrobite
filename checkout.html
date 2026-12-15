@@ -29,10 +29,11 @@
   <link rel="stylesheet" href="styles/styles.css">
   <link rel="stylesheet" href="components/site-search/site-search.css">
   <link rel="stylesheet" href="components/cart-item/cart-item.css"> <!-- for the shared quantity stepper -->
+  <link rel="stylesheet" href="components/cart-quote/cart-quote.css"> <!-- "sold out" notice -->
   <link rel="stylesheet" href="styles/pages/checkout.css">
   <!-- data (the cart comes from the browser, or mockCart.js the first time) -->
   <script src="data/siteConfig.js" defer></script>
-  <script src="data/catalog.js" defer></script>
+  <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
   <script src="data/checkoutPageConfig.js" defer></script>
   <script src="data/mockCart.js" defer></script>
@@ -42,6 +43,7 @@
   <script src="components/product-card/product-card.js" defer></script> <!-- for ProductCard.formatPrice -->
   <script src="components/cart-store/cart-store.js" defer></script>
   <script src="components/cart-item/cart-item.js" defer></script> <!-- for CartItemCard.createQtyStepper -->
+  <script src="components/cart-quote/cart-quote.js" defer></script> <!-- server-confirmed prices -->
   <!-- page -->
   <script src="scripts/pages/checkout.js" defer></script>
   <!-- shared site behaviour (hamburger menu, footer form) -->

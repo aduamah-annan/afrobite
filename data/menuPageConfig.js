@@ -26,37 +26,30 @@ window.MENU_PAGE_CONFIG = {
     learnMoreLabel: "Learn more",   // link under each dish's text; opens the dish details pop-up (handleLearnMore() in menu-page.js)
     readReviewsLabel: "Read reviews", // pop-up: link at the right of the Order now bar, scrolls to the reviews
     meteors: true,                  // decorative falling meteors behind the panel
+    // Every dish by name: a card beside the dishes on wide screens (1280px+),
+    // a "See the full menu" link + full-screen list below that.
+    fullMenu: {
+      title: "Full menu",
+      count: "{count} dishes",
+      openLabel: "See the full menu",
+      closeLabel: "Close the full menu",
+      soldOut: "Sold out",
+      // group headings per catalog category; a category not listed here is capitalised
+      categoryLabels: { rice: "Rice", soup: "Soup", stew: "Stews", grill: "Grill", fish: "Fish", couscous: "Couscous", snack: "Snacks" },
+    },
 
     // Paging: only the `pageSize` most popular dishes show at first; each
-    // "View more" click shows `pageSize` more. Hidden when nothing is left.
+    // "View more" click shows `pageSize` more (hidden when nothing is left).
+    // A dish picked from the full menu is added at the end.
     pageSize: 4,
     viewMoreLabel: "View more",
+    viewLessLabel: "View less",                     // back to the first pageSize dishes; shows only when more are showing
     viewMoreAriaLabel: "View {count} more dishes",   // read by screen readers
     viewMoreStatus: "Showing {shown} of {total} dishes",
 
     // Search + category chips above the list (renderGuide in menu-page.js).
     // Searches each dish's name, category, tags, ingredients and description;
     // only the matching dishes are shown, best match first, then by popularity.
-    search: {
-      label: "Search dishes",
-      placeholder: "To find dishes quickly, search here",
-      placeholderShort: "Search dishes", // phones: the long one doesn't fit at 16px (smaller text makes iPhones zoom in)
-      submitLabel: "Search",
-      chipsLabel: "Filter by type",
-      allLabel: "All",
-      // chip text per catalog category; a category not listed here is capitalised
-      categoryLabels: { rice: "Rice", soup: "Soup", fish: "Fish", couscous: "Couscous", snack: "Snacks" },
-      // "{count} {noun}" + " for “{query}”" + " in {category}"
-      results: "{count} {noun}",
-      forQuery: " for “{query}”",
-      inCategory: " in {category}",
-      nounOne: "dish",
-      nounMany: "dishes",
-      clearLabel: "Clear search",
-      emptyTitle: "No dishes match your search",
-      emptyText: "Try another word, like a meat, a spice or a country. Or try one of our most popular dishes:",
-      suggestionCount: 3,
-    },
   },
 
   // STEP 3: "How to order a meal" video

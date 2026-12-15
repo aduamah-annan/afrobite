@@ -158,6 +158,6 @@
     renderCta(content.cta);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  // start once the page AND the menu (from the database) are ready
+  window.Catalog.onReady(init);
 })();
