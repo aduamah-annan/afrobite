@@ -39,21 +39,29 @@ const announcements = [
     alt: "Bowls of spiced potatoes, peas, beans and a puffed rice salad on a wooden table",
   },
   // To add more, remove the // in front of an item below (or copy one):
-   {
-     type: "image",
-     src: "https://picsum.photos/seed/hero-2/1920/1080",
-     heading: "Consectetur adipiscing elit sed",
-     caption: "Sed do **eiusmod tempor** incididunt ut labore et dolore magna",
-     alt: "Lorem ipsum second announcement image",
-   },
   {
-    type: "video",
-    src: "videos/announcement.mp4",
-    poster: "https://picsum.photos/seed/hero-3/1920/1080",
-    heading: "Ut enim ad minim veniam",
-    caption: "Quis nostrud **exercitation ullamco** laboris nisi ut aliquip ex",
-    alt: "Lorem ipsum announcement video",
+    type: "image",
+    src: "assets/images/product_jollof-rice-with-grilled-chicken_01.jpg",
+    heading: "NEW ON THE MENU",
+    caption: "**20 dishes** from across Africa, from jollof rice to doro wat",
+    alt: "Jollof rice served with grilled chicken",
   },
+  {
+    type: "image",
+    src: "assets/images/product_waakye-special_01.jpg",
+    heading: "BUILD YOUR PLATE",
+    caption: "Add **shito, kelewele or extra fish** to any dish",
+    alt: "Waakye served with gari, spaghetti, boiled egg, wele and fried fish",
+  },
+  // A video slide looks like this (put the file in a videos/ folder first):
+  // {
+  //   type: "video",
+  //   src: "videos/announcement.mp4",
+  //   poster: "assets/images/landing-page-img.jpg",
+  //   heading: "SHORT HEADING",
+  //   caption: "One line with **bold words**",
+  //   alt: "What the video shows",
+  // },
 ];
 
 // ===== SETTINGS =====
@@ -310,7 +318,7 @@ function initHero() {
 function buildHeroSlide(item, index, total) {
   const slide = createEl("div", "hero__slide");
   const slot = createEl("div", "media-slot hero__media");
-  const alt = item.alt || item.heading || "Lorem ipsum announcement";
+  const alt = item.alt || item.heading || "Announcement";
   slot.dataset.slot = total > 1 ? `hero-${index + 1}` : "hero";
 
   if (total > 1) {

@@ -54,12 +54,12 @@ window.ABOUT_CONTENT = {
   story: {
     heading: "Our story",
     paragraphs: [
-      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus, " +
-        "posuere velit aliquet. Cras mattis consectetur purus sit amet fermentum. Donec ullamcorper nulla non " +
-        "metus auctor fringilla.",
-      "Vestibulum id ligula porta felis euismod semper. Maecenas faucibus mollis interdum. Nullam quis risus " +
-        "eget urna mollis ornare vel eu leo. Aenean lacinia bibendum nulla sed consectetur, curabitur blandit " +
-        "tempus porttitor.",
+      "A&A Afrobite started in a family kitchen, with recipes passed down from our mothers and grandmothers in " +
+        "Ghana. Far from home, we missed the food we grew up on: waakye on a Saturday morning, light soup with " +
+        "fufu on a Sunday, kelewele bought hot from the roadside.",
+      "So we started cooking it for friends, then for friends of friends. Today our menu brings together dishes " +
+        "from across the continent, from Ghanaian banku and tilapia to Senegalese thieboudienne and Ethiopian " +
+        "doro wat, cooked the way they are at home and delivered to your door.",
     ],
     image: { url: "", alt: "A family recipe book open next to a pot of light soup" },
   },
@@ -70,17 +70,17 @@ window.ABOUT_CONTENT = {
       {
         id: "fresh",
         title: "Fresh every day",
-        text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec sed odio dui, etiam porta sem malesuada.",
+        text: "We cook every order fresh, with real tomatoes, peppers, ginger and plantain, and no shortcuts.",
       },
       {
         id: "recipes",
         title: "Family recipes",
-        text: "Cras justo odio, dapibus ac facilisis in, egestas eget quam. Morbi leo risus, porta ac consectetur ac.",
+        text: "Our stews and soups follow the recipes we learned at home, slow-cooked the way they should be.",
       },
       {
         id: "community",
         title: "Rooted in community",
-        text: "Nulla vitae elit libero, a pharetra augue. Integer posuere erat a ante venenatis dapibus posuere velit.",
+        text: "Food brings people together. We cook for families, students and anyone missing a taste of home.",
       },
     ],
   },
@@ -93,7 +93,7 @@ window.ABOUT_CONTENT = {
 
   team: {
     heading: "The people behind the food",
-    intro: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean eu leo quam pellentesque ornare.",
+    intro: "A small team of cooks who love sharing the food we grew up with.",
     members: [
       { id: "m1", name: "Ama Mensah",    role: "Co-founder & Head Chef", image: { url: "", alt: "Portrait of Ama Mensah" } },
       { id: "m2", name: "Adjoa Asante",  role: "Co-founder & Operations", image: { url: "", alt: "Portrait of Adjoa Asante" } },

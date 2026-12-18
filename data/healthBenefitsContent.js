@@ -45,9 +45,9 @@ window.HEALTH_BENEFITS_CONTENT = {
   ],
 
   intro:
-    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus, " +
-    "posuere velit aliquet. Cras mattis consectetur purus sit amet fermentum. Donec ullamcorper nulla non metus " +
-    "auctor fringilla, vestibulum id ligula porta felis euismod semper.",
+    "West African cooking is built on whole, fresh ingredients: tomatoes, peppers, okra, ginger, leafy greens, " +
+    "beans and plantain. Beyond the flavour, many of these foods bring fibre, vitamins and minerals that support " +
+    "a healthy, balanced diet. Here is what some of them do for you.",
 
   learnMoreLabel: "Learn more",
 
@@ -64,11 +64,10 @@ window.HEALTH_BENEFITS_CONTENT = {
         {
           label: "Tomato:",
           text:
-            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus sagittis lacus vel augue laoreet rutrum " +
-            "faucibus dolor auctor. Maecenas faucibus mollis interdum. Nullam quis risus eget urna mollis ornare vel eu leo. " +
-            "Aenean lacinia bibendum nulla sed consectetur. Curabitur blandit tempus porttitor, donec sed odio dui. " +
-            "Etiam porta sem malesuada magna mollis euismod. Sed posuere consectetur est at lobortis. Morbi leo risus, " +
-            "porta ac consectetur ac, vestibulum at eros. Praesent commodo cursus magna, vel scelerisque nisl consectetur.",
+            "Tomatoes are the base of jollof, stews and light soup. They are rich in lycopene, an antioxidant that " +
+            "studies link to lower LDL cholesterol and healthier blood vessels. They also provide potassium, which " +
+            "helps balance blood pressure. Lycopene is absorbed better when tomatoes are cooked with a little oil, " +
+            "which is exactly how they go into a West African stew.",
         },
       ],
     },
@@ -79,16 +78,16 @@ window.HEALTH_BENEFITS_CONTENT = {
         {
           label: "Okra:",
           text:
-            "Donec id elit non mi porta gravida at eget metus. Fusce dapibus, tellus ac cursus commodo, tortor mauris " +
-            "condimentum nibh, ut fermentum massa justo sit amet risus. Etiam porta sem malesuada magna mollis euismod. " +
-            "Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus.",
+            "The silky texture of okro stew comes from okra's soluble fibre. This fibre slows digestion, helps keep " +
+            "you full and feeds the good bacteria in your gut. Okra is also low in calories and a good source of " +
+            "vitamin C, vitamin K and folate.",
         },
         {
           label: "Garden egg:",
           text:
-            "Nulla vitae elit libero, a pharetra augue. Integer posuere erat a ante venenatis dapibus posuere velit " +
-            "aliquet. Vestibulum id ligula porta felis euismod semper. Maecenas sed diam eget risus varius blandit sit " +
-            "amet non magna, cras justo odio dapibus ac facilisis in egestas eget quam.",
+            "Garden eggs, the small African eggplants used in stews and eaten fresh with pepper, are high in fibre and " +
+            "water and very low in calories. The fibre supports regular digestion, and their skin contains " +
+            "antioxidants that help protect the body's cells.",
         },
       ],
     },
@@ -99,11 +98,10 @@ window.HEALTH_BENEFITS_CONTENT = {
         {
           label: "Ginger:",
           text:
-            "Cras justo odio, dapibus ac facilisis in, egestas eget quam. Morbi leo risus, porta ac consectetur ac, " +
-            "vestibulum at eros. Duis mollis, est non commodo luctus, nisi erat porttitor ligula, eget lacinia odio sem " +
-            "nec elit. Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. Integer posuere erat a ante " +
-            "venenatis dapibus posuere velit aliquet. Aenean eu leo quam, pellentesque ornare sem lacinia quam venenatis " +
-            "vestibulum. Nullam id dolor id nibh ultricies vehicula ut id elit.",
+            "Ginger gives kelewele, soups and stews their warmth. Its main active compound, gingerol, has " +
+            "anti-inflammatory and antioxidant effects, and ginger has long been used to calm nausea and an upset " +
+            "stomach. Paired with the vitamin C in fresh peppers and tomatoes, it makes for meals that support your " +
+            "body's natural defences.",
         },
       ],
     },
@@ -114,10 +112,9 @@ window.HEALTH_BENEFITS_CONTENT = {
         {
           label: "Plantain:",
           text:
-            "Maecenas faucibus mollis interdum. Sed posuere consectetur est at lobortis. Donec sed odio dui. Curabitur " +
-            "blandit tempus porttitor. Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh, ut " +
-            "fermentum massa justo sit amet risus. Donec ullamcorper nulla non metus auctor fringilla. Vestibulum id " +
-            "ligula porta felis euismod semper. Etiam porta sem malesuada magna mollis euismod, nullam quis risus eget urna.",
+            "Plantain is a filling source of complex carbohydrates that release energy steadily. It is rich in " +
+            "potassium, which supports healthy muscles and nerves, and provides vitamins A, C and B6 along with fibre. " +
+            "Whether fried as kelewele or served alongside red red, it keeps you going through the day.",
         },
       ],
     },
