@@ -26,6 +26,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Customize your meal – A&amp;A Afrobite</title>
   <meta name="description" content="Build your plate your way: choose your base, sides, sauces and add-ons at A&amp;A Afrobite.">
+  <!-- Link preview when the address is shared (WhatsApp, iMessage, Facebook, X, Slack…).
+       Apps read these without running JavaScript, so addresses must be full. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="A&amp;A Afrobite">
+  <meta property="og:title" content="Customize your meal – A&amp;A Afrobite">
+  <meta property="og:description" content="Build your plate your way: choose your base, sides, sauces and add-ons at A&amp;A Afrobite.">
+  <meta property="og:url" content="https://aduamah-annan.github.io/afrobite/customize-meal.html">
+  <meta property="og:image" content="https://aduamah-annan.github.io/afrobite/assets/images/share-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A&amp;A Afrobite: a plate of West African food next to the words African meals, right at your doorstep">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
@@ -35,10 +47,12 @@
   <link rel="stylesheet" href="components/meteor-shower/meteor-shower.css">
   <link rel="stylesheet" href="components/cart-quote/cart-quote.css"> <!-- "sold out" notice -->
   <link rel="stylesheet" href="styles/pages/customize-meal.css">
+  <link rel="stylesheet" href="components/skeleton/skeleton.css"> <!-- grey shapes while the menu loads -->
   <!-- data (swap the cart for an API call later: see loadCart() in customize-meal.js) -->
   <script src="data/siteConfig.js" defer></script>
   <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
+  <script src="components/skeleton/skeleton.js" defer></script> <!-- after catalog-store, before the page script -->
   <script src="data/customizePageConfig.js" defer></script>
   <script src="data/mockCart.js" defer></script>
   <!-- components -->
@@ -67,15 +81,15 @@
 
   <!-- SECTION 2: CHECKOUT BAR (white band under the header). Outside <main>
        so it stays stuck to the top all the way down, footer included. -->
-  <section class="cm-checkout" aria-label="Order summary" data-mount="checkout"></section>
+  <section class="cm-checkout" aria-label="Order summary" data-mount="checkout" data-skeleton="checkout-bar"></section>
 
   <main id="main" class="customize-page">
 
     <!-- SECTION 3: HEADING, INSTRUCTIONS AND CART -->
     <section class="cm-section" aria-labelledby="customize-title">
       <div class="cm-container">
-        <div class="cm-intro" data-mount="intro"></div>
-        <div class="cm-cart" data-mount="cart"></div>
+        <div class="cm-intro" data-mount="intro" data-skeleton="intro"></div>
+        <div class="cm-cart" data-mount="cart" data-skeleton="cart-cards" data-skeleton-count="cart"></div>
       </div>
     </section>
 

@@ -32,6 +32,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Menu – A&amp;A Afrobite</title>
   <meta name="description" content="The full A&amp;A Afrobite menu: traditional African dishes delivered to your door.">
+  <!-- Link preview when the address is shared (WhatsApp, iMessage, Facebook, X, Slack…).
+       Apps read these without running JavaScript, so addresses must be full. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="A&amp;A Afrobite">
+  <meta property="og:title" content="Menu – A&amp;A Afrobite">
+  <meta property="og:description" content="The full A&amp;A Afrobite menu: traditional African dishes delivered to your door.">
+  <meta property="og:url" content="https://aduamah-annan.github.io/afrobite/menu.html">
+  <meta property="og:image" content="https://aduamah-annan.github.io/afrobite/assets/images/share-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A&amp;A Afrobite: a plate of West African food next to the words African meals, right at your doorstep">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
@@ -43,10 +55,12 @@
   <link rel="stylesheet" href="components/meteor-shower/meteor-shower.css">
   <link rel="stylesheet" href="components/dish-details/dish-details.css">
   <link rel="stylesheet" href="styles/pages/menu-page.css">
+  <link rel="stylesheet" href="components/skeleton/skeleton.css"> <!-- grey shapes while the menu loads -->
   <!-- data (swap for API calls later: see loadMenuData() in menu-page.js) -->
   <script src="data/siteConfig.js" defer></script>
   <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
+  <script src="components/skeleton/skeleton.js" defer></script> <!-- after catalog-store, before the page script -->
   <script src="data/menuPageConfig.js" defer></script>
   <script src="data/mockSteps.js" defer></script>
   <!-- components -->
@@ -78,22 +92,22 @@
 
     <!-- STEP 1: "What are you craving for Today!!" + product carousel -->
     <section class="mp-section mp-craving" aria-labelledby="craving-title">
-      <div class="mp-container" data-mount="craving"></div>
+      <div class="mp-container" data-mount="craving" data-skeleton="product-row"></div>
     </section>
 
     <!-- STEP 2: "Not sure what to get today?" featured dishes (zig-zag) -->
     <section class="mp-section mp-guide" aria-labelledby="guide-title">
-      <div class="mp-container" data-mount="guide"></div>
+      <div class="mp-container" data-mount="guide" data-skeleton="menu-guide"></div>
     </section>
 
     <!-- STEP 3: "How to order a meal" video -->
     <section class="mp-section mp-howto" aria-labelledby="howto-title">
-      <div class="mp-container" data-mount="howto"></div>
+      <div class="mp-container" data-mount="howto" data-skeleton="video"></div>
     </section>
 
     <!-- STEP 4: "Steps" timeline -->
     <section class="mp-section mp-steps" aria-labelledby="steps-title">
-      <div class="mp-container" data-mount="steps"></div>
+      <div class="mp-container" data-mount="steps" data-skeleton="steps"></div>
     </section>
 
     <!-- Screen-reader announcements (e.g. "Added to cart") -->

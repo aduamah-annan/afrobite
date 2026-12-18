@@ -26,11 +26,25 @@
   <link rel="stylesheet" href="components/site-search/site-search.css">
   <title>Pickup contact – A&amp;A Afrobite</title>
   <meta name="description" content="Tell us how to contact you about your A&amp;A Afrobite pickup order.">
+  <!-- Link preview when the address is shared (WhatsApp, iMessage, Facebook, X, Slack…).
+       Apps read these without running JavaScript, so addresses must be full. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="A&amp;A Afrobite">
+  <meta property="og:title" content="Pickup contact – A&amp;A Afrobite">
+  <meta property="og:description" content="Tell us how to contact you about your A&amp;A Afrobite pickup order.">
+  <meta property="og:url" content="https://aduamah-annan.github.io/afrobite/pickup-contact.html">
+  <meta property="og:image" content="https://aduamah-annan.github.io/afrobite/assets/images/share-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A&amp;A Afrobite: a plate of West African food next to the words African meals, right at your doorstep">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="styles/pages/pickup-contact.css">
+  <link rel="stylesheet" href="components/skeleton/skeleton.css"> <!-- grey shapes while the menu loads -->
   <!-- data (the cart comes from the browser, or mockCart.js the first time) -->
   <script src="data/siteConfig.js" defer></script>
   <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
+  <script src="components/skeleton/skeleton.js" defer></script> <!-- after catalog-store, before the page script -->
   <script src="data/pickupContactConfig.js" defer></script>
   <script src="data/mockCart.js" defer></script>
   <!-- components -->
@@ -56,14 +70,14 @@
     <!-- SECTION 2: ORDER TOTAL STRIP -->
     <div class="pk-strip">
       <div class="pk-container">
-        <p class="pk-col pk-strip__text" data-mount="total"></p>
+        <p class="pk-col pk-strip__text" data-mount="total" data-skeleton="order-total" data-skeleton-count="cart"></p>
       </div>
     </div>
 
     <!-- SECTION 3: CONTACT FORM -->
     <div class="pk-main">
       <div class="pk-container">
-        <div class="pk-col" data-mount="form"></div>
+        <div class="pk-col" data-mount="form" data-skeleton="contact-form" data-skeleton-count="cart"></div>
 
         <div class="pk-empty" hidden>
           <p class="pk-empty__message"></p>

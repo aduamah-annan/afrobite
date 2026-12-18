@@ -23,6 +23,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Checkout – A&amp;A Afrobite</title>
   <meta name="description" content="Review your order and check out at A&amp;A Afrobite.">
+  <!-- Link preview when the address is shared (WhatsApp, iMessage, Facebook, X, Slack…).
+       Apps read these without running JavaScript, so addresses must be full. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="A&amp;A Afrobite">
+  <meta property="og:title" content="Checkout – A&amp;A Afrobite">
+  <meta property="og:description" content="Review your order and check out at A&amp;A Afrobite.">
+  <meta property="og:url" content="https://aduamah-annan.github.io/afrobite/checkout.html">
+  <meta property="og:image" content="https://aduamah-annan.github.io/afrobite/assets/images/share-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A&amp;A Afrobite: a plate of West African food next to the words African meals, right at your doorstep">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
@@ -31,10 +43,12 @@
   <link rel="stylesheet" href="components/cart-item/cart-item.css"> <!-- for the shared quantity stepper -->
   <link rel="stylesheet" href="components/cart-quote/cart-quote.css"> <!-- "sold out" notice -->
   <link rel="stylesheet" href="styles/pages/checkout.css">
+  <link rel="stylesheet" href="components/skeleton/skeleton.css"> <!-- grey shapes while the menu loads -->
   <!-- data (the cart comes from the browser, or mockCart.js the first time) -->
   <script src="data/siteConfig.js" defer></script>
   <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
+  <script src="components/skeleton/skeleton.js" defer></script> <!-- after catalog-store, before the page script -->
   <script src="data/checkoutPageConfig.js" defer></script>
   <script src="data/mockCart.js" defer></script>
   <!-- components -->
@@ -59,15 +73,15 @@
   <main id="main" class="checkout-page">
     <!-- SECTION 2: TOP BAND (.co-band: add a background pattern later via --co-band-pattern) -->
     <section class="co-band" aria-labelledby="checkout-title">
-      <div class="co-container co-band__inner" data-mount="band"></div>
+      <div class="co-container co-band__inner" data-mount="band" data-skeleton="checkout-band"></div>
     </section>
 
     <!-- SECTION 3: CART + ORDER SUMMARY -->
     <div class="co-main">
       <div class="co-container">
         <div class="co-layout">
-          <section class="co-cart" aria-label="Your cart" data-mount="table"></section>
-          <aside class="co-summary" data-mount="summary"></aside>
+          <section class="co-cart" aria-label="Your cart" data-mount="table" data-skeleton="cart-table" data-skeleton-count="cart"></section>
+          <aside class="co-summary" data-mount="summary" data-skeleton="order-summary" data-skeleton-count="cart"></aside>
         </div>
 
         <div class="co-empty" hidden>

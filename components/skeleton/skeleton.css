@@ -1,0 +1,623 @@
+/* ==================================================================
+   skeleton.css – Grey "loading" shapes (components/skeleton/skeleton.js)
+   ------------------------------------------------------------------
+   Shown in a page's empty containers while the menu loads, then removed.
+   Greys only; a soft shine sweeps across each shape (still for visitors
+   who ask for reduced motion). Sizes follow the page they stand in for,
+   so nothing jumps when the real content arrives.
+
+   Parts:  TOKENS · SHAPES · WIDTHS · one block per template (same order
+           as TEMPLATES in skeleton.js) · PHONES · TABLETS · REDUCED MOTION
+   ================================================================== */
+
+/* ===== TOKENS ===== */
+:root {
+  --skel-bg:        hsl(0 0% 91%);   /* the shapes */
+  --skel-shine:     hsl(0 0% 96%);   /* the light sweeping across them */
+  --skel-panel:     hsl(0 0% 98%);   /* cards behind the shapes */
+  --skel-line-h:    0.8em;           /* a text line: 80% of its font size */
+  --skel-radius:    12px;            /* photos and boxes */
+  --skel-gap:       10px;            /* between lines */
+  --skel-pill-h:    44px;            /* buttons */
+  --skel-pill-w:    150px;
+  --skel-circle:    44px;
+  --skel-duration:  1.6s;            /* one sweep of the shine */
+}
+
+/* ===== SHAPES ===== */
+.skel-wrap {
+  pointer-events: none; /* nothing to click while loading */
+}
+
+.skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--skel-bg);
+  border-radius: var(--skel-radius);
+}
+
+/* The shine: a light band moving left to right */
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skel-shine) 50%, transparent);
+  transform: translateX(-100%);
+  animation: skel-shine var(--skel-duration) ease-in-out infinite;
+}
+
+@keyframes skel-shine {
+  to { transform: translateX(100%); }
+}
+
+/* A line of text; its height follows the font size it stands in for */
+.skel-line {
+  width: 100%;
+  height: var(--skel-line-h);
+  border-radius: var(--radius-pill);
+}
+
+/* A button: fully rounded, like every button on the site */
+.skel-pill {
+  flex: none;
+  width: var(--skel-pill-w);
+  height: var(--skel-pill-h);
+  border-radius: var(--radius-pill);
+}
+
+.skel-circle {
+  flex: none;
+  width: var(--skel-circle);
+  height: var(--skel-circle);
+  border-radius: 50%;
+}
+
+.skel-stack {
+  display: grid;
+  gap: var(--skel-gap);
+  justify-items: start;
+  min-width: 0;
+}
+
+.skel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--skel-gap);
+  min-width: 0;
+}
+
+.skel-para {
+  width: 100%;
+  gap: 0.6em; /* lines of a paragraph sit closer than separate items */
+}
+
+.skel-section {
+  width: 100%;
+  gap: var(--space-5);
+}
+
+.skel-heading {
+  font-size: var(--fs-display);
+}
+
+/* ===== WIDTHS (% of the space the line sits in) ===== */
+.skel--w20  { width: 20%; }
+.skel--w25  { width: 25%; }
+.skel--w30  { width: 30%; }
+.skel--w40  { width: 40%; }
+.skel--w60  { width: 60%; }
+.skel--w70  { width: 70%; }
+.skel--w80  { width: 80%; }
+.skel--w90  { width: 90%; }
+.skel--w95  { width: 95%; }
+.skel--w100 { width: 100%; }
+
+/* ===== dish-blocks: home page dish cards =====
+   Inside the real .dish-block / .dish-card / .dish-card__body / .dish-card__media
+   (styles.css), so it takes their grid; each shape claims its grid area. */
+.skel-dish__title {
+  grid-area: title;
+  font-size: var(--fs-dish-title);
+}
+
+.skel-dish__desc {
+  grid-area: desc;
+  max-width: 52ch;
+  margin-top: var(--space-1);
+  font-size: var(--fs-md);
+}
+
+.skel-dish__price {
+  grid-area: price;
+  width: 5em;
+  font-size: var(--fs-2xl);
+}
+
+.skel-dish__actions {
+  grid-area: actions;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  --skel-pill-h: 50px;
+}
+
+.skel-dish__photo {
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-lg);
+}
+
+/* ===== product-row: menu page cards ===== */
+/* Same number of cards per view as components/product-carousel */
+.skel-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--pcar-per-view, 3) - 1) * var(--pcar-gap, 24px)) / var(--pcar-per-view, 3));
+  gap: var(--pcar-gap, 24px);
+  overflow: hidden;
+  width: 100%;
+  padding-bottom: var(--space-5); /* room for the card shadows */
+}
+
+.skel-card {
+  gap: var(--space-3);
+  padding: 12px;
+  background: var(--clr-surface);
+  border-radius: 16px;
+  box-shadow: var(--pc-shadow-card, var(--shadow-card));
+}
+
+.skel-card__img {
+  width: 100%;
+  aspect-ratio: 6 / 5;
+}
+
+.skel-card__price { font-size: 24px; }
+.skel-card__name  { font-size: 18px; }
+.skel-card__desc  { font-size: 14px; }
+
+.skel-card__chips {
+  width: 100%;
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--clr-border);
+  --skel-pill-h: 24px;
+  --skel-pill-w: 28%;
+}
+
+.skel-card__actions {
+  width: 100%;
+  --skel-pill-h: 46px;
+  --skel-circle: 46px;
+}
+
+.skel-card__buy {
+  flex: 1;
+}
+
+/* ===== menu-guide: photo + text rows, full menu beside them ===== */
+.skel-guide {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.skel-guide__main {
+  gap: var(--space-8);
+  padding: clamp(24px, 4vw, 56px);
+  background: var(--skel-panel);
+  border-radius: 20px;
+}
+
+.skel-guide__head {
+  width: 100%;
+  gap: var(--space-3);
+}
+
+.skel-guide__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  width: 100%;
+}
+
+.skel-guide__row--flip > .skel-guide__img {
+  order: 2;
+}
+
+.skel-guide__img {
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+}
+
+.skel-guide__text {
+  width: 100%;
+  gap: var(--space-4);
+}
+
+.skel-guide__title  { font-size: var(--fs-2xl); }
+.skel-guide__actions { --skel-pill-w: 120px; }
+
+/* The full menu list only shows beside the rows on wide screens (as on the page) */
+.skel-guide__side {
+  display: none;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--clr-surface);
+  border-radius: 16px;
+}
+
+.skel-guide__side-title { font-size: var(--fs-lg); }
+
+.skel-guide__item {
+  justify-content: space-between;
+  width: 100%;
+  font-size: var(--fs-base);
+}
+
+@media (min-width: 1280px) {
+  .skel-guide {
+    grid-template-columns: minmax(0, 1fr) var(--mp-fullmenu-w, 300px);
+  }
+  .skel-guide__side {
+    display: grid;
+  }
+}
+
+/* ===== video and steps: menu page ===== */
+.skel-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+}
+
+.skel-step {
+  width: 100%;
+  gap: var(--space-4);
+}
+
+.skel-step__text {
+  flex: 1;
+  font-size: var(--fs-md);
+}
+
+.skel-step__title { font-size: var(--fs-lg); }
+
+/* ===== checkout-bar: customize page (inside the real .cm-checkout__inner grid) ===== */
+.skel-bar__back  { justify-self: start; --skel-pill-w: 150px; }
+.skel-bar__total { justify-self: center; width: 180px; font-size: 28px; }
+.skel-bar__go    { justify-self: end;   --skel-pill-w: 190px; }
+
+/* ===== intro: customize page title ===== */
+.skel-intro {
+  justify-items: center;
+  gap: var(--space-4);
+  max-width: 760px;
+  margin: 0 auto clamp(28px, 1rem + 2.5vw, 48px);
+}
+
+.skel-intro > .skel-heading { width: 70%; }
+
+.skel-intro__text,
+.skel-intro__hint {
+  justify-items: center;
+  font-size: var(--fs-md);
+}
+
+.skel-intro__hint {
+  font-size: var(--fs-sm);
+}
+
+/* ===== cart-cards: customize page (the real .cart-item grid) ===== */
+.skel-cart {
+  width: 100%;
+  gap: var(--cm-cards-gap, var(--space-6));
+}
+
+.skel-cart > .cart-item {
+  width: 100%;
+}
+
+.skel-cart__details {
+  width: 100%;
+  gap: var(--space-4);
+}
+
+.skel-cart__head {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.skel-cart__name {
+  font-size: 26px;
+}
+
+.skel-cart__qty {
+  --skel-pill-w: 104px;
+  --skel-pill-h: 34px;
+}
+
+.skel-cart__panel {
+  width: 100%;
+  gap: 0;
+  padding: var(--space-2) var(--space-5) var(--space-5);
+  background: var(--skel-panel);
+  border-radius: 12px;
+}
+
+.skel-cart__addon {
+  width: 100%;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--clr-border);
+  --skel-pill-w: 64px;
+  --skel-pill-h: 32px;
+}
+
+.skel-cart__addon > .skel-line {
+  margin-right: auto;
+  font-size: var(--fs-md);
+}
+
+.skel-cart__foot {
+  justify-content: space-between;
+  width: 100%;
+  margin-top: var(--space-6);
+}
+
+.skel-cart__foot > .skel-line { font-size: var(--fs-md); }
+.skel-cart__price { font-size: var(--fs-2xl); }
+
+/* ===== checkout-band: checkout page top band ===== */
+.skel-band {
+  width: 100%;
+  gap: var(--space-5);
+  padding-block: var(--space-2) var(--space-5);
+}
+
+.skel-band__hint  { font-size: var(--fs-md); }
+.skel-band__title { justify-self: center; font-size: 40px; }
+
+/* ===== cart-table: checkout page ===== */
+.skel-table {
+  width: 100%;
+  gap: 0;
+}
+
+.skel-table__header {
+  width: 100%;
+  height: 50px;
+  margin-bottom: var(--space-4);
+  border-radius: 8px;
+}
+
+.skel-table__row {
+  width: 100%;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--clr-border);
+  font-size: var(--fs-md);
+}
+
+.skel-table__remove { --skel-circle: 18px; }
+
+.skel-table__thumb {
+  flex: none;
+  width: 120px;
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+
+.skel-table__name {
+  flex: 1 1 auto;
+  font-size: var(--fs-lg);
+  --skel-pill-h: 26px;
+  --skel-pill-w: 110px;
+}
+
+.skel-table__chips { width: 100%; }
+.skel-table__price { flex: 0 0 80px; font-size: var(--fs-base); }
+.skel-table__qty   { --skel-pill-w: 104px; --skel-pill-h: 34px; }
+.skel-table__total { flex: 0 0 60px; }
+
+/* ===== order-summary: checkout page ===== */
+/* The page's own .co-summary box is the card: no second border here */
+.skel-summary {
+  width: 100%;
+  gap: var(--space-5);
+}
+
+.skel-summary__title {
+  font-size: var(--fs-2xl);
+}
+
+.skel-summary__line {
+  justify-content: space-between;
+  width: 100%;
+  font-size: var(--fs-md);
+}
+
+.skel-summary__total {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--clr-border);
+}
+
+.skel-summary__btn {
+  width: 100%;
+  --skel-pill-h: 48px;
+}
+
+/* ===== order-total and contact-form: pickup page ===== */
+.skel-strip {
+  display: inline-block;
+  width: 140px;
+  font-size: var(--fs-base);
+  vertical-align: middle;
+}
+
+.skel-form {
+  width: 100%;
+  gap: var(--space-5);
+}
+
+.skel-form__title    { font-size: 28px; }
+.skel-form__subtitle { margin-top: var(--space-4); font-size: var(--fs-lg); }
+
+.skel-form__field {
+  gap: var(--space-2);
+  width: min(100%, 240px);
+}
+
+.skel-form__label { font-size: var(--fs-sm); }
+
+.skel-form__input {
+  width: 100%;
+  height: 34px;
+  border-radius: 4px;
+}
+
+.skel-form__btn {
+  width: min(100%, 240px);
+  margin-top: var(--space-4);
+  --skel-pill-h: 36px;
+}
+
+/* ===== review-dish, rating-summary, review-list: reviews page ===== */
+.skel-rdish {
+  width: 100%;
+  gap: var(--space-6);
+}
+
+.skel-rdish__back {
+  width: 110px;
+  font-size: var(--fs-base);
+}
+
+.skel-rdish__layout {
+  display: grid;
+  grid-template-columns: clamp(96px, 20vw, 200px) minmax(0, 1fr);
+  gap: clamp(var(--space-4), 3vw, var(--space-7));
+  align-items: start;
+  width: 100%;
+}
+
+.skel-rdish__img {
+  aspect-ratio: 1;
+  border-radius: 16px;
+}
+
+.skel-rdish__text   { width: 100%; gap: var(--space-4); }
+.skel-rdish__eyebrow { font-size: var(--fs-sm); }
+.skel-rdish__name   { font-size: 38px; }
+.skel-rdish__price  { font-size: var(--fs-2xl); }
+.skel-rdish__link   { font-size: var(--fs-md); }
+.skel-rdish__actions { --skel-pill-w: 130px; --skel-pill-h: 46px; --skel-circle: 46px; }
+
+/* The page's .rv-summary is a two-column grid: span both columns */
+.skel-rating {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: center;
+  width: 100%;
+}
+
+.skel-rating__score  { gap: var(--space-4); }
+.skel-rating__number { width: 90px; font-size: 64px; }
+.skel-rating__stars  { flex: 1; font-size: var(--fs-md); }
+
+.skel-rating__bars {
+  width: 100%;
+  gap: var(--space-4);
+}
+
+.skel-rating__bar   { width: 100%; gap: var(--space-5); font-size: var(--fs-sm); }
+.skel-rating__label { flex: 0 0 40px; }
+.skel-rating__track { flex: 1; height: 6px; }
+.skel-rating__count { flex: 0 0 12px; }
+
+.skel-reviews__filters {
+  width: 100%;
+  flex-wrap: wrap;
+  --skel-pill-h: 34px;
+}
+
+.skel-reviews__chip { --skel-pill-w: 56px; }
+.skel-reviews__sort { margin-left: auto; --skel-pill-w: 140px; }
+.skel-reviews__count { font-size: var(--fs-sm); }
+
+.skel-review {
+  width: 100%;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.skel-review__who    { --skel-circle: 34px; }
+.skel-review__name   { width: 90px; font-size: var(--fs-md); }
+.skel-review__stars  { width: 90px; font-size: var(--fs-md); }
+.skel-review__date   { width: 180px; font-size: var(--fs-sm); }
+.skel-review__text   { max-width: 760px; font-size: var(--fs-md); }
+
+/* ===== about page: the "Dishes on the menu" number (about.js) ===== */
+.skel-stat {
+  display: inline-block;
+  width: 1.4em;
+  height: var(--skel-line-h);
+  vertical-align: baseline;
+  --skel-bg: hsl(0 0% 100% / 0.18);   /* the stats band is dark */
+  --skel-shine: hsl(0 0% 100% / 0.32);
+}
+
+/* ===== TABLETS (768–1024px) ===== */
+@media (max-width: 1024px) {
+  .skel-table__price,
+  .skel-table__total {
+    display: none;
+  }
+}
+
+/* ===== PHONES (below 768px) ===== */
+@media (max-width: 768px) {
+  /* dish cards: photo on top (the real grid stacks), phone photo shape */
+  .skel-dish__photo {
+    aspect-ratio: auto;
+    height: calc(100cqw * 15 / 16 + 20px);
+    border-radius: var(--radius-md);
+  }
+  .skel-dish__title  { font-size: 17px; }
+  .skel-dish__price  { justify-self: end; width: 4em; font-size: 17px; }
+  .skel-dish__actions { --skel-pill-h: var(--btn-mobile-h); }
+  .skel-dish__actions > .skel-pill { flex: 1; }
+
+  .skel-guide__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skel-guide__row--flip > .skel-guide__img {
+    order: 0;
+  }
+
+  .skel-bar__back  { --skel-pill-w: 110px; --skel-pill-h: 38px; }
+  .skel-bar__go    { --skel-pill-w: 130px; --skel-pill-h: 38px; }
+  .skel-bar__total { width: 80px; font-size: 20px; }
+
+  .skel-cart__name { font-size: 20px; }
+
+  .skel-table__remove,
+  .skel-table__qty {
+    display: none;
+  }
+  .skel-table__thumb { width: 72px; }
+
+  .skel-rating {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .skel-rdish__name { font-size: 26px; }
+  .skel-reviews__chip:nth-child(n + 5) { display: none; }
+}
+
+/* ===== REDUCED MOTION: still shapes, no shine ===== */
+@media (prefers-reduced-motion: reduce) {
+  .skel::after {
+    animation: none;
+    display: none;
+  }
+}

@@ -24,6 +24,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Customer reviews – A&amp;A Afrobite</title>
   <meta name="description" content="What customers say about A&amp;A Afrobite's West African dishes.">
+  <!-- Link preview when the address is shared (WhatsApp, iMessage, Facebook, X, Slack…).
+       Apps read these without running JavaScript, so addresses must be full. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="A&amp;A Afrobite">
+  <meta property="og:title" content="Customer reviews – A&amp;A Afrobite">
+  <meta property="og:description" content="What customers say about A&amp;A Afrobite's West African dishes.">
+  <meta property="og:url" content="https://aduamah-annan.github.io/afrobite/reviews.html">
+  <meta property="og:image" content="https://aduamah-annan.github.io/afrobite/assets/images/share-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A&amp;A Afrobite: a plate of West African food next to the words African meals, right at your doorstep">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap">
@@ -31,10 +43,12 @@
   <link rel="stylesheet" href="components/site-search/site-search.css">
   <link rel="stylesheet" href="components/product-card/product-card.css"> <!-- the round "+" (add to cart) -->
   <link rel="stylesheet" href="styles/pages/reviews.css">
+  <link rel="stylesheet" href="components/skeleton/skeleton.css"> <!-- grey shapes while the menu loads -->
   <!-- data (swap for an API later: see loadReviewsData() in reviews.js) -->
   <script src="data/siteConfig.js" defer></script>
   <script src="data/apiConfig.js" defer></script> <!-- database address + public key: the menu is read from Supabase -->
   <script src="components/catalog-store/catalog-store.js" defer></script>
+  <script src="components/skeleton/skeleton.js" defer></script> <!-- after catalog-store, before the page script -->
   <script src="data/reviewsPageConfig.js" defer></script>
   <!-- components -->
   <script src="components/site-header/site-header.js" defer></script>
@@ -57,17 +71,17 @@
   <main id="main" class="reviews-page">
     <!-- SECTION 2: BACK LINK + DISH -->
     <section class="rv-section rv-top" aria-labelledby="rv-title">
-      <div class="rv-container" data-mount="dish"></div>
+      <div class="rv-container" data-mount="dish" data-skeleton="review-dish"></div>
     </section>
 
     <!-- SECTION 3: RATING SUMMARY -->
     <section class="rv-section rv-summary-section" aria-labelledby="rv-summary-title">
-      <div class="rv-container rv-summary" data-mount="summary"></div>
+      <div class="rv-container rv-summary" data-mount="summary" data-skeleton="rating-summary"></div>
     </section>
 
     <!-- SECTION 4: REVIEWS -->
     <section class="rv-section rv-reviews" aria-labelledby="rv-list-title">
-      <div class="rv-container" data-mount="reviews"></div>
+      <div class="rv-container" data-mount="reviews" data-skeleton="review-list"></div>
     </section>
 
     <!-- Screen-reader announcements (e.g. "Added to cart") -->

@@ -87,7 +87,7 @@ window.ABOUT_CONTENT = {
 
   stats: [
     { id: "years",     value: "10+",   label: "Years of cooking" },
-    { id: "dishes",    value: "6",     label: "Dishes on the menu", fromCatalog: "dishCount" }, // counted from data/catalog.js
+    { id: "dishes",    value: "20",    label: "Dishes on the menu", fromCatalog: "dishCount" }, // counted from data/catalog.js
     { id: "customers", value: "5,000+", label: "Happy customers" },
   ],
 

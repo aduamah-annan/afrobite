@@ -87,17 +87,31 @@
     mount("values").replaceChildren(h2, list);
   }
 
+  // "Dishes on the menu" is counted from the menu, so it always matches it.
+  // While the menu is still loading: a grey placeholder (components/skeleton),
+  // and renderStats runs again once it is in. No dishes: the fallback value.
+  function statValue(stat) {
+    if (stat.fromCatalog !== "dishCount" || !window.Catalog) return stat.value;
+    if (!window.Catalog.isReady()) return null;
+    const count = window.Catalog.products().length;
+    return count ? String(count) : stat.value;
+  }
+
   function renderStats(stats) {
     if (!(stats || []).length) return drop("stats");
     const list = el("dl", "ab-stats__list");
     stats.forEach((stat) => {
       const item = el("div", "ab-stat");
-      // "Dishes on the menu" is counted from the catalog, so it always matches the menu.
-      const value = stat.fromCatalog === "dishCount" && window.Catalog
-        ? String(window.Catalog.products().length)
-        : stat.value;
+      const value = statValue(stat);
+      const dd = el("dd", "ab-stat__value", value);
+      if (value == null) {
+        dd.setAttribute("aria-busy", "true");
+        const bone = el("span", "skel skel-stat");
+        bone.setAttribute("aria-hidden", "true");
+        dd.appendChild(bone);
+      }
       // label first in the DOM so screen readers read "Years of cooking: 10+"
-      item.append(el("dt", "ab-stat__label", stat.label), el("dd", "ab-stat__value", value));
+      item.append(el("dt", "ab-stat__label", stat.label), dd);
       list.appendChild(item);
     });
     mount("stats").replaceChildren(list);
@@ -156,8 +170,11 @@
     renderTeam(content.team);
     renderQuote(content.quote);
     renderCta(content.cta);
+    // the dish count comes from the menu (database): fill it in when it's here
+    if (!window.Catalog.isReady()) window.Catalog.onReady(() => renderStats(content.stats));
   }
 
-  // start once the page AND the menu (from the database) are ready
-  window.Catalog.onReady(init);
+  // The page's text doesn't need the menu: draw it straight away
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();
