@@ -105,7 +105,7 @@ window.CATALOG = {
       description: "Light, fluffy attiéké, the slightly tangy fermented cassava couscous of Côte d'Ivoire, served with tender lamb grilled with garlic, onion and West African spices, and finished with a fresh tomato, onion and chilli relish.",
       longDescription: [
         "Light, fluffy attiéké, the Ivorian cassava couscous, alongside lamb grilled until it is tender and full of spice.",
-        "Attiéké starts as fresh cassava that is peeled, grated and left to ferment gently for a day or two. It is then pressed, dried and steamed until every grain is separate and soft, with a mild, pleasant tang that makes it the perfect partner for rich, smoky meat.",
+        "Attiéké starts as fresh cassava that is peeled, grated and left to ferment gently for a day or two. It is then pressed supabase/menu-replace.sql, dried and steamed until every grain is separate and soft, with a mild, pleasant tang that makes it the perfect partner for rich, smoky meat.",
         "Our lamb is cut from the shoulder and marinated overnight in garlic, ginger, onion, black pepper and a blend of West African spices. It is grilled over charcoal until the outside is caramelised and the inside stays juicy, then rested and sliced so every piece carries the marinade.",
         "On the side you get a sharp onion, tomato and chilli relish, chopped fresh every morning and dressed with lime and a little oil. It cuts through the richness of the lamb and wakes up the attiéké with every forkful.",
         "This is the dish you find at the maquis of Abidjan late into the evening: simple, generous and made to be shared. Many of our customers add fried plantain or an avocado salad to make it a full feast.",
