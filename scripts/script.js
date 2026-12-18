@@ -39,30 +39,30 @@ const announcements = [
     alt: "Bowls of spiced potatoes, peas, beans and a puffed rice salad on a wooden table",
   },
   // To add more, remove the // in front of an item below (or copy one):
-  // {
-  //   type: "image",
-  //   src: "https://picsum.photos/seed/hero-2/1920/1080",
-  //   heading: "Consectetur adipiscing elit sed",
-  //   caption: "Sed do **eiusmod tempor** incididunt ut labore et dolore magna",
-  //   alt: "Lorem ipsum second announcement image",
-  // },
-  // {
-  //   type: "video",
-  //   src: "videos/announcement.mp4",
-  //   poster: "https://picsum.photos/seed/hero-3/1920/1080",
-  //   heading: "Ut enim ad minim veniam",
-  //   caption: "Quis nostrud **exercitation ullamco** laboris nisi ut aliquip ex",
-  //   alt: "Lorem ipsum announcement video",
-  // },
+   {
+     type: "image",
+     src: "https://picsum.photos/seed/hero-2/1920/1080",
+     heading: "Consectetur adipiscing elit sed",
+     caption: "Sed do **eiusmod tempor** incididunt ut labore et dolore magna",
+     alt: "Lorem ipsum second announcement image",
+   },
+  {
+    type: "video",
+    src: "videos/announcement.mp4",
+    poster: "https://picsum.photos/seed/hero-3/1920/1080",
+    heading: "Ut enim ad minim veniam",
+    caption: "Quis nostrud **exercitation ullamco** laboris nisi ut aliquip ex",
+    alt: "Lorem ipsum announcement video",
+  },
 ];
 
 // ===== SETTINGS =====
 const HERO_AUTOPLAY_MS = 6000;
 const SWIPE_THRESHOLD_PX = 40;
 const GALLERY_MAX_DOTS = 5;
-const GALLERY_AUTOPLAY_MS = 6000;   // home page dish photos: time on each photo before the next slides in
+const GALLERY_AUTOPLAY_MS = 5000;   // home page dish photos: time on each photo before the next slides in
 const GALLERY_STAGGER_MS = 700;     // extra delay per card on the first change, so the cards don't all flip together
-const GALLERY_IDLE_JIGGLE_MS = [5000, 10000]; // random wait between "still alive" jiggles
+const GALLERY_IDLE_JIGGLE_MS = [2000, 5000]; // random wait between "still alive" jiggles
 const MOBILE_QUERY = window.matchMedia("(max-width: 768px)");
 const REDUCED_MOTION_QUERY = window.matchMedia("(prefers-reduced-motion: reduce)");
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -163,7 +163,7 @@ function initImageFallbacks() {
   document.querySelectorAll(".media-slot video").forEach((video) => {
     if (video.error) showFallback(video);
   });
-}
+} 
 
 
 /* ===== HERO / ANNOUNCEMENT BOARD ===== */

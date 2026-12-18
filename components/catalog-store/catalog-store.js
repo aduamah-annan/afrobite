@@ -57,8 +57,16 @@
 
   const text = (v) => (v == null ? "" : String(v));
   const list = (v) => (Array.isArray(v) ? v.map(String) : []);
+  // Photos are stored as a file name ("product_akara_01.jpg") or a full address;
+  // data/apiConfig.js turns a file name into its path in the images folder.
+  const imageSrc = (url) => {
+    const cfg = window.API_CONFIG;
+    if (cfg && typeof cfg.imageSrc === "function") return cfg.imageSrc(url);
+    const v = text(url).trim();
+    return !v || /[/:\\]/.test(v) ? v : `assets/images/${v}`;
+  };
   const photoOf = (p, fallbackAlt) =>
-    p && typeof p === "object" && p.url ? { url: String(p.url), alt: text(p.alt) || fallbackAlt } : null;
+    p && typeof p === "object" && p.url ? { url: imageSrc(p.url), alt: text(p.alt) || fallbackAlt } : null;
 
   // Database rows -> the data/catalog.js shape (optional fields left out, never null)
   function fromRows(products, addons, reviews, currencyCode) {
@@ -251,7 +259,8 @@
   }
 
   // ===== ADAPTERS =====
-  const mainPhoto = (product) => (product.photos && product.photos[0]) || null;
+  // (photoOf again: a menu from data/catalog.js holds file names too)
+  const mainPhoto = (product) => photoOf(product.photos && product.photos[0], product.name);
 
   /** Shape expected by components/product-card (prices in dollars). */
   function toCardProduct(product) {
@@ -318,5 +327,6 @@
     onReady, isReady, source: () => source, clearCache, fromRows,
     currency, products, getProduct, getAddOn, getAddOns, getReviews, getRating,
     toAmount, formatCents, relativeDate, toCardProduct, toCartItem, toSavedLine,
+    imageSrc, // stored photo value -> address for <img src>
   };
 })();

@@ -26,6 +26,8 @@
   const PHOTO_BUCKET = "menu-photos";
   const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
   const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+  // Stored photo (file name in assets/images, or a full address) -> what <img> shows
+  const imageSrc = (url) => (typeof api.imageSrc === "function" ? api.imageSrc(url) : url);
   const ID = /^[a-z0-9-]{1,64}$/;
 
   const sb = window.supabase.createClient(api.supabaseUrl, api.publishableKey, {
@@ -484,7 +486,7 @@
         const tile = el("div", "ad-thumb");
         if (url) {
           const img = el("img");
-          img.src = url;
+          img.src = imageSrc(url);
           img.alt = alt || "";
           img.loading = "lazy";
           img.addEventListener("error", () => img.remove());
@@ -534,7 +536,7 @@
         const li = el("li", "ad-photo");
         const tile = el("div", "ad-thumb");
         const img = el("img");
-        img.src = photo.url;
+        img.src = imageSrc(photo.url);
         img.alt = "";
         img.addEventListener("error", () => img.remove());
         tile.appendChild(img);

@@ -35,6 +35,12 @@ window.API_CONFIG = {
   currency: "USD",
   menuTimeoutMs: 6000, // give up loading the menu after 6 s (the last saved copy is used)
 
+  // MENU PHOTOS: the database stores only a photo's FILE NAME, e.g.
+  // "product_akara_01.jpg"; the file itself lives in this folder.
+  // Name files <product|add-on>_<dish-name>_<01, 02…>.jpg. A full address
+  // (photos uploaded on admin.html, or any https://… link) is used as it is.
+  imageFolder: "assets/images/",
+
   placeOrderUrl: "https://wefbdwkhfdtwknluhuhl.supabase.co/functions/v1/place-order",
   quoteCartUrl: "https://wefbdwkhfdtwknluhuhl.supabase.co/functions/v1/quote-cart",
   quoteDelayMs: 300, // wait this long after the last click before checking prices
@@ -46,4 +52,11 @@ window.API_CONFIG = {
     templateId: "template_y5ebo0h", // EmailJS -> Email Templates -> the "New order" template -> Template ID
     waitMs: 3000,   // the confirmation page opens after the email is sent, or after this long
   },
+};
+
+/** Stored photo value -> address to show: "x.jpg" -> "assets/images/x.jpg"; paths and links unchanged. */
+window.API_CONFIG.imageSrc = function (value) {
+  const v = value == null ? "" : String(value).trim();
+  if (!v || /[/:\\]/.test(v)) return v;
+  return (window.API_CONFIG.imageFolder || "") + v;
 };
