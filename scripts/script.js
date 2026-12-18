@@ -31,21 +31,21 @@
 // 2+ items    -> slider with arrows, dots, swipe and auto-advance every 6 seconds.
 // empty array -> the hero section is hidden.
 const announcements = [
-  {
-    type: "image",
-    src: "assets/images/landing-page-img.jpg",
-    heading: "WHAT'S NEW?",
-    caption: "Bringing African traditional meals right at your doorstep",
-    alt: "Bowls of spiced potatoes, peas, beans and a puffed rice salad on a wooden table",
-  },
-  // To add more, remove the // in front of an item below (or copy one):
-  {
-    type: "image",
-    src: "assets/images/product_jollof-rice-with-grilled-chicken_01.jpg",
-    heading: "NEW ON THE MENU",
-    caption: "**20 dishes** from across Africa, from jollof rice to doro wat",
-    alt: "Jollof rice served with grilled chicken",
-  },
+  // To show an item again, remove the // in front of its lines (or copy one):
+  // {
+  //   type: "image",
+  //   src: "assets/images/landing-page-img.jpg",
+  //   heading: "WHAT'S NEW?",
+  //   caption: "Bringing African traditional meals right at your doorstep",
+  //   alt: "Bowls of spiced potatoes, peas, beans and a puffed rice salad on a wooden table",
+  // },
+  // {
+  //   type: "image",
+  //   src: "assets/images/product_jollof-rice-with-grilled-chicken_01.jpg",
+  //   heading: "NEW ON THE MENU",
+  //   caption: "**20 dishes** from across Africa, from jollof rice to doro wat",
+  //   alt: "Jollof rice served with grilled chicken",
+  // },
   {
     type: "image",
     src: "assets/images/product_waakye-special_01.jpg",
